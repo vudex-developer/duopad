@@ -127,7 +127,8 @@ struct RetroDeckView: View {
 
     @ViewBuilder
     private func link(_ screen: RetroScreen, _ fit: RetroFit, cameraLamp: Bool = false) -> some View {
-        if !model.isLinked {
+        // With the camera lamp showing the link, the small LED stays dark.
+        if !model.isLinked || cameraLamp {
             Image(uiImage: Retro.image("\(kind.rawValue)_led_off"))
                 .resizable()
                 .allowsHitTesting(false)
