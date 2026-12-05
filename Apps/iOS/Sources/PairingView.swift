@@ -78,10 +78,19 @@ struct SettingsView: View {
     @EnvironmentObject private var model: AppModel
     @Environment(\.dismiss) private var dismiss
     @Binding var postureOverride: String
+    @State private var showPro = false
 
     var body: some View {
         NavigationStack {
             Form {
+                Section("DuoPad Pro") {
+                    if model.ownsPro {
+                        Label("Pro 사용 중", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                    } else {
+                        Button("Pro 알아보기") { showPro = true }
+                        Button("구매 복원") { Task { await model.store.restore() } }
+                    }
+                }
                 Section("연결") {
                     switch model.mode {
                     case .paired(let info):
@@ -112,6 +121,7 @@ struct SettingsView: View {
                     Text("자동은 기기 자세와 화면 크기에 맞춰 바뀝니다. 접히지 않는 기기에서는 원하는 레이아웃을 직접 고를 수 있습니다.")
                 }
             }
+            .sheet(isPresented: $showPro) { ProSheet() }
             .navigationTitle("설정")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

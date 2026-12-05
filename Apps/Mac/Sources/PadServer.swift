@@ -22,10 +22,7 @@ final class PadServer {
     }
 
     func start() {
-        let parameters = NWParameters.tcp
-        let ws = NWProtocolWebSocket.Options()
-        ws.autoReplyPing = true
-        parameters.defaultProtocolStack.applicationProtocols.insert(ws, at: 0)
+        let parameters = PadTransport.parameters(secret: secret)
 
         guard let listener = try? NWListener(using: parameters) else { return }
         listener.service = NWListener.Service(name: serviceName, type: PadProtocol.bonjourType)
@@ -48,6 +45,10 @@ final class PadServer {
         sessions.values.forEach { $0.close() }
         sessions.removeAll()
         publishDevices()
+        // The TLS key comes from the secret, so the listener has to be rebuilt.
+        listener?.cancel()
+        listener = nil
+        start()
     }
 
     func broadcast(_ message: PadMessage) {

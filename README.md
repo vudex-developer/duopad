@@ -31,7 +31,7 @@ open DuoPad.xcodeproj
 ## 동작 방식
 
 - 폰과 Mac은 같은 Wi-Fi에서 Bonjour(`_duopad._tcp`)로 찾고 WebSocket으로 JSON 메시지를 주고받습니다. 서버를 거치지 않습니다.
-- QR에 32바이트 비밀 값이 들어 있고, 이 값은 네트워크로 전송되지 않습니다. 연결할 때마다 양쪽이 HMAC-SHA256으로 서로를 확인합니다.
+- QR에 32바이트 비밀 값이 들어 있고, 이 값은 네트워크로 전송되지 않습니다. 이 값에서 만든 키로 TLS(PSK) 암호화 연결을 맺고, 그 위에서 양쪽이 HMAC-SHA256으로 한 번 더 서로를 확인합니다.
 - 폰은 키 ID만 보냅니다. 단축키와 실행할 앱 같은 실제 동작은 Mac의 `~/Library/Application Support/DuoPad/deck.json`에만 있습니다.
 - 레이아웃은 앱이 받은 화면 크기로 정하고, 힌지 상태는 탁상과 펼침을 가르는 데만 씁니다.
 
@@ -45,9 +45,9 @@ open DuoPad.xcodeproj
 
 - [ ] Xcode에서 빌드하고 컴파일 오류 수정
 - [ ] 듀오 실기기 확인: 접는 순간 커버 화면으로 이어지는지, 탁상 분할 방향, 화면 켜 둘 때 배터리
-- [ ] 통신 암호화(TLS-PSK). 지금은 인증만 하고 내용은 평문입니다. 키 ID와 곡 제목이 같은 Wi-Fi에서 보일 수 있습니다
-- [ ] StoreKit 2로 Pro 일회성 구매 붙이기 (`PlanLimits`에 제한 규칙은 이미 있음)
-- [ ] 앱 아이콘, 스크린샷, App Store 설명, 개인정보 처리방침 페이지
+- [ ] 통신 암호화(TLS-PSK)와 Pro 구매(StoreKit 2)는 코드를 넣었고 실행 확인이 남았습니다
+- [ ] 스크린샷 촬영, 개인정보 처리방침을 올릴 공개 주소
+- [ ] 전체 순서는 `docs/submission-checklist.md`
 - [ ] Mac 컴패니언 Developer ID 서명과 공증, 내려받기 페이지, 자동 업데이트(Sparkle)
 - [ ] 심사 메모: 데모 모드(`Mac 없이 둘러보기`) 안내와 로컬 네트워크 권한 사유
 - [ ] TestFlight 배포

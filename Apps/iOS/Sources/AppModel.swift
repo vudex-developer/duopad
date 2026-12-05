@@ -18,8 +18,11 @@ final class AppModel: ObservableObject {
     @Published private(set) var tilesReceivedAt = Date()
     @Published var lastPressedKeyID: String?
 
-    /// Everything is unlocked during the TestFlight beta. StoreKit replaces this at launch.
-    @Published var plan = PlanLimits(isPro: true)
+    let store = ProStore()
+    @Published private(set) var ownsPro = false
+
+    /// The demo shows the full Pro experience so people can try it before buying.
+    var plan: PlanLimits { PlanLimits(isPro: ownsPro || mode == .demo) }
 
     private var client: PadClient?
     private var demoWatch = Stopwatch()
@@ -31,6 +34,7 @@ final class AppModel: ObservableObject {
         } else {
             mode = .unpaired
         }
+        store.$isPro.assign(to: &$ownsPro)
     }
 
     // MARK: Pairing

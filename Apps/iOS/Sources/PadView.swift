@@ -6,6 +6,7 @@ struct PadView: View {
     @State private var hinge: HingeStatus?
     @State private var pageID: String?
     @State private var showSettings = false
+    @State private var showPro = false
     /// Debug aid for the simulator and for non-foldable devices.
     @AppStorage("postureOverride") private var postureOverride = ""
 
@@ -37,9 +38,26 @@ struct PadView: View {
                 }
             }
             .animation(.snappy(duration: 0.25), value: posture)
+            .safeAreaInset(edge: .bottom) {
+                if !model.plan.isPro {
+                    Button { showPro = true } label: {
+                        Label("Pro로 탁상·펼침 레이아웃과 상태 타일 열기", systemImage: "sparkles")
+                            .font(.footnote.weight(.semibold))
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.7)
+                            .frame(maxWidth: .infinity)
+                            .padding(.vertical, 10)
+                            .background(Color.white.opacity(0.12), in: Capsule())
+                            .foregroundStyle(.white)
+                    }
+                    .padding(.horizontal, 14)
+                    .padding(.bottom, 6)
+                }
+            }
         }
         .readHinge(into: $hinge)
         .sheet(isPresented: $showSettings) { SettingsView(postureOverride: $postureOverride) }
+        .sheet(isPresented: $showPro) { ProSheet() }
     }
 
     private var pages: [PadPage] { model.plan.visiblePages(model.deck) }

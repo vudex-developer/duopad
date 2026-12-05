@@ -9,8 +9,9 @@ options:
 settings:
   base:
     SWIFT_VERSION: "5.0"
-    MARKETING_VERSION: "0.1.0"
+    MARKETING_VERSION: "1.0.0"
     CURRENT_PROJECT_VERSION: "1"
+    ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
     # DEVELOPMENT_TEAM: set your Apple Developer team id here
 packages:
   DuoPadKit:
@@ -19,7 +20,7 @@ targets:
   DuoPad:
     type: application
     platform: iOS
-    sources: [Apps/iOS/Sources]
+    sources: [Apps/iOS/Sources, Apps/iOS/Assets.xcassets]
     dependencies:
       - package: DuoPadKit
     settings:
@@ -52,7 +53,7 @@ targets:
   DuoPadMac:
     type: application
     platform: macOS
-    sources: [Apps/Mac/Sources]
+    sources: [Apps/Mac/Sources, Apps/Mac/Assets.xcassets]
     dependencies:
       - package: DuoPadKit
     settings:

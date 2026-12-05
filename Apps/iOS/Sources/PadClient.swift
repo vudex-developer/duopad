@@ -56,10 +56,7 @@ final class PadClient {
         authenticated = false
         onState?(.connecting)
 
-        let parameters = NWParameters.tcp
-        let ws = NWProtocolWebSocket.Options()
-        ws.autoReplyPing = true
-        parameters.defaultProtocolStack.applicationProtocols.insert(ws, at: 0)
+        let parameters = PadTransport.parameters(secret: info.secret)
 
         let endpoint: NWEndpoint
         if useHostFallback, let port = NWEndpoint.Port(rawValue: UInt16(info.port)) {

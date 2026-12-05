@@ -80,8 +80,8 @@ final class CompanionModel: ObservableObject {
 
     /// Makes a new secret. Every paired phone has to scan the new code.
     func resetPairing() {
+        pairing = nil
         server.replaceSecret(SecretStore.regenerate())
-        if let pairing { updatePairing(port: pairing.port) }
     }
 
     func requestAccessibility() {

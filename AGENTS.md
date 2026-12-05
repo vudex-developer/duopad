@@ -30,3 +30,12 @@ Then run it: start `DuoPadMac`, open 페어링… from the menu bar icon, copy t
 - The Mac companion is not sandboxed on purpose (it posts keystrokes). Do not enable the App Sandbox.
 - User-facing strings are Korean for now.
 - Deployment targets stay at iOS 18 and macOS 15. Guard newer APIs with `#available`.
+
+## Launch prep (branch `feature/launch-prep`)
+
+Adds things that could not be compiled or run where they were written. Verify each on the Mac:
+
+- `Packages/DuoPadKit/Sources/DuoPadKit/Transport.swift`: WebSocket over TLS 1.2 with a pre-shared key derived from the pairing secret. Both apps now use it. Confirm a phone and Mac actually connect. If the TLS-PSK handshake fails, fix it here rather than falling back to plain TCP.
+- `Apps/iOS/Sources/ProStore.swift`: StoreKit 2 non-consumable `app.duopad.ios.pro`. Add a StoreKit configuration file with that product to the scheme for local testing. Free users get the cover layout with six keys; demo mode shows everything.
+- `Assets.xcassets` app icons for both apps.
+- `docs/`: store listing, privacy policy, submission checklist.
