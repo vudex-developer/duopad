@@ -18,13 +18,17 @@ public struct AudioLevels: Codable, Equatable, Sendable {
 
 /// Turns a short block of audio samples into `AudioLevels`.
 ///
-/// Foundation only, so the desktop app on any OS can use it. It measures a
-/// handful of bands with the Goertzel algorithm, which is cheap for so few
-/// bands and needs no FFT library.
+/// Foundation only, so the desktop app on any OS can use it. A small
+/// radix-2 FFT gives the spectrum, and each band adds up everything
+/// between its edges, so a note anywhere in a band moves that band's bar.
 public enum SpectrumAnalyzer {
     public static let defaultBandCount = 13
     /// Anything quieter than this, relative to full scale, reads as zero.
     public static let floorDB = -60.0
+    /// Music carries less energy the higher you go. Each band is lifted by
+    /// this much per octave above 1 kHz (and lowered below it) so the bars
+    /// on the right move as much as the ones on the left.
+    public static let tiltDBPerOctave = 3.0
 
     /// Band centres spaced evenly on a log scale, the way hearing works.
     public static func centers(bandCount: Int, low: Double = 60, high: Double = 12_000) -> [Double] {
@@ -33,38 +37,48 @@ public enum SpectrumAnalyzer {
         return (0..<bandCount).map { low * pow(ratio, Double($0)) }
     }
 
-    /// - Parameter samples: one channel, -1...1. A block of about 1,024 to
-    ///   2,048 samples gives usable low bands.
+    /// - Parameter samples: one channel, -1...1. The newest power-of-two
+    ///   block is used; 2,048 samples gives usable low bands.
     public static func analyze(samples: [Float], sampleRate: Double,
                                bandCount: Int = defaultBandCount) -> AudioLevels {
-        let n = samples.count
-        guard n >= 64, sampleRate > 0 else {
-            return AudioLevels(level: 0, bands: Array(repeating: 0, count: bandCount))
-        }
+        let silent = AudioLevels(level: 0, bands: Array(repeating: 0, count: bandCount))
+        guard samples.count >= 64, sampleRate > 0, bandCount > 0 else { return silent }
+        var n = 64
+        while n * 2 <= min(samples.count, 4096) { n *= 2 }
+        let block = samples.suffix(n)
 
         var sumSquares = 0.0
-        var windowed = [Double](repeating: 0, count: n)
-        for i in 0..<n {
-            let x = Double(samples[i])
+        var re = [Double](repeating: 0, count: n)
+        var im = [Double](repeating: 0, count: n)
+        for (i, sample) in block.enumerated() {
+            let x = Double(sample)
             sumSquares += x * x
-            // Hann window, so a tone between two bands does not smear across all of them.
-            windowed[i] = x * (0.5 - 0.5 * cos(2 * Double.pi * Double(i) / Double(n - 1)))
+            // Hann window, so a tone does not smear across the whole spectrum.
+            re[i] = x * (0.5 - 0.5 * cos(2 * Double.pi * Double(i) / Double(n - 1)))
         }
         let rms = (sumSquares / Double(n)).squareRoot()
+        guard rms > 0 else { return silent }
+        fft(&re, &im)
 
-        let bands = centers(bandCount: bandCount).map { frequency -> Double in
-            guard frequency < sampleRate / 2 else { return 0 }
-            let coefficient = 2 * cos(2 * Double.pi * frequency / sampleRate)
-            var s1 = 0.0, s2 = 0.0
-            for x in windowed {
-                let s0 = x + coefficient * s1 - s2
-                s2 = s1
-                s1 = s0
-            }
-            let power = max(0, s1 * s1 + s2 * s2 - coefficient * s1 * s2)
-            // A full-scale sine through a Hann window peaks at n / 4.
-            let amplitude = power.squareRoot() / (Double(n) / 4)
-            return unit(amplitude)
+        let centres = centers(bandCount: bandCount)
+        let step = bandCount > 1 ? (centres[1] / centres[0]).squareRoot() : 2.0.squareRoot()
+        let binWidth = sampleRate / Double(n)
+        let bands = centres.map { centre -> Double in
+            guard centre < sampleRate / 2 else { return 0 }
+            var first = Int((centre / step / binWidth).rounded(.up))
+            var last = Int((centre * step / binWidth).rounded(.down))
+            // A band narrower than one bin still takes the bin nearest its centre.
+            if last < first { first = Int((centre / binWidth).rounded()); last = first }
+            first = max(1, first)
+            last = min(n / 2 - 1, last)
+            guard first <= last else { return 0 }
+            var power = 0.0
+            for k in first...last { power += re[k] * re[k] + im[k] * im[k] }
+            // A full-scale sine through a Hann window puts (n/4)^2 * 1.5 of
+            // power into its three bins.
+            let amplitude = (power / 1.5).squareRoot() / (Double(n) / 4)
+            let tilt = min(12, max(-12, tiltDBPerOctave * log2(centre / 1000)))
+            return unit(amplitude * pow(10, tilt / 20))
         }
         // A full-scale sine has an RMS of 0.707; scale so it reads as 1.
         return AudioLevels(level: unit(rms * 2.0.squareRoot()), bands: bands)
@@ -75,6 +89,39 @@ public enum SpectrumAnalyzer {
         guard amplitude > 0 else { return 0 }
         let db = 20 * log10(amplitude)
         return min(1, max(0, (db - floorDB) / -floorDB))
+    }
+
+    /// In-place radix-2 FFT. `re.count` must be a power of two.
+    static func fft(_ re: inout [Double], _ im: inout [Double]) {
+        let n = re.count
+        var j = 0
+        for i in 1..<n {
+            var bit = n >> 1
+            while j & bit != 0 { j ^= bit; bit >>= 1 }
+            j ^= bit
+            if i < j { re.swapAt(i, j); im.swapAt(i, j) }
+        }
+        var length = 2
+        while length <= n {
+            let angle = -2 * Double.pi / Double(length)
+            let wRe = cos(angle), wIm = sin(angle)
+            var start = 0
+            while start < n {
+                var curRe = 1.0, curIm = 0.0
+                for k in 0..<(length / 2) {
+                    let a = start + k, b = a + length / 2
+                    let tRe = re[b] * curRe - im[b] * curIm
+                    let tIm = re[b] * curIm + im[b] * curRe
+                    re[b] = re[a] - tRe; im[b] = im[a] - tIm
+                    re[a] += tRe; im[a] += tIm
+                    let nextRe = curRe * wRe - curIm * wIm
+                    curIm = curRe * wIm + curIm * wRe
+                    curRe = nextRe
+                }
+                start += length
+            }
+            length <<= 1
+        }
     }
 }
 

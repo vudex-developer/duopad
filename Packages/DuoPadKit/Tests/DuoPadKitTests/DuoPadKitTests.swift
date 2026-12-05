@@ -235,13 +235,23 @@ final class LevelsTests: XCTestCase {
 
     func testFullScaleToneReadsFullInItsBand() {
         let centers = SpectrumAnalyzer.centers(bandCount: SpectrumAnalyzer.defaultBandCount)
-        let target = 6
+        let target = 6   // about 850 Hz, where the tilt is close to nothing
         let levels = SpectrumAnalyzer.analyze(samples: sine(centers[target], amplitude: 1), sampleRate: 48_000)
         XCTAssertEqual(levels.level, 1, accuracy: 0.03)
         XCTAssertEqual(levels.bands[target], 1, accuracy: 0.05)
         XCTAssertEqual(levels.bands.firstIndex(of: levels.bands.max()!), target)
         XCTAssertLessThan(levels.bands[0], 0.4)
         XCTAssertLessThan(levels.bands[12], 0.4)
+    }
+
+    func testToneBetweenCentresStillMovesABar() {
+        // 440 Hz and 3 kHz sit between band centres. Each must light one band.
+        for (frequency, expected) in [(440.0, 4), (3000.0, 9)] {
+            let levels = SpectrumAnalyzer.analyze(samples: sine(frequency, amplitude: 0.5), sampleRate: 48_000)
+            let peak = levels.bands.firstIndex(of: levels.bands.max()!)!
+            XCTAssertTrue(abs(peak - expected) <= 1, "\(frequency) Hz peaked in band \(peak)")
+            XCTAssertGreaterThan(levels.bands[peak], 0.75)
+        }
     }
 
     func testQuieterToneReadsLower() {
