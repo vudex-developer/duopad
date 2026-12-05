@@ -128,7 +128,7 @@ private struct DesignStoreContent: View {
                     if let note {
                         Text(note).font(.footnote).foregroundStyle(StorePalette.soft)
                     }
-                    Text("Designs are sold one by one and are yours to keep. Pro is a separate licence: a design does not unlock Pro features, and Pro does not include designs sold here.")
+                    Text("Designs with a price are sold one by one and are yours to keep. Pro is a separate licence: buying a design does not unlock Pro features, and Pro covers only the designs marked as coming with Pro.")
                         .font(.footnote)
                         .foregroundStyle(StorePalette.soft)
                 }
@@ -142,6 +142,9 @@ private struct DesignStoreContent: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar(.hidden, for: .navigationBar)
+        // The system clock is white in this dark app and would be lost on
+        // the light page, so the page hides it, as the deck does.
+        .statusBarHidden()
         // The store is a light page inside a dark app. Only this page is
         // told so: a preferred colour scheme would turn Settings light too.
         .environment(\.colorScheme, .light)
