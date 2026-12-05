@@ -1,7 +1,14 @@
 {
-  "version": 1,
+  "version": 2,
   "launchStartsAt": null,
   "launchEndsAt": null,
+  "launchDays": 30,
+  "launchPrices": {
+    "USA": {
+      "amount": "19.99",
+      "currency": "USD"
+    }
+  },
   "regularPrices": {
     "USA": {
       "amount": "29.99",

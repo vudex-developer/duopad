@@ -1,12 +1,18 @@
 #!/usr/bin/env python3
 """Writes Apps/iOS/Resources/Localizable.xcstrings from the table below.
 
+VU:DECK 1.0 ships in English only (Global Release Plan v1.0). By default
+the catalog is written with the English keys and no translations, so the
+app bundle has no Korean or Japanese. The Korean and Japanese rows are kept
+here for a later release; pass --with-translations to write them.
+
 English is the source language and the key. Add a row to add a string:
     (key, Korean, Japanese)
 Keys must match the string in the Swift source exactly. An interpolated
 String becomes %@ and an interpolated Int becomes %lld.
 
     python3 tools/l10n/build_catalog.py Apps/iOS/Resources/Localizable.xcstrings
+    python3 tools/l10n/build_catalog.py --with-translations <path>
 """
 import json
 import sys
@@ -99,14 +105,14 @@ ROWS = [
     ("Sounds", "사운드", "サウンド"),
     ("Creator Presets", "크리에이터 프리셋", "クリエイタープリセット"),
     # Pairing
-    ("Open the DuoPad companion on your Mac and scan the QR code under Pair in its menu bar icon. Both devices must be on the same Wi-Fi network.",
-     "Mac에서 DuoPad 컴패니언을 열고 메뉴 막대 아이콘의 Pair에 있는 QR 코드를 스캔하세요. 두 기기가 같은 Wi-Fi 네트워크에 있어야 합니다.",
-     "MacでDuoPadコンパニオンを開き、メニューバーアイコンのPairにあるQRコードをスキャンしてください。両方のデバイスが同じWi-Fiネットワークに接続されている必要があります。"),
+    ("Open VU:DECK Companion on your Mac and scan the QR code under Pair in its menu bar icon. Both devices must be on the same Wi-Fi network.",
+     "Mac에서 VU:DECK Companion을 열고 메뉴 막대 아이콘의 Pair에 있는 QR 코드를 스캔하세요. 두 기기가 같은 Wi-Fi 네트워크에 있어야 합니다.",
+     "MacでVU:DECK Companionを開き、メニューバーアイコンのPairにあるQRコードをスキャンしてください。両方のデバイスが同じWi-Fiネットワークに接続されている必要があります。"),
     ("Scan QR Code", "QR 코드 스캔", "QRコードをスキャン"),
     ("Or paste a pairing link", "또는 페어링 링크 붙여넣기", "またはペアリングリンクを貼り付け"),
     ("Connect", "연결", "接続"),
     ("Try It Without a Mac", "Mac 없이 둘러보기", "Macなしで試す"),
-    ("That is not a DuoPad pairing code.", "DuoPad 페어링 코드가 아닙니다.", "DuoPadのペアリングコードではありません。"),
+    ("That is not a VU:DECK pairing code.", "VU:DECK 페어링 코드가 아닙니다.", "VU:DECKのペアリングコードではありません。"),
     # Settings
     ("Pocket (cover)", "포켓(커버)", "ポケット(カバー)"),
     ("Desk", "데스크", "デスク"),
@@ -138,13 +144,13 @@ def unit(value):
     return {"stringUnit": {"state": "translated", "value": value}}
 
 
-def main(path):
+def main(path, translations=False):
     strings = {}
     for key, ko, ja in ROWS:
         assert key not in strings, key
         for text in (ko, ja):
             assert text.count("%@") == key.count("%@") and text.count("%lld") == key.count("%lld"), key
-        strings[key] = {"localizations": {"ko": unit(ko), "ja": unit(ja)}}
+        strings[key] = {"localizations": {"ko": unit(ko), "ja": unit(ja)}} if translations else {}
     catalog = {"sourceLanguage": "en", "strings": dict(sorted(strings.items())), "version": "1.0"}
     with open(path, "w", encoding="utf-8") as out:
         json.dump(catalog, out, ensure_ascii=False, indent=2)
@@ -153,4 +159,5 @@ def main(path):
 
 
 if __name__ == "__main__":
-    main(sys.argv[1])
+    args = [a for a in sys.argv[1:] if a != "--with-translations"]
+    main(args[0], translations="--with-translations" in sys.argv[1:])

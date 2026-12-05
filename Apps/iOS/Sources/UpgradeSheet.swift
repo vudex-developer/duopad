@@ -52,14 +52,16 @@ private struct UpgradeSheetContent: View {
     @State private var confirmTest = false
     @State private var note: String?
 
-    /// What Pro adds. Only what works in this build is listed: the store
-    /// listing and this sheet must not offer a feature that is not there.
-    /// Rows marked false are planned; flip them when the feature ships.
+    /// What Pro adds in 1.0. Only what works in this build is listed: the
+    /// store listing and this sheet must not offer a feature that is not
+    /// there (Global Release Plan v1.0, section 6). Profiles and pages,
+    /// macros and automatic switching stay off this list until they are
+    /// verified against a real Mac; flip a row to true when that happens.
     private static let planned: [(String, LocalizedStringKey, LocalizedStringKey, Bool)] = [
-        ("rectangle.3.group", "LCD widgets", "Focus timer, world clock, volume and battery gauges", true),
+        ("paintpalette", "Premium themes", "Every premium theme in the app comes with Pro", true),
+        ("rectangle.3.group", "LCD widgets", "Focus timer, world clock, and volume and battery gauges, set up your way", true),
         ("keyboard", "Unlimited keys of your own", "No limit on the shortcuts you set up", true),
-        ("arrow.triangle.2.circlepath", "Automatic switching", "Follows the app in front on your Mac", true),
-        ("paintpalette", "Premium designs", "The themes and display styles that come with Pro", true),
+        ("arrow.triangle.2.circlepath", "Automatic switching", "Follows the app in front on your Mac", false),
         ("square.stack.3d.up", "Profiles and pages", "Separate sets for each kind of work", false),
         ("bolt", "Macros", "Several steps on one key", false),
     ]
@@ -75,18 +77,11 @@ private struct UpgradeSheetContent: View {
         guard let product = store.product,
               let offer = pricing.policy.launchOffer(storefront: store.storefront, price: product.price,
                                                      currency: product.priceFormatStyle.currencyCode) else { return nil }
-        let after = offer.priceAfter.map { $0.formatted(product.priceFormatStyle) }
-        let until = offer.endsAt.map { $0.formatted(date: .long, time: .omitted) }
-        switch (until, after) {
-        case let (until?, after?):
+        let after = offer.priceAfter.formatted(product.priceFormatStyle)
+        if let until = offer.endsAt?.formatted(date: .long, time: .omitted) {
             return String(localized: "Launch price until \(until). From then on the price is \(after).")
-        case let (nil, after?):
-            return String(localized: "Launch price. After the launch period the price is \(after).")
-        case let (until?, nil):
-            return String(localized: "Launch price until \(until). The price goes up after that.")
-        default:
-            return nil
         }
+        return String(localized: "Launch price. After the launch period the price is \(after).")
     }
 
     var body: some View {
@@ -121,7 +116,9 @@ private struct UpgradeSheetContent: View {
                             .font(.subheadline.weight(.semibold))
                     }
 
-                    Text("Buy once and keep it. This is not a subscription. Design packs in the Design Store are sold separately.")
+                    Text(EntitlementManager.designStoreAvailable
+                         ? "Buy once and keep it. This is not a subscription. Design packs in the Design Store are sold separately."
+                         : "Buy once and keep it. This is not a subscription.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)
 

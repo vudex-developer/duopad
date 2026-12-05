@@ -54,7 +54,7 @@ public enum DefaultDeck {
     /// Tile contents for the demo mode that runs without a computer.
     public static let demoTiles = TileState(
         frontApp: FrontAppTile(name: "Xcode", bundleID: "com.apple.dt.Xcode"),
-        nowPlaying: NowPlayingTile(title: "Demo Track", artist: "DuoPad", isPlaying: true),
+        nowPlaying: NowPlayingTile(title: "Demo Track", artist: "VU:DECK", isPlaying: true),
         timer: TimerTile(elapsed: 0, isRunning: false)
     )
 }

@@ -8,11 +8,42 @@ final class WidgetTests: XCTestCase {
 
     // MARK: Registry
 
-    func testRegistryHasTenSubWidgetsAndOnlyDailyIsFree() {
-        let subs = WidgetRegistry.widgets(for: .sub)
+    func testLibraryHasTenSubWidgetsAndOnlyDailyIsFree() {
+        let subs = WidgetRegistry.library.filter { $0.supportedDisplays.contains(.sub) }
         XCTAssertEqual(subs.count, 10)
         XCTAssertEqual(subs.filter { $0.requiredEntitlement == .free }.map(\.widgetId), [WidgetID.daily])
-        XCTAssertEqual(Set(WidgetRegistry.all.map(\.widgetId)).count, WidgetRegistry.all.count)
+        XCTAssertEqual(Set(WidgetRegistry.library.map(\.widgetId)).count, WidgetRegistry.library.count)
+    }
+
+    /// The widgets with real data. Release builds offer these and nothing else.
+    private let realWidgets: Set<String> = [
+        WidgetID.daily, WidgetID.focus, WidgetID.worldClock, WidgetID.mainClock,
+        WidgetID.gaugeVU, WidgetID.gaugeVolume, WidgetID.gaugeBattery,
+    ]
+
+    func testReleaseBuildsOfferOnlyWidgetsWithRealData() {
+        XCTAssertEqual(Set(WidgetRegistry.library.filter { !$0.isSampleOnly }.map(\.widgetId)), realWidgets)
+        let offered = Set(WidgetRegistry.all.map(\.widgetId))
+        if WidgetRegistry.includesSamples {
+            XCTAssertEqual(offered.count, WidgetRegistry.library.count)
+        } else {
+            XCTAssertEqual(offered, realWidgets)
+            XCTAssertNil(WidgetRegistry.widget(WidgetID.calendar))
+            XCTAssertEqual(WidgetRegistry.widgets(for: .sub).map(\.widgetId),
+                           [WidgetID.daily, WidgetID.focus, WidgetID.worldClock])
+            XCTAssertEqual(WidgetRegistry.widgets(for: .gauge).map(\.widgetId),
+                           [WidgetID.gaugeVU, WidgetID.gaugeVolume, WidgetID.gaugeBattery])
+            XCTAssertTrue(WidgetSettings.defaultRules.isEmpty)
+            // A choice stored by a development build falls back to a real widget.
+            var settings = WidgetSettings()
+            settings.selected[WidgetDisplay.sub.rawValue] = WidgetID.system
+            settings.pinned = WidgetID.calendar
+            settings.autoSwitch = true
+            settings.rules = WidgetSettings.suggestedRules
+            XCTAssertEqual(settings.effective(for: .sub, frontBundleID: "com.apple.dt.Xcode",
+                                              entitlements: pro).widgetId, WidgetID.daily)
+            XCTAssertTrue(settings.activeRules.isEmpty)
+        }
     }
 
     func testEveryDisplayHasAFreeDefaultAndEveryProviderAnswers() {
@@ -25,7 +56,7 @@ final class WidgetTests: XCTestCase {
         context.linked = true
         context.phoneBattery = 0.5
         context.volume = 0.5
-        for widget in WidgetRegistry.all {
+        for widget in WidgetRegistry.library {
             let data = WidgetProviders.data(for: widget, context: context, now: now)
             XCTAssertNotEqual(data.status, .error, widget.widgetId)
         }
@@ -36,7 +67,7 @@ final class WidgetTests: XCTestCase {
     func testSampleOnlyWidgetsAlwaysSayDemo() {
         var context = WidgetContext()
         context.linked = true
-        for widget in WidgetRegistry.all where widget.isSampleOnly {
+        for widget in WidgetRegistry.library where widget.isSampleOnly {
             let data = WidgetProviders.data(for: widget, context: context, now: now)
             XCTAssertEqual(data.status, .demo, widget.widgetId)
             XCTAssertEqual(data.statusLabel, "DEMO")
@@ -160,46 +191,47 @@ final class WidgetTests: XCTestCase {
     func testFreeUserNeverGetsAProWidget() {
         var settings = WidgetSettings()
         settings.select(WidgetID.focus, on: .sub)
-        settings.select(WidgetID.gaugeCPU, on: .gauge)
-        settings.pinned = WidgetID.calendar
+        settings.select(WidgetID.gaugeBattery, on: .gauge)
+        settings.pinned = WidgetID.worldClock
         settings.autoSwitch = true
         XCTAssertEqual(settings.effective(for: .sub, frontBundleID: "com.apple.dt.Xcode", entitlements: free).widgetId, WidgetID.daily)
         XCTAssertEqual(settings.effective(for: .gauge, entitlements: free).widgetId, WidgetID.gaugeVU)
         XCTAssertEqual(settings.effective(for: .main, entitlements: free).widgetId, WidgetID.mainClock)
         // The choice itself is kept for when they buy Pro.
         XCTAssertEqual(settings.selection(for: .sub), WidgetID.focus)
-        XCTAssertEqual(settings.effective(for: .gauge, entitlements: pro).widgetId, WidgetID.gaugeCPU)
+        XCTAssertEqual(settings.effective(for: .gauge, entitlements: pro).widgetId, WidgetID.gaugeBattery)
     }
 
     func testAutoSwitchPinAndManualHold() {
         var settings = WidgetSettings()
         settings.select(WidgetID.focus, on: .sub)
         let xcode = "com.apple.dt.Xcode"
+        settings.setRule(appName: "Xcode", bundleID: xcode, widgetID: WidgetID.worldClock)
         // Off: the hand-picked widget.
         XCTAssertEqual(settings.effective(for: .sub, frontBundleID: xcode, entitlements: pro).widgetId, WidgetID.focus)
         settings.autoSwitch = true
-        XCTAssertEqual(settings.effective(for: .sub, frontBundleID: xcode, entitlements: pro).widgetId, WidgetID.developer)
+        XCTAssertEqual(settings.effective(for: .sub, frontBundleID: xcode, entitlements: pro).widgetId, WidgetID.worldClock)
         // No rule for this app: back to the default widget.
         XCTAssertEqual(settings.effective(for: .sub, frontBundleID: "com.apple.Safari", entitlements: pro).widgetId, WidgetID.daily)
         // Picked by hand while this app is in front.
         XCTAssertEqual(settings.effective(for: .sub, frontBundleID: xcode, manualHold: true, entitlements: pro).widgetId, WidgetID.focus)
-        settings.pinned = WidgetID.worldClock
-        XCTAssertEqual(settings.effective(for: .sub, frontBundleID: xcode, entitlements: pro).widgetId, WidgetID.worldClock)
+        settings.pinned = WidgetID.daily
+        XCTAssertEqual(settings.effective(for: .sub, frontBundleID: xcode, entitlements: pro).widgetId, WidgetID.daily)
         // A pin follows a manual pick.
-        settings.select(WidgetID.calendar, on: .sub)
-        XCTAssertEqual(settings.pinned, WidgetID.calendar)
+        settings.select(WidgetID.focus, on: .sub)
+        XCTAssertEqual(settings.pinned, WidgetID.focus)
     }
 
     func testWidgetsCannotBePutOnADisplayTheyDoNotSupport() {
         var settings = WidgetSettings()
-        settings.select(WidgetID.gaugeCPU, on: .sub)
-        settings.select(WidgetID.system, on: .main)
+        settings.select(WidgetID.gaugeBattery, on: .sub)
+        settings.select(WidgetID.daily, on: .main)
         XCTAssertEqual(settings.selection(for: .sub), WidgetID.daily)
         XCTAssertEqual(settings.selection(for: .main), WidgetID.mainClock)
         settings.select(WidgetID.focus, on: .main)
         XCTAssertEqual(settings.effective(for: .main, entitlements: pro).widgetId, WidgetID.focus)
         // The meter exists on the Desk screen only.
-        settings.select(WidgetID.gaugeCPU, on: .gauge)
+        settings.select(WidgetID.gaugeBattery, on: .gauge)
         XCTAssertEqual(settings.effective(for: .gauge, mode: .pocket, entitlements: pro).widgetId, WidgetID.gaugeVU)
     }
 
@@ -208,15 +240,16 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(settings.widgets(for: .sub).first?.widgetId, WidgetID.daily)
         settings.move(widget: WidgetID.worldClock, toIndex: 0)
         let ids = settings.widgets(for: .sub).map(\.widgetId)
-        XCTAssertEqual(ids.count, 10)
+        XCTAssertEqual(ids.count, WidgetRegistry.widgets(for: .sub).count)
         XCTAssertEqual(Array(ids.prefix(2)), [WidgetID.worldClock, WidgetID.daily])
-        XCTAssertEqual(settings.neighbour(of: WidgetID.worldClock, on: .sub, by: -1), WidgetID.custom)
-        XCTAssertEqual(settings.neighbour(of: WidgetID.custom, on: .sub, by: 1), WidgetID.worldClock)
+        let last = ids[ids.count - 1]
+        XCTAssertEqual(settings.neighbour(of: WidgetID.worldClock, on: .sub, by: -1), last)
+        XCTAssertEqual(settings.neighbour(of: last, on: .sub, by: 1), WidgetID.worldClock)
     }
 
     func testSettingsSurviveStorageAndOlderFiles() throws {
         var settings = WidgetSettings()
-        settings.select(WidgetID.system, on: .sub)
+        settings.select(WidgetID.focus, on: .sub)
         settings.styleID = "D05"
         settings.toggle(city: WorldCity("Seoul", "Asia/Seoul"))  // already three: ignored
         settings.toggle(city: WorldCity("London", "Europe/London"))

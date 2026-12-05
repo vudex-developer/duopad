@@ -28,7 +28,7 @@ Then run it: start `DuoPadMac`, open 페어링… from the menu bar icon, copy t
 
 - The phone sends key ids only. Never put shortcuts, bundle ids, URLs or scripts into anything sent to the phone.
 - The Mac companion is not sandboxed on purpose (it posts keystrokes). Do not enable the App Sandbox.
-- Source strings in code are English. Korean and Japanese come from the String Catalog (see "Prices, launch period and localization").
+- VU:DECK 1.0 is English only (Global Release Plan v1.0). Source strings in code are English; the String Catalog keeps the structure for later languages (see "Prices, launch period and localization").
 - Deployment targets stay at iOS 18 and macOS 15. Guard newer APIs with `#available`.
 
 ## Launch prep (branch `feature/launch-prep`)
@@ -70,7 +70,7 @@ Adds things that could not be compiled or run where they were written. Verify ea
 
 ## Entitlements, Pro and the Design Store
 
-- Rules (Master Plan v0.4): all three screens and every built-in key are free. Free limits user-defined keys to six (`FreeLimits`, `CustomKeys` in `Plan.swift`). Pro adds widgets, profiles, pages, macros and automatic switching. Design packs are owned separately from Pro: Pro does not include packs, and a pack unlocks no Pro feature.
+- Rules (Master Plan v0.4): all three screens and every built-in key are free. Free limits user-defined keys to six (`FreeLimits`, `CustomKeys` in `Plan.swift`). Pro adds widgets, profiles, pages, macros and automatic switching. In 1.0 (Global Release Plan v1.0) the Pro sheet and store copy list only premium themes, LCD widgets and unlimited keys; the Design Store is DEBUG only (`EntitlementManager.designStoreAvailable`) until 1.2. Design packs are owned separately from Pro: Pro does not include packs, and a pack unlocks no Pro feature.
 - `DuoPadKit/Entitlements.swift` is the model: `EntitlementSet`, `Requirement` (in manifests the string `"free"`, `"pro"`, `"pack:<item id>"` or `"pro|pack:<item id>"`), `ProFeature`, `UpgradeTrigger`, and the protocol `EntitlementChecking`.
 - `DuoPadKit/StoreCatalog.swift` is the shelf. Which launch theme is free, with Pro, or sold alone is the table `StoreCatalog.themeAvailability`. Decided: Retro free, the other three with Pro. Pack prices are in US cents in `packPriceUSDCents` (theme 4.99, display and keycap 2.99, dial, sound and preset 1.99).
 - On the phone ask `model.entitlements` (`EntitlementManager`): `allows(_:)`, `access(_:)`, `gate(_:trigger:)`, `requestUpgrade(_:intent:)`, `activeThemeID`, `apply(_:)`. Do not read `ProStore.isPro` or keep a purchase flag of your own.
@@ -83,6 +83,7 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - Rules and data are in `Packages/DuoPadKit/Sources/DuoPadKit/Widgets` and are tested: `WidgetRegistry` (every widget, the displays and modes it supports, its entitlement, provider and renderer), `WidgetData` and `WidgetDataStatus` (the contract between providers and renderers), `WidgetProviders` (pure functions of a `WidgetContext`), `FocusTimer`, `WorldClock`, `LCDStyles` (D01 to D08, separate from data) and `WidgetSettings` (what the user chose, stored as JSON under `widgetSettings.v1`).
 - On the phone: `WidgetEngine.swift` (state, preview for free users, storage), `LCDWidgetViews.swift` (`LCDLayer` for the LCDs of each screen, `GaugeLayer` for the meter), `WidgetSettingsView.swift` (opened by touching and holding an LCD). Swiping an LCD steps through its widgets.
 - Desk has three displays: main LCD, gauge, sub LCD. Pocket and Full have one LCD that shows the clock and the sub widget's key figure.
+- Release builds offer only widgets with real data: `WidgetRegistry.all` leaves out every `isSampleOnly` widget unless `DEBUG` is set (`WidgetRegistry.library` has them all). In 1.0 that is Clock, Daily Status, Focus Timer, World Clock and the VU, Volume and Phone Battery gauges. Test both with `swift test` and `swift test -c release -Xswiftc -enable-testing`.
 - Widgets with `isSampleOnly` have no real source yet. Their provider returns status `.demo` and the LCD shows a DEMO tag. Never return `.connected` for made-up values. To connect a real source, replace the provider function and clear `isSampleOnly`.
 - To add a widget: one line in `WidgetRegistry.all`, one provider case, and a block list in `SubFace.blocks` if the default layout does not suit it.
 - Entitlements go through `WidgetEntitlementSource`. Today that is `PlanEntitlements(plan:)`.
@@ -92,7 +93,11 @@ Adds things that could not be compiled or run where they were written. Verify ea
 
 - Pro: 29.99 USD regular, 19.99 USD launch price, bought once (non-consumable `app.duopad.ios.pro`), no subscription. Design packs are non-consumables named `app.duopad.ios.pack.<item id>` (`ProStore.packProductID`).
 - No charged price is written in the app. Every price shown to a buyer is `Product.displayPrice` from StoreKit, in the storefront's currency. Until a product loads, no figure is shown. `StoreItem.priceUSDCents` is planning data, shown in DEBUG only and labelled as planned.
-- The launch period and the price after it, per storefront, live in `Apps/iOS/Resources/Store/pricing_policy.json` (`PricingPolicy` in DuoPadKit), not in code. `PricingPolicyStore.remoteURL` can point at a hosted copy with a higher `version`. The launch note ends without an app update when `launchEndsAt` passes or when the App Store price reaches the storefront's listed price. A note that could do neither is not shown. `regularPrices` must match App Store Connect.
+- The launch period and the prices, per storefront, live in `Apps/iOS/Resources/Store/pricing_policy.json` (`PricingPolicy` in DuoPadKit), not in code. `PricingPolicyStore.remoteURL` can point at a hosted copy with a higher `version`. The launch note is shown only where it can be checked: the storefront has both a `launchPrices` and a `regularPrices` entry in the buyer's currency and the App Store price equals the launch price. A US dollar figure is never used for another storefront; anything that cannot be checked shows the App Store price alone. The period ends at `launchEndsAt`, or `launchDays` (30) after `launchStartsAt`; with neither set, no date is shown and the note goes when the App Store price leaves the launch price. Both price tables must match App Store Connect.
 - The launch note names the price that applies afterwards. Never show it as a struck-through or "was" price: it is a first release, so nobody has paid the regular price.
 - Ownership comes only from verified `Transaction.currentEntitlements` (checked at launch, on every return to the foreground, and on transaction updates). Pro and each pack are owned independently.
-- Source strings are English. Korean and Japanese are in `Apps/iOS/Resources/Localizable.xcstrings`, generated by `python3 tools/l10n/build_catalog.py Apps/iOS/Resources/Localizable.xcstrings`. Edit the table in that script, not the catalog. A `String` shown to the user must be made with `String(localized:)`.
+- Source strings are English. 1.0 ships English only: `python3 tools/l10n/build_catalog.py Apps/iOS/Resources/Localizable.xcstrings` writes the catalog with keys and no translations. The Korean and Japanese rows stay in that script for a later release (`--with-translations`). Edit the table in that script, not the catalog. A `String` shown to the user must be made with `String(localized:)`.
+
+## Names
+
+- The product is VU:DECK; the Mac app is VU:DECK Companion. Everything a user reads says so. Internal names (targets, DuoPadKit, the `duopad://` link scheme, the `_duopad._tcp` Bonjour type, the Application Support folder) stay as they are until the bundle IDs are switched.

@@ -23,6 +23,16 @@ final class EntitlementManager: ObservableObject {
     static let simulationAvailable = false
     #endif
 
+    /// The Design Store opens in 1.2 (Global Release Plan v1.0, section 11).
+    /// Release builds show no way into it and no mention of packs; DEBUG
+    /// builds keep it for design review. Pack ownership stays in the model
+    /// so it can return without a data change.
+    #if DEBUG
+    static let designStoreAvailable = true
+    #else
+    static let designStoreAvailable = false
+    #endif
+
     /// Store items whose artwork or sound is in this build. The others can
     /// be looked at, bought and chosen, and take effect once they ship.
     static let installedItems = Set(DesignSelection.defaults.values).union([

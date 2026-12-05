@@ -138,7 +138,7 @@ final class AudioMeter: @unchecked Sendable {
         }
 
         let description = CATapDescription(stereoGlobalTapButExcludeProcesses: [])
-        description.name = "DuoPad meter"
+        description.name = "VU:DECK meter"
         description.isPrivate = true
         description.muteBehavior = .unmuted
 
@@ -167,7 +167,7 @@ final class AudioMeter: @unchecked Sendable {
         let channels = max(1, Int(format.mChannelsPerFrame))
 
         let aggregate: [String: Any] = [
-            kAudioAggregateDeviceNameKey: "DuoPad meter",
+            kAudioAggregateDeviceNameKey: "VU:DECK meter",
             kAudioAggregateDeviceUIDKey: "app.duopad.meter." + UUID().uuidString,
             kAudioAggregateDeviceMainSubDeviceKey: outputUID,
             kAudioAggregateDeviceIsPrivateKey: true,

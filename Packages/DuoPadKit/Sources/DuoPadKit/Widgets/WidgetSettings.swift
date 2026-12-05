@@ -33,7 +33,13 @@ public struct WidgetSettings: Codable, Equatable, Sendable {
     public var cities: [WorldCity]
     public var focus: FocusTimer
 
-    public static let defaultRules = [
+    /// The starting rules, limited to widgets this build offers.
+    public static var defaultRules: [AutoSwitchRule] {
+        suggestedRules.filter { WidgetRegistry.widget($0.widgetID) != nil }
+    }
+
+    /// Rules worth suggesting once their widgets have real data.
+    public static let suggestedRules = [
         AutoSwitchRule(appName: "Xcode", bundleID: "com.apple.dt.Xcode", widgetID: WidgetID.developer),
         AutoSwitchRule(appName: "Blender", bundleID: "org.blenderfoundation.blender", widgetID: WidgetID.render),
         AutoSwitchRule(appName: "Zoom", bundleID: "us.zoom.xos", widgetID: WidgetID.meeting),
@@ -142,7 +148,7 @@ public struct WidgetSettings: Codable, Equatable, Sendable {
         if let pinned = usable(pinned) { return pinned }
         if autoSwitch, entitlements.allows(.pro) {
             if !manualHold, let bundle = frontBundleID,
-               let rule = rules.first(where: { $0.bundleID.caseInsensitiveCompare(bundle) == .orderedSame }),
+               let rule = activeRules.first(where: { $0.bundleID.caseInsensitiveCompare(bundle) == .orderedSame }),
                let widget = usable(rule.widgetID) {
                 return widget
             }
@@ -152,6 +158,12 @@ public struct WidgetSettings: Codable, Equatable, Sendable {
     }
 
     // MARK: Rules and cities
+
+    /// The rules whose widget this build offers. Stored rules for other
+    /// widgets are kept, in case a later build offers them, but not shown.
+    public var activeRules: [AutoSwitchRule] {
+        rules.filter { WidgetRegistry.widget($0.widgetID) != nil }
+    }
 
     public mutating func setRule(appName: String, bundleID: String, widgetID: String) {
         if let index = rules.firstIndex(where: { $0.bundleID == bundleID }) {

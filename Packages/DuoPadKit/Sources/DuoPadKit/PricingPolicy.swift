@@ -25,19 +25,51 @@ public struct PricingPolicy: Codable, Equatable, Sendable {
     public var version: Int
     /// nil means the period has no set start: it is running already.
     public var launchStartsAt: Date?
-    /// nil means no end date has been set.
+    /// nil means the end follows from `launchStartsAt` and `launchDays`,
+    /// or that no end has been set.
     public var launchEndsAt: Date?
-    /// The price after the launch period, by App Store storefront
-    /// (ISO 3166-1 alpha-3, such as "USA", "KOR", "JPN"). These must match
+    /// How long the launch period runs from `launchStartsAt` when no end
+    /// date is written. The plan's default is 30 days from release.
+    public var launchDays: Int?
+    /// The launch price, by App Store storefront (ISO 3166-1 alpha-3, such
+    /// as "USA", "KOR", "JPN"), exactly as scheduled in App Store Connect.
+    /// The note is shown only where the App Store price equals this.
+    public var launchPrices: [String: RegionalPrice]
+    /// The price after the launch period, by storefront. These must match
     /// what is scheduled in App Store Connect.
     public var regularPrices: [String: RegionalPrice]
 
     public init(version: Int = 1, launchStartsAt: Date? = nil, launchEndsAt: Date? = nil,
+                launchDays: Int? = nil, launchPrices: [String: RegionalPrice] = [:],
                 regularPrices: [String: RegionalPrice] = [:]) {
         self.version = version
         self.launchStartsAt = launchStartsAt
         self.launchEndsAt = launchEndsAt
+        self.launchDays = launchDays
+        self.launchPrices = launchPrices
         self.regularPrices = regularPrices
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case version, launchStartsAt, launchEndsAt, launchDays, launchPrices, regularPrices
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        launchStartsAt = try c.decodeIfPresent(Date.self, forKey: .launchStartsAt)
+        launchEndsAt = try c.decodeIfPresent(Date.self, forKey: .launchEndsAt)
+        launchDays = try c.decodeIfPresent(Int.self, forKey: .launchDays)
+        launchPrices = try c.decodeIfPresent([String: RegionalPrice].self, forKey: .launchPrices) ?? [:]
+        regularPrices = try c.decodeIfPresent([String: RegionalPrice].self, forKey: .regularPrices) ?? [:]
+    }
+
+    /// When the launch period ends: the written date, or the start plus
+    /// `launchDays`. nil when neither is known.
+    public var launchEnd: Date? {
+        if let launchEndsAt { return launchEndsAt }
+        guard let launchStartsAt, let launchDays, launchDays > 0 else { return nil }
+        return launchStartsAt.addingTimeInterval(TimeInterval(launchDays) * 86_400)
     }
 
     /// Used when the bundled file cannot be read. It shows no launch note.
@@ -59,12 +91,12 @@ public struct PricingPolicy: Codable, Equatable, Sendable {
 
 /// What the purchase screen may say about the launch price.
 public struct LaunchOffer: Equatable, Sendable {
-    /// When the launch price ends, if a date is set.
+    /// When the launch price ends, if a date is known.
     public var endsAt: Date?
-    /// The price afterwards in the buyer's own currency, if known.
-    public var priceAfter: Decimal?
+    /// The price afterwards in the buyer's own currency.
+    public var priceAfter: Decimal
 
-    public init(endsAt: Date?, priceAfter: Decimal?) {
+    public init(endsAt: Date?, priceAfter: Decimal) {
         self.endsAt = endsAt
         self.priceAfter = priceAfter
     }
@@ -72,11 +104,17 @@ public struct LaunchOffer: Equatable, Sendable {
 
 public extension PricingPolicy {
     /// The launch offer to show next to a price loaded from the App Store,
-    /// or nil when nothing should be said.
+    /// or nil when only that price should be shown.
     ///
-    /// The note ends by itself, in every country, in either of two ways:
-    /// the end date passes, or the App Store price reaches the price listed
-    /// for that country. A note that could do neither is never shown.
+    /// The note is shown only when it can be checked against the App Store
+    /// in the buyer's own storefront: both a launch price and a regular
+    /// price are listed for that storefront in the buyer's currency, and
+    /// the App Store price equals the listed launch price. A US dollar
+    /// figure is never used for another storefront. Anything that does not
+    /// match, or cannot be checked, shows the App Store price alone.
+    ///
+    /// The note ends by itself, without an app update, when the end date
+    /// passes or when the App Store price changes from the launch price.
     ///
     /// - Parameters:
     ///   - storefront: the App Store storefront's country code (alpha-3).
@@ -84,18 +122,13 @@ public extension PricingPolicy {
     ///   - currency: the currency of that price.
     func launchOffer(storefront: String?, price: Decimal, currency: String, now: Date = Date()) -> LaunchOffer? {
         if let start = launchStartsAt, now < start { return nil }
-        if let end = launchEndsAt, now >= end { return nil }
-
-        var priceAfter: Decimal?
-        if let storefront, let regional = regularPrices[storefront],
-           regional.currency == currency, let amount = regional.decimal {
-            // The App Store price is already the regular price: the launch
-            // period is over there, whatever the date says.
-            if price >= amount { return nil }
-            priceAfter = amount
-        }
-        // Without a date and without a price to compare, nothing would end the note.
-        if launchEndsAt == nil, priceAfter == nil { return nil }
-        return LaunchOffer(endsAt: launchEndsAt, priceAfter: priceAfter)
+        if let end = launchEnd, now >= end { return nil }
+        guard let storefront,
+              let launch = launchPrices[storefront], launch.currency == currency,
+              let regular = regularPrices[storefront], regular.currency == currency,
+              let launchAmount = launch.decimal, let regularAmount = regular.decimal,
+              launchAmount < regularAmount,
+              price == launchAmount else { return nil }
+        return LaunchOffer(endsAt: launchEnd, priceAfter: regularAmount)
     }
 }

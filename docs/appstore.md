@@ -69,7 +69,7 @@ Fully open: the whole inner screen becomes 20 keys, a jog dial and faders.
 
 Private by design: your iPhone and Mac connect directly over your Wi-Fi, encrypted. No account, no servers, no data collection. The phone only sends key numbers. The shortcuts themselves stay on your Mac.
 
-All three layouts and the built-in keys are free, with up to six keys of your own. Pro is a one-time purchase, not a subscription, and unlocks unlimited keys of your own, LCD widgets, profiles and pages, macros and automatic switching.
+All three layouts and the built-in keys are free, with up to six keys of your own. Pro is a one-time purchase, not a subscription, and unlocks the premium themes, LCD widgets you can set up your way, and unlimited keys of your own.
 
 Requires the free DuoPad companion for Mac (macOS 15 or later): [download URL]
 Also works on regular iPhones and iPads.
@@ -88,7 +88,7 @@ You can review every feature without a Mac: on the first screen tap "Mac 없이 
 
 Local network permission is used only to find and connect to the user's own Mac via Bonjour (_duopad._tcp). Camera permission is used only to scan the pairing QR code shown by the Mac app. The app collects no data and has no account system.
 
-The in-app purchase "DuoPad Pro" (non-consumable) unlocks unlimited user-defined keys, LCD widgets, profiles and pages, macros and automatic switching. All three layouts are free. "구매 복원" (Restore Purchases) is in the gear menu and on the purchase sheet.
+The in-app purchase "DuoPad Pro" (non-consumable) unlocks the premium themes, LCD widgets and unlimited user-defined keys. All three layouts are free. "구매 복원" (Restore Purchases) is in the gear menu and on the purchase sheet.
 
 ## 스크린샷 계획
 

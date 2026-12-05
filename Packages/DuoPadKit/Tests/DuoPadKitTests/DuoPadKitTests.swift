@@ -743,10 +743,15 @@ final class PricingPolicyTests: XCTestCase {
     private func d(_ text: String) -> Decimal { Decimal(string: text)! }
 
     private func policy(end: Date?) -> PricingPolicy {
-        PricingPolicy(launchEndsAt: end, regularPrices: [
-            "USA": .init(amount: "29.99", currency: "USD"),
-            "KOR": .init(amount: "44000", currency: "KRW"),
-        ])
+        PricingPolicy(launchEndsAt: end,
+                      launchPrices: [
+                          "USA": .init(amount: "19.99", currency: "USD"),
+                          "KOR": .init(amount: "29000", currency: "KRW"),
+                      ],
+                      regularPrices: [
+                          "USA": .init(amount: "29.99", currency: "USD"),
+                          "KOR": .init(amount: "44000", currency: "KRW"),
+                      ])
     }
 
     func testOfferQuotesTheBuyersOwnCurrency() {
@@ -756,34 +761,69 @@ final class PricingPolicyTests: XCTestCase {
                        LaunchOffer(endsAt: end, priceAfter: d("29.99")))
         XCTAssertEqual(p.launchOffer(storefront: "KOR", price: d("29000"), currency: "KRW", now: now),
                        LaunchOffer(endsAt: end, priceAfter: d("44000")))
-        // A country with no listed price gets the date and no figure.
-        XCTAssertEqual(p.launchOffer(storefront: "JPN", price: d("3000"), currency: "JPY", now: now),
-                       LaunchOffer(endsAt: end, priceAfter: nil))
-        // A listed price in another currency is never quoted.
-        XCTAssertEqual(p.launchOffer(storefront: "USA", price: d("19.99"), currency: "CAD", now: now),
-                       LaunchOffer(endsAt: end, priceAfter: nil))
+    }
+
+    func testOnlyThePriceWhenTheOfferCannotBeChecked() {
+        let p = policy(end: now.addingTimeInterval(10 * day))
+        // No prices listed for the storefront: never judged from US dollars.
+        XCTAssertNil(p.launchOffer(storefront: "JPN", price: d("3000"), currency: "JPY", now: now))
+        // Storefront unknown.
+        XCTAssertNil(p.launchOffer(storefront: nil, price: d("19.99"), currency: "USD", now: now))
+        // Listed in another currency.
+        XCTAssertNil(p.launchOffer(storefront: "USA", price: d("19.99"), currency: "CAD", now: now))
+        // The App Store price is not the listed launch price.
+        XCTAssertNil(p.launchOffer(storefront: "USA", price: d("17.99"), currency: "USD", now: now))
+        XCTAssertNil(p.launchOffer(storefront: "KOR", price: d("27000"), currency: "KRW", now: now))
+        // A regular price without a launch price, or the other way round.
+        var onlyRegular = p
+        onlyRegular.launchPrices = [:]
+        XCTAssertNil(onlyRegular.launchOffer(storefront: "USA", price: d("19.99"), currency: "USD", now: now))
+        var onlyLaunch = p
+        onlyLaunch.regularPrices = [:]
+        XCTAssertNil(onlyLaunch.launchOffer(storefront: "USA", price: d("19.99"), currency: "USD", now: now))
+        // A listed launch price that is not below the regular one.
+        var upside = p
+        upside.launchPrices["USA"] = .init(amount: "29.99", currency: "USD")
+        XCTAssertNil(upside.launchOffer(storefront: "USA", price: d("29.99"), currency: "USD", now: now))
+        XCTAssertNil(PricingPolicy.none.launchOffer(storefront: "USA", price: d("19.99"), currency: "USD", now: now))
     }
 
     func testOfferEndsWithoutAnUpdate() {
         let end = now.addingTimeInterval(10 * day)
         let p = policy(end: end)
         // The date passes: gone everywhere.
-        for (store, price, currency) in [("USA", "19.99", "USD"), ("KOR", "29000", "KRW"), ("JPN", "3000", "JPY")] {
+        for (store, price, currency) in [("USA", "19.99", "USD"), ("KOR", "29000", "KRW")] {
             XCTAssertNil(p.launchOffer(storefront: store, price: d(price), currency: currency,
                                        now: end.addingTimeInterval(1)))
         }
-        // The App Store price goes up early: gone there at once.
+        // The App Store price changes early: gone there at once.
         XCTAssertNil(p.launchOffer(storefront: "USA", price: d("29.99"), currency: "USD", now: now))
         XCTAssertNil(p.launchOffer(storefront: "KOR", price: d("44000"), currency: "KRW", now: now))
     }
 
-    func testNoNoteThatCouldNeverEnd() {
+    func testThirtyDaysFromTheStartByDefault() {
+        var p = policy(end: nil)
+        p.launchStartsAt = now
+        p.launchDays = 30
+        XCTAssertEqual(p.launchEnd, now.addingTimeInterval(30 * day))
+        XCTAssertEqual(p.launchOffer(storefront: "USA", price: d("19.99"), currency: "USD",
+                                     now: now.addingTimeInterval(29 * day)),
+                       LaunchOffer(endsAt: now.addingTimeInterval(30 * day), priceAfter: d("29.99")))
+        XCTAssertNil(p.launchOffer(storefront: "USA", price: d("19.99"), currency: "USD",
+                                   now: now.addingTimeInterval(30 * day)))
+        // A written end date wins over the day count.
+        p.launchEndsAt = now.addingTimeInterval(5 * day)
+        XCTAssertEqual(p.launchEnd, now.addingTimeInterval(5 * day))
+    }
+
+    func testNoDateYetStillEndsWithTheAppStorePrice() {
+        // Before the release date is known: no date is shown, and the note
+        // goes when the App Store price leaves the launch price.
         let open = policy(end: nil)
+        XCTAssertNil(open.launchEnd)
         XCTAssertEqual(open.launchOffer(storefront: "USA", price: d("19.99"), currency: "USD", now: now),
                        LaunchOffer(endsAt: nil, priceAfter: d("29.99")))
-        XCTAssertNil(open.launchOffer(storefront: "JPN", price: d("3000"), currency: "JPY", now: now))
-        XCTAssertNil(open.launchOffer(storefront: nil, price: d("19.99"), currency: "USD", now: now))
-        XCTAssertNil(PricingPolicy.none.launchOffer(storefront: "USA", price: d("19.99"), currency: "USD", now: now))
+        XCTAssertNil(open.launchOffer(storefront: "USA", price: d("29.99"), currency: "USD", now: now))
     }
 
     func testNotBeforeTheStart() {
@@ -796,6 +836,8 @@ final class PricingPolicyTests: XCTestCase {
         let text = ##"{"version":1,"launchEndsAt":"2027-02-01T00:00:00Z","regularPrices":{"USA":{"amount":"29.99","currency":"USD"}}}"##
         let p = try XCTUnwrap(PricingPolicy.decode(Data(text.utf8)))
         XCTAssertNil(p.launchStartsAt)
+        XCTAssertNil(p.launchDays)
+        XCTAssertEqual(p.launchPrices, [:])
         XCTAssertEqual(p.regularPrices["USA"]?.decimal, d("29.99"))
         XCTAssertEqual(PricingPolicy.decode(try XCTUnwrap(p.encoded())), p)
         XCTAssertNil(PricingPolicy.decode(Data("not json".utf8)))
@@ -807,10 +849,18 @@ final class PricingPolicyTests: XCTestCase {
             .deletingLastPathComponent().deletingLastPathComponent()
             .appendingPathComponent("Apps/iOS/Resources/Store/pricing_policy.json")
         let p = try XCTUnwrap(PricingPolicy.decode(try Data(contentsOf: url)))
+        XCTAssertEqual(p.launchDays, 30)
+        XCTAssertEqual(p.launchPrices["USA"], .init(amount: "19.99", currency: "USD"))
         XCTAssertEqual(p.regularPrices["USA"], .init(amount: "29.99", currency: "USD"))
-        for (store, price) in p.regularPrices {
+        for (store, price) in p.regularPrices.merging(p.launchPrices, uniquingKeysWith: { a, _ in a }) {
             XCTAssertEqual(store.count, 3, store)
             XCTAssertNotNil(price.decimal, store)
+        }
+        // Every storefront with a launch price also has the price after it.
+        for (store, launch) in p.launchPrices {
+            let regular = try XCTUnwrap(p.regularPrices[store], store)
+            XCTAssertEqual(launch.currency, regular.currency, store)
+            XCTAssertLessThan(try XCTUnwrap(launch.decimal), try XCTUnwrap(regular.decimal), store)
         }
     }
 
