@@ -113,22 +113,6 @@
         }
       }
     },
-    "Calendar, system monitor, focus timer, render monitor and more": {
-      "localizations": {
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "캘린더, 시스템 모니터, 집중 타이머, 렌더 모니터 등"
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "カレンダー、システムモニタ、集中タイマー、レンダーモニタなど"
-          }
-        }
-      }
-    },
     "Close": {
       "localizations": {
         "ko": {
@@ -221,6 +205,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "デザインは1つずつ販売され、購入後はずっと使えます。Proは別のライセンスです。デザインを購入してもProの機能は使えず、Proにここで販売するデザインは含まれません。"
+          }
+        }
+      }
+    },
+    "Focus timer, world clock, volume and battery gauges": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "집중 타이머, 세계 시계, 볼륨 및 배터리 게이지"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "集中タイマー、世界時計、音量とバッテリーのゲージ"
           }
         }
       }

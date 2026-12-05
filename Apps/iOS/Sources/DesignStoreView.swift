@@ -72,7 +72,13 @@ private struct DesignStoreContent: View {
                 }
 
                 ForEach(shelves, id: \.self) { kind in
-                    let items = manager.catalog.items(of: kind)
+                    // A build that ships shows only what can be had: an item
+                    // sold on its own appears once its App Store product exists.
+                    let items = manager.catalog.items(of: kind).filter {
+                        EntitlementManager.simulationAvailable || $0.availability != .purchase
+                            || manager.product(for: $0) != nil
+                            || manager.entitlements.ownedPacks.contains($0.id)
+                    }
                     if !items.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Label(kind.shelfTitle, systemImage: kind.symbol)
