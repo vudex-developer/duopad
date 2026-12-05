@@ -4,17 +4,15 @@ import DuoPadKit
 
 /// A blank keycap photograph drawn so that it can sink into its housing.
 ///
-/// The sprite is one picture of a whole key cell: the cap's top face, and
-/// below it the cap's front side and its shadow. It is drawn as two layers.
-/// The lower strip stays where it is. The face, with the legend on it,
-/// slides down over that strip, so the visible side gets shorter, and the
-/// housing shows above the cap with its shadow falling on the face. Nothing
-/// is scaled and nothing lights up.
+/// The sprite is one picture of a key cell: the cap's top face, and below
+/// it the cap's front side and its shadow. It is drawn twice. One copy
+/// stays where it is. The other, cut to the top face and carrying the
+/// legend, slides down over it, so the visible side gets shorter and the
+/// housing's shadow falls on the face. Nothing is scaled and nothing lights
+/// up. A sprite may fill its whole cell or have a clear margin around the cap.
 struct KeycapSprite<Legend: View>: View {
     let art: UIImage
     let size: CGSize
-    /// Colour of the housing under and around the cap.
-    let gap: Color
     let shape: InteractionProfile.Keycap
     /// 0 is up, 1 is fully pressed.
     let depth: CGFloat
@@ -23,28 +21,16 @@ struct KeycapSprite<Legend: View>: View {
     var body: some View {
         let side = size.height * CGFloat(1 - shape.faceEnd)
         let feather = size.height * 0.03
-        let corner = size.width * 0.14
         ZStack {
-            // The housing, darker towards the top where the wall shades it.
-            // It is cut to the cap's own outline, a little inside it, so a
-            // sprite with a clear margin does not show a dark well around
-            // the cap at rest. It appears only where a pressed cap uncovers it.
-            ZStack {
-                RoundedRectangle(cornerRadius: corner).fill(gap)
-                LinearGradient(colors: [.black.opacity(shape.wellShadow), .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: size.height * 0.14)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .clipShape(RoundedRectangle(cornerRadius: corner))
-            }
-            .mask {
-                Image(uiImage: art).resizable().interpolation(.high)
-                    .scaleEffect(0.965)
-            }
-            // The cap's front side and contact shadow.
+            // The cap as it stands at rest. The face slides down over it,
+            // which leaves two parts of it in view: at the bottom the
+            // cap's front side and contact shadow, now shorter, and at the
+            // top the first rows of the picture. Those rows are the rim of
+            // the housing around the cap, so the housing seems to rise
+            // above the sunk cap in the housing's own colour and with the
+            // cap's own rounded outline. A flat fill here showed as a
+            // square-cornered strip on themes with a light plate.
             Image(uiImage: art).resizable().interpolation(.high)
-                .mask(alignment: .bottom) {
-                    Rectangle().frame(height: side + feather * 2)
-                }
             // The top face.
             ZStack {
                 Image(uiImage: art).resizable().interpolation(.high)
@@ -55,7 +41,7 @@ struct KeycapSprite<Legend: View>: View {
                 // on the whole layer did) tints the cell as a grey rectangle.
                 ZStack {
                     Color.black.opacity(shape.pressShade * 1.6)
-                    LinearGradient(colors: [.black.opacity(0.16), .clear], startPoint: .top, endPoint: .bottom)
+                    LinearGradient(colors: [.black.opacity(shape.wellShadow * 0.35), .clear], startPoint: .top, endPoint: .bottom)
                         .frame(height: size.height * 0.18)
                         .frame(maxHeight: .infinity, alignment: .top)
                 }
@@ -84,7 +70,6 @@ struct KeycapSprite<Legend: View>: View {
 struct KeycapButton<Legend: View>: View {
     let art: UIImage
     let size: CGSize
-    let gap: Color
     var state: KeyFunctionState = .idle
     /// Colour of the small status point while the key's function is on.
     var activeColour: Color = .orange
@@ -103,7 +88,7 @@ struct KeycapButton<Legend: View>: View {
     private var feedback: FeedbackEngine { .shared }
 
     var body: some View {
-        KeycapSprite(art: art, size: size, gap: gap, shape: feedback.profile.keycap, depth: depth) {
+        KeycapSprite(art: art, size: size, shape: feedback.profile.keycap, depth: depth) {
             ZStack {
                 legend().opacity(state == .disabled ? 0.35 : 1)
                 KeyStatusPoint(state: state, activeColour: activeColour, spot: spot, size: size)

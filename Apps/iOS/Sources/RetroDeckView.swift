@@ -178,7 +178,7 @@ struct RetroKeys: View {
                 let state = model.keyState(for: key)
                 let themeID = ThemeStore.shared.active.id
                 let spot = KeycapTint.spot(themeID: themeID, artName: art)
-                KeycapButton(art: Retro.image(art), size: rect.size, gap: gap,
+                KeycapButton(art: Retro.image(art), size: rect.size,
                              state: state,
                              // The theme's accent where it shows on this cap,
                              // otherwise a lettering colour that does.
