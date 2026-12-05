@@ -33,7 +33,7 @@ struct WidgetSettingsView: View {
                 ToolbarItem(placement: .cancellationAction) { EditButton().disabled(!isPro) }
                 ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
-            .sheet(isPresented: $showPro) { ProSheet() }
+            .sheet(isPresented: $showPro) { UpgradeSheet(trigger: .proWidget) }
         }
     }
 
