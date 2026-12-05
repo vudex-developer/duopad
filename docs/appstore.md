@@ -10,7 +10,7 @@ Items marked **[pending]** are waiting on a decision or an account step. Do not 
 | --- | --- |
 | Name (30 characters max) | VU:DECK – Desktop Controller |
 | Subtitle (30 characters max) | Realistic control deck for Mac |
-| Seller / company | VUDEX **[pending: the seller name App Store Connect shows depends on the account type]** |
+| Seller / company | VUDEX Co., Ltd. (the account's conversion from individual to organization was requested on 2026-12-05 and is waiting for Apple; create the app record only after it is approved so the seller name is the company's) |
 | Primary language | English (U.S.) |
 | Primary category | Utilities |
 | Secondary category | Productivity |
@@ -20,7 +20,7 @@ Items marked **[pending]** are waiting on a decision or an account step. Do not 
 | Devices | iPhone only (iOS 18 or later) **[pending: the project still targets iPhone and iPad; switch to iPhone only before archiving, or add iPad 13-inch screenshots]** |
 | Price | Free, with one in-app purchase |
 | Age rating | 4+ expected (answer the questionnaire: no objectionable content, no web access, no user content) |
-| Copyright | 2026 VUDEX |
+| Copyright | 2026 VUDEX Co., Ltd. |
 | Privacy Policy URL | **[pending: VUDEX website]** |
 | Support URL | **[pending: VUDEX website]** |
 | Marketing URL (optional) | **[pending: VU:DECK product page]** |

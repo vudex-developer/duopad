@@ -6,14 +6,16 @@ Status labels follow the Global Release Plan v1.0: Completed, Reusable from VHAS
 
 Only the Apple Developer account holder can do these.
 
-- [ ] Confirm which Apple Developer team ships VU:DECK (the VUDEX organization team used for VHAS, if it exists) and its team ID. Do not change or revoke any VHAS certificate, profile or app record.
-- [ ] Paid Apps Agreement active, with banking and tax forms complete. In-app purchases cannot be sold or fully tested until it is. (Apple Approval Required: processing can take time.)
+- [x] Request the conversion of the Apple Developer account from individual to organization: VUDEX Co., Ltd., D-U-N-S 963275753 (requested 2026-12-05). Membership and developer agreement are active.
+- [ ] Conversion approved by Apple (Apple Approval Required). The team ID stays the same. Every item below that creates something on the account waits for this, so it is created under VUDEX Co., Ltd.
+- [ ] Keep every VHAS certificate, profile and app record as it is. Nothing for VU:DECK is done by revoking or replacing them.
+- [ ] After approval: Paid Apps Agreement active, with banking and tax forms complete. In-app purchases cannot be sold or fully tested until it is. (Apple Approval Required: processing can take time.)
 - [ ] EU Digital Services Act trader status confirmed. A trader's address, phone and email are shown on the EU product page. (Apple Approval Required: verification.)
 - [ ] Register the App IDs: iOS `com.vudex.vudeck` with In-App Purchase, Mac `com.vudex.vudeck.companion`. Bundle IDs cannot be changed after the first upload.
 - [ ] Create the app record: name "VU:DECK – Desktop Controller", SKU `VUDECK-IOS-001`, primary language English (U.S.). App Store Connect confirms here whether the name is free.
 - [ ] Create the non-consumable `com.vudex.vudeck.pro.lifetime` at USD 19.99 and schedule the change to USD 29.99 at the end of the launch period (default 30 days after release).
 - [ ] Create Sandbox testers (at least United States, plus one non-USD storefront such as Korea or Japan).
-- [ ] Certificates: Apple Distribution (App Store, TestFlight) and Developer ID Application (Mac Companion outside the App Store). Developer ID Application can only be created by the account holder.
+- [ ] Certificates: Apple Distribution (App Store, TestFlight) and Developer ID Application (Mac Companion outside the App Store). Developer ID Application can only be created by the account holder. See `docs/mac-distribution.md`.
 - [ ] Notarization credential: an app-specific password or an App Store Connect API key for `notarytool`.
 - [ ] Domain and hosting on the VUDEX website for the product page, privacy policy, support page and the Mac Companion download; a support email address.
 - [ ] Age rating questionnaire, App Privacy ("Data Not Collected"), Family Sharing choice for Pro.
