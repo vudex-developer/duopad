@@ -11,7 +11,7 @@
 | 카테고리 | 유틸리티 (보조: 생산성) |
 | 연령 등급 | 4+ |
 | 가격 | 무료 (앱 내 구입) |
-| 앱 내 구입 | 비소모성, 제품 ID `app.duopad.ios.pro`, 표시 이름 "DuoPad Pro", 정가 29.99달러, 출시 프로모션 19.99달러(전 세계 공통 기준가). 프로모션이 끝나면 App Store Connect 가격을 29.99달러로 올립니다. 달러 스토어에서는 출시가 문구가 저절로 사라지고, 다른 통화 스토어에서는 `Pricing.launchPriceActive`를 false로 바꾼 업데이트가 나가야 사라집니다 |
+| 앱 내 구입 | 비소모성, 제품 ID `app.duopad.ios.pro`, 표시 이름 "DuoPad Pro", 정가 29.99달러, 출시 프로모션 19.99달러(전 세계 공통 기준가, 국가별 현지 통화는 App Store 자동 환산). 일회성 영구 라이선스, 구독 없음. 출시 기간과 국가별 정가는 `Apps/iOS/Resources/Store/pricing_policy.json`에서 관리 |
 | 개인정보 | "데이터를 수집하지 않음" |
 | 암호화 | OS 표준 암호화만 사용 (면제 대상, Info.plist에 반영됨) |
 

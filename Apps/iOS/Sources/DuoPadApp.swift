@@ -16,7 +16,11 @@ struct DuoPadApp: App {
                 }
                 // Have the click sounds and haptics ready before the first touch.
                 .onChange(of: scenePhase, initial: true) { _, phase in
-                    if phase == .active { FeedbackEngine.shared.prepare() }
+                    if phase == .active {
+                        FeedbackEngine.shared.prepare()
+                        // The licence is checked again each time the app comes forward.
+                        Task { await model.entitlements.refreshFromStore() }
+                    }
                 }
         }
     }
