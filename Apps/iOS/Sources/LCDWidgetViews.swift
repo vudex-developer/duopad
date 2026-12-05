@@ -564,9 +564,15 @@ struct GaugeLayer: View {
         let length = fit.length(meter.length)
         // The meter window, measured on the render against the needle.
         let window = CGRect(x: hub.x - length * 1.06, y: hub.y - length * 1.34, width: length * 2.12, height: length * 1.45)
+        let drawn = meter.faceRect != nil
+        let isVU = shown.widget.widgetId == WidgetID.gaugeVU && !shown.isPreview
         ZStack {
-            if shown.widget.widgetId == WidgetID.gaugeVU, !shown.isPreview {
+            if drawn {
+                MeterFace(meter: meter, fit: fit, title: isVU ? "VU" : nil)
+            }
+            if isVU {
                 RetroNeedle(meter: meter, fit: fit, feed: model.levelFeed)
+                if drawn { MeterHub(meter: meter, fit: fit) }
                 if model.mode == .demo { note("DEMO", hub: hub, length: length) }
             } else {
                 TimelineView(.periodic(from: .now, by: 1)) { timeline in
@@ -575,9 +581,12 @@ struct GaugeLayer: View {
                         // The plate has "VU" printed on it. Cover it with
                         // this gauge's own name. Most themes print it left
                         // of the hub; a theme that differs lists the places.
-                        let spots = meter.labels.map { $0.map { fit.rect($0) } }
+                        let spots = drawn ? [] : meter.labels.map { $0.map { fit.rect($0) } }
                             ?? [CGRect(x: hub.x - length * 0.89, y: hub.y - length * 0.21,
                                        width: length * 0.62, height: length * 0.3)]
+                        if drawn {
+                            MeterTitle(meter: meter, fit: fit, title: data.title)
+                        }
                         ForEach(Array(spots.enumerated()), id: \.offset) { index, spot in
                             Text(index == 0 ? data.title : "")
                                 .font(Retro.legendFont(min(length * 0.2, spot.height * 0.7)))
@@ -594,6 +603,7 @@ struct GaugeLayer: View {
                             note(tag, hub: hub, length: length)
                         }
                         GaugeNeedle(meter: meter, fit: fit, value: data.status == .stale ? 0 : (data.progress ?? 0))
+                        if drawn { MeterHub(meter: meter, fit: fit) }
                     }
                     .accessibilityElement()
                     .accessibilityLabel("\(shown.widget.widgetName) gauge")
@@ -622,13 +632,122 @@ struct GaugeLayer: View {
     }
 }
 
+/// The meter's scale, drawn sharp over a blank face: an arc through the
+/// needle's sweep, a tick every 5% (longer every 25%), and the red zone
+/// over the top quarter. The renders printed it soft and uneven.
+struct MeterFace: View {
+    let meter: RetroScreen.Meter
+    let fit: RetroFit
+    /// The name printed on the face; nil when another view prints it.
+    let title: String?
+
+    var body: some View {
+        let hub = fit.point(meter.hub)
+        let radius = meter.scaleRadius(fit)
+        let ink = Retro.legend
+        let zone = meter.zone.map { Color(hex: $0) } ?? Retro.accent
+        // Angles in the layout are from straight up, clockwise.
+        let at = { (t: Double) in Angle.degrees(meter.minAngle + t * (meter.maxAngle - meter.minAngle) - 90) }
+        ZStack {
+            if let rect = meter.faceRect {
+                Image(uiImage: Retro.image("desk_meter_face"))
+                    .resizable()
+                    .interpolation(.high)
+                    .place(fit.rect(rect))
+            }
+            // Red zone: a band just outside the arc, over the top 25%.
+            Path { p in
+                p.addArc(center: hub, radius: radius * 1.085, startAngle: at(0.75), endAngle: at(1), clockwise: false)
+            }
+            .stroke(zone, style: StrokeStyle(lineWidth: radius * 0.12, lineCap: .butt))
+            Path { p in
+                p.addArc(center: hub, radius: radius, startAngle: at(0), endAngle: at(1), clockwise: false)
+            }
+            .stroke(ink, style: StrokeStyle(lineWidth: max(1, radius * 0.03), lineCap: .round))
+            Path { p in
+                for i in 0...20 {
+                    let angle = at(Double(i) / 20).radians
+                    let r1 = radius * (i % 5 == 0 ? 1.19 : 1.1)
+                    p.move(to: CGPoint(x: hub.x + cos(angle) * radius, y: hub.y + sin(angle) * radius))
+                    p.addLine(to: CGPoint(x: hub.x + cos(angle) * r1, y: hub.y + sin(angle) * r1))
+                }
+            }
+            .stroke(ink, style: StrokeStyle(lineWidth: max(0.75, radius * 0.022), lineCap: .round))
+            if let title {
+                MeterTitle(meter: meter, fit: fit, title: title)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The gauge's name on the face: left of the hub, or under it on a theme
+/// whose arc reaches down beside the hub (it lists label spots).
+struct MeterTitle: View {
+    let meter: RetroScreen.Meter
+    let fit: RetroFit
+    let title: String
+
+    var body: some View {
+        let hub = fit.point(meter.hub)
+        let radius = meter.scaleRadius(fit)
+        let below = meter.labels != nil
+        let spot = below
+            ? CGRect(x: hub.x - radius * 0.4, y: hub.y + radius * 0.12, width: radius * 0.8, height: radius * 0.24)
+            : CGRect(x: hub.x - radius * 1.1, y: hub.y - radius * 0.3, width: radius * 0.75, height: radius * 0.3)
+        Text(title)
+            .font(Retro.legendFont(spot.height * 0.8))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(Retro.legend)
+            .frame(width: spot.width, height: spot.height)
+            .position(x: spot.midX, y: spot.midY)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The needle's pivot cap, over the needle.
+struct MeterHub: View {
+    let meter: RetroScreen.Meter
+    let fit: RetroFit
+
+    var body: some View {
+        let r = meter.scaleRadius(fit) * 0.1
+        Circle()
+            .fill(RadialGradient(colors: [Color(white: 0.42), Color(white: 0.08)],
+                                 center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: r * 1.2))
+            .frame(width: r * 2, height: r * 2)
+            .shadow(color: .black.opacity(0.3), radius: r * 0.3, y: r * 0.15)
+            .position(fit.point(meter.hub))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+extension RetroScreen.Meter {
+    /// The drawn scale's radius: as large as the face allows round the hub.
+    /// Without a face rect, the render's own needle length.
+    func scaleRadius(_ fit: RetroFit) -> CGFloat {
+        guard let rect = faceRect else { return fit.length(length) }
+        let face = fit.rect(rect)
+        let hub = fit.point(self.hub)
+        return min(face.width * 0.42, (hub.y - face.minY) * 0.78)
+    }
+
+    /// How long a needle is: just past the arc when the scale is drawn.
+    func needleLength(_ fit: RetroFit) -> CGFloat {
+        faceRect == nil ? fit.length(length) : scaleRadius(fit) * 1.04
+    }
+}
+
 private struct GaugeNeedle: View {
     let meter: RetroScreen.Meter
     let fit: RetroFit
     let value: Double
 
     var body: some View {
-        let length = fit.length(meter.length)
+        let length = meter.needleLength(fit)
         let shown = min(1, max(0, value))
         Capsule()
             .fill(Retro.legend)

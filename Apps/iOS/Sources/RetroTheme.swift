@@ -116,6 +116,12 @@ struct RetroScreen: Decodable {
         let labels: [[Double]]?
         /// The colour of the meter face, for those patches.
         let face: String?
+        /// The face inside the bezel, where the app draws the scale itself
+        /// over `desk_meter_face.png` (tools/themes/make_meter_face.py).
+        let faceRect: [Double]?
+        /// The red zone's colour.
+        let zone: String?
+        let hubRadius: Double?
     }
 
     let size: [Double]

@@ -166,13 +166,17 @@ struct RetroDeckView: View {
                     ZStack {
                         Image(uiImage: Retro.image("\(kind.rawValue)_chip_\(index == 0 ? "accent" : "plain")"))
                             .resizable()
+                        // On the chip's face: the sprite is the chip with a
+                        // 5 px margin, and the face sits a little above the
+                        // middle, over the bevel's lower lip.
                         Text((page?.title ?? "").uppercased())
-                            .font(Retro.legendFont(rect.height * 0.3))
+                            .font(Retro.legendFont(rect.height * 0.22))
+                            .kerning(rect.height * 0.01)
                             .lineLimit(1)
-                            .minimumScaleFactor(0.5)
+                            .minimumScaleFactor(0.4)
                             .foregroundStyle(Retro.legend)
-                            .padding(.horizontal, rect.width * 0.12)
-                            .padding(.bottom, rect.height * 0.08)
+                            .frame(width: rect.width * 0.7, height: rect.height * 0.4)
+                            .offset(y: -rect.height * 0.04)
                     }
                 }
                 .buttonStyle(RetroPressStyle(gap: Color(hex: screen.gapColor), size: rect.size, showsGap: false))
@@ -510,7 +514,7 @@ struct RetroNeedle: View {
     @ObservedObject var feed: LevelFeed
 
     var body: some View {
-        let length = fit.length(meter.length)
+        let length = meter.needleLength(fit)
         let shown = min(1, max(0, feed.levels.level))
         Capsule()
             .fill(Retro.legend)
