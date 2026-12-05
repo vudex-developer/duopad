@@ -69,7 +69,7 @@ struct PairingView: View {
             error = nil
             model.pair(with: info)
         } else {
-            error = "That is not a DuoPad pairing code."
+            error = String(localized: "That is not a DuoPad pairing code.")
         }
     }
 }

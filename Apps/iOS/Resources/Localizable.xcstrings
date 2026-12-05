@@ -33,6 +33,22 @@
         }
       }
     },
+    "Automatic follows how the device is folded and the screen size. On a device that does not fold, pick the layout you want.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동은 기기를 접은 상태와 화면 크기를 따릅니다. 접히지 않는 기기에서는 원하는 레이아웃을 고르세요."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動では、デバイスの折りたたみ状態と画面サイズに合わせます。折りたためないデバイスでは、使いたいレイアウトを選んでください。"
+          }
+        }
+      }
+    },
     "Automatic switching": {
       "localizations": {
         "ko": {
@@ -225,6 +241,22 @@
         }
       }
     },
+    "Connect": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続"
+          }
+        }
+      }
+    },
     "Connection": {
       "localizations": {
         "ko": {
@@ -237,6 +269,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "接続"
+          }
+        }
+      }
+    },
+    "Creator Presets": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "크리에이터 프리셋"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "クリエイタープリセット"
           }
         }
       }
@@ -269,6 +317,54 @@
           "stringUnit": {
             "state": "translated",
             "value": "デザインは1つずつ販売され、購入後はずっと使えます。Proは別のライセンスです。デザインを購入してもProの機能は使えず、Proにここで販売するデザインは含まれません。"
+          }
+        }
+      }
+    },
+    "Desk": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데스크"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デスク"
+          }
+        }
+      }
+    },
+    "Dials": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다이얼"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ダイヤル"
+          }
+        }
+      }
+    },
+    "Displays": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "디스플레이"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ディスプレイ"
           }
         }
       }
@@ -333,6 +429,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "無料でもデッキ全体を使えます。Proはデッキを自分好みにするためのものです。"
+          }
+        }
+      }
+    },
+    "Full deck": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "풀 덱"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フルデッキ"
           }
         }
       }
@@ -413,6 +525,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "キーの音"
+          }
+        }
+      }
+    },
+    "Keycaps": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키캡"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーキャップ"
           }
         }
       }
@@ -641,6 +769,38 @@
         }
       }
     },
+    "Open the DuoPad companion on your Mac and scan the QR code under Pair in its menu bar icon. Both devices must be on the same Wi-Fi network.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac에서 DuoPad 컴패니언을 열고 메뉴 막대 아이콘의 Pair에 있는 QR 코드를 스캔하세요. 두 기기가 같은 Wi-Fi 네트워크에 있어야 합니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MacでDuoPadコンパニオンを開き、メニューバーアイコンのPairにあるQRコードをスキャンしてください。両方のデバイスが同じWi-Fiネットワークに接続されている必要があります。"
+          }
+        }
+      }
+    },
+    "Or paste a pairing link": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "또는 페어링 링크 붙여넣기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "またはペアリングリンクを貼り付け"
+          }
+        }
+      }
+    },
     "Owned": {
       "localizations": {
         "ko": {
@@ -653,6 +813,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "購入済み"
+          }
+        }
+      }
+    },
+    "Pocket (cover)": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "포켓(커버)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ポケット(カバー)"
           }
         }
       }
@@ -769,6 +945,22 @@
         }
       }
     },
+    "Scan QR Code": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QR 코드 스캔"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "QRコードをスキャン"
+          }
+        }
+      }
+    },
     "See What Pro Adds": {
       "localizations": {
         "ko": {
@@ -845,6 +1037,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "サウンドと触覚"
+          }
+        }
+      }
+    },
+    "Sounds": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사운드"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サウンド"
+          }
+        }
+      }
+    },
+    "That is not a DuoPad pairing code.": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DuoPad 페어링 코드가 아닙니다."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "DuoPadのペアリングコードではありません。"
           }
         }
       }
@@ -977,6 +1201,22 @@
         }
       }
     },
+    "Themes": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーマ"
+          }
+        }
+      }
+    },
     "There is nothing to restore.": {
       "localizations": {
         "ko": {
@@ -1021,6 +1261,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "このウィジェットはProに含まれています"
+          }
+        }
+      }
+    },
+    "Try It Without a Mac": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 없이 둘러보기"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Macなしで試す"
           }
         }
       }
