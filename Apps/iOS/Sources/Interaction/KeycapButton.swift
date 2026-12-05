@@ -49,14 +49,19 @@ struct KeycapSprite<Legend: View>: View {
             ZStack {
                 Image(uiImage: art).resizable().interpolation(.high)
                 legend()
-                // The housing wall's shadow on a sunk cap.
-                LinearGradient(colors: [.black.opacity(0.16), .clear], startPoint: .top, endPoint: .bottom)
-                    .frame(height: size.height * 0.18)
-                    .frame(maxHeight: .infinity, alignment: .top)
-                    .opacity(depth)
-                    .blendMode(.multiply)
+                // The shade of a sunk cap and the housing wall's shadow on
+                // it. Both are cut to the cap's outline: a sprite can have a
+                // clear margin, and darkening that margin (which brightness
+                // on the whole layer did) tints the cell as a grey rectangle.
+                ZStack {
+                    Color.black.opacity(shape.pressShade * 1.6)
+                    LinearGradient(colors: [.black.opacity(0.16), .clear], startPoint: .top, endPoint: .bottom)
+                        .frame(height: size.height * 0.18)
+                        .frame(maxHeight: .infinity, alignment: .top)
+                }
+                .opacity(depth)
+                .mask { Image(uiImage: art).resizable().interpolation(.high) }
             }
-            .brightness(-shape.pressShade * depth)
             .mask {
                 VStack(spacing: 0) {
                     Rectangle()
