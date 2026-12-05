@@ -50,6 +50,7 @@ private enum StorePalette {
 
 private struct DesignStoreContent: View {
     @ObservedObject var manager: EntitlementManager
+    @Environment(\.dismiss) private var dismiss
     @State private var selected: StoreItem?
     @State private var note: String?
 
@@ -118,9 +119,21 @@ private struct DesignStoreContent: View {
         .background(StorePalette.page.ignoresSafeArea())
         .navigationTitle("Design Store")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
+        .toolbar {
+            ToolbarItem(placement: .confirmationAction) {
+                Button {
+                    dismiss()
+                } label: {
+                    Label("Back", systemImage: "chevron.left")
+                }
+            }
+        }
         .toolbarBackground(StorePalette.page, for: .navigationBar)
         .toolbarBackground(.visible, for: .navigationBar)
-        .toolbarColorScheme(.light, for: .navigationBar)
+        // The store is a light page inside a dark app. Only this page is
+        // told so: a preferred colour scheme would turn Settings light too.
+        .environment(\.colorScheme, .light)
         .sheet(item: $selected) { item in
             StoreItemSheet(item: item, manager: manager)
         }
@@ -281,7 +294,7 @@ private struct StoreItemSheet: View {
             .foregroundStyle(StorePalette.ink)
             .background(StorePalette.page.ignoresSafeArea())
             .navigationBarTitleDisplayMode(.inline)
-            .toolbarColorScheme(.light, for: .navigationBar)
+            .toolbarBackground(StorePalette.page, for: .navigationBar)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
             }
@@ -292,10 +305,12 @@ private struct StoreItemSheet: View {
                 Text("This is a simulation in a development build. No payment is taken and nothing is bought.")
             }
             .sheet(isPresented: $showPro) {
+                // The Pro sheet keeps the app's own dark look.
                 UpgradeSheet(trigger: item.kind == .lcd ? .lcdStyle : .premiumTheme)
+                    .environment(\.colorScheme, .dark)
             }
         }
-        .preferredColorScheme(.light)
+        .environment(\.colorScheme, .light)
     }
 
     @ViewBuilder private var actions: some View {
@@ -305,7 +320,8 @@ private struct StoreItemSheet: View {
             Button {
                 manager.apply(item)
             } label: {
-                Text("Use This Design").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
+                Text("Use This Design").font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
             }
             .buttonStyle(.borderedProminent)
             .tint(StorePalette.ink)
@@ -315,7 +331,8 @@ private struct StoreItemSheet: View {
                 Button {
                     showPro = true
                 } label: {
-                    Text("Comes with Pro").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
+                    Text("Comes with Pro").font(.headline).foregroundStyle(.white)
+                    .frame(maxWidth: .infinity).padding(.vertical, 12)
                 }
                 .buttonStyle(.borderedProminent)
                 .tint(StorePalette.ink)
@@ -325,7 +342,8 @@ private struct StoreItemSheet: View {
                         Task { await manager.buy(item) }
                     } label: {
                         Text("Buy \(product.displayPrice)")
-                            .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
+                            .font(.headline).foregroundStyle(.white)
+                            .frame(maxWidth: .infinity).padding(.vertical, 12)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(StorePalette.ink)

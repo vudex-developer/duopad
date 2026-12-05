@@ -17,6 +17,22 @@
         }
       }
     },
+    "Automatic": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "자동"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自動"
+          }
+        }
+      }
+    },
     "Automatic switching": {
       "localizations": {
         "ko": {
@@ -45,6 +61,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "自動切り替えはProに含まれています"
+          }
+        }
+      }
+    },
+    "Back": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "뒤로"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "戻る"
           }
         }
       }
@@ -177,6 +209,38 @@
         }
       }
     },
+    "Coming soon": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "출시 예정"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "近日公開"
+          }
+        }
+      }
+    },
+    "Connection": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "接続"
+          }
+        }
+      }
+    },
     "Design Store": {
       "localizations": {
         "ko": {
@@ -205,6 +269,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "デザインは1つずつ販売され、購入後はずっと使えます。Proは別のライセンスです。デザインを購入してもProの機能は使えず、Proにここで販売するデザインは含まれません。"
+          }
+        }
+      }
+    },
+    "Done": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "완료"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "完了"
           }
         }
       }
@@ -257,6 +337,22 @@
         }
       }
     },
+    "Haptics": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "햅틱"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "触覚フィードバック"
+          }
+        }
+      }
+    },
     "In use": {
       "localizations": {
         "ko": {
@@ -301,6 +397,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "Proに含まれています"
+          }
+        }
+      }
+    },
+    "Key sounds": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "키 사운드"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "キーの音"
           }
         }
       }
@@ -365,6 +477,38 @@
           "stringUnit": {
             "state": "translated",
             "value": "発売記念価格です。発売記念期間の終了後の価格は%@です。"
+          }
+        }
+      }
+    },
+    "Layout": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "레이아웃"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レイアウト"
+          }
+        }
+      }
+    },
+    "Leave Demo": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데모 종료"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "デモを終了"
           }
         }
       }
@@ -657,6 +801,22 @@
         }
       }
     },
+    "Settings": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "설정"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "設定"
+          }
+        }
+      }
+    },
     "Several steps on one key": {
       "localizations": {
         "ko": {
@@ -669,6 +829,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "1つのキーで複数の手順を実行します"
+          }
+        }
+      }
+    },
+    "Sound & Haptics": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사운드 및 햅틱"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "サウンドと触覚"
           }
         }
       }
@@ -785,6 +961,22 @@
         }
       }
     },
+    "Theme": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "테마"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テーマ"
+          }
+        }
+      }
+    },
     "There is nothing to restore.": {
       "localizations": {
         "ko": {
@@ -849,6 +1041,22 @@
         }
       }
     },
+    "Unpair": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "연결 해제"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ペアリングを解除"
+          }
+        }
+      }
+    },
     "Use This Design": {
       "localizations": {
         "ko": {
@@ -861,6 +1069,22 @@
           "stringUnit": {
             "state": "translated",
             "value": "このデザインを使う"
+          }
+        }
+      }
+    },
+    "Volume": {
+      "localizations": {
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "음량"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "音量"
           }
         }
       }
