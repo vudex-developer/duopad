@@ -21,7 +21,7 @@ targets:
     type: application
     platform: iOS
     scheme: {}
-    sources: [Apps/iOS/Sources, Apps/iOS/Assets.xcassets]
+    sources: [Apps/iOS/Sources, Apps/iOS/Assets.xcassets, Apps/iOS/Resources]
     dependencies:
       - package: DuoPadKit
     settings:
@@ -33,6 +33,8 @@ targets:
       properties:
         CFBundleDisplayName: DuoPad
         UILaunchScreen: {}
+        UIAppFonts:
+          - VT323-Regular.ttf
         UIRequiresFullScreen: false
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait

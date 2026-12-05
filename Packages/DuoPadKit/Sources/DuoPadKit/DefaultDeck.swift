@@ -1,8 +1,9 @@
 import Foundation
 
 public enum DefaultDeck {
-    private static func bind(_ id: String, _ title: String, _ symbol: String, _ tint: String, _ action: KeyAction) -> KeyBinding {
-        KeyBinding(key: PadKey(id: id, title: title, symbol: symbol, tint: tint), action: action)
+    private static func bind(_ id: String, _ title: String, _ symbol: String, _ tint: String, _ action: KeyAction,
+                             _ emphasis: KeyEmphasis? = nil) -> KeyBinding {
+        KeyBinding(key: PadKey(id: id, title: title, symbol: symbol, tint: tint, emphasis: emphasis), action: action)
     }
 
     public static let volumeDialID = "dial.volume"
@@ -12,8 +13,8 @@ public enum DefaultDeck {
         name: "기본",
         pages: [
             BoundPage(id: "page.main", title: "기본", bindings: [
-                bind("k.playpause", "재생/정지", "playpause.fill", "#FF375F", .media(.playPause)),
-                bind("k.mute", "음소거", "speaker.slash.fill", "#FF9F0A", .media(.mute)),
+                bind("k.playpause", "재생/정지", "playpause.fill", "#FF375F", .media(.playPause), .go),
+                bind("k.mute", "음소거", "speaker.slash.fill", "#FF9F0A", .media(.mute), .accent),
                 bind("k.missioncontrol", "미션 컨트롤", "rectangle.3.group", "#5E5CE6", .shortcut(KeyChord("up", [.control]))),
                 bind("k.screenshot", "화면 캡처", "camera.viewfinder", "#30B0C7", .shortcut(KeyChord("4", [.command, .shift]))),
                 bind("k.spotlight", "Spotlight", "magnifyingglass", "#0A84FF", .shortcut(KeyChord("space", [.command]))),
@@ -38,7 +39,7 @@ public enum DefaultDeck {
                 bind("k.volup", "음량 올리기", "speaker.plus.fill", "#3A3A3C", .media(.volumeUp)),
             ]),
             BoundPage(id: "page.meeting", title: "회의", bindings: [
-                bind("m.zoommute", "Zoom 음소거", "mic.slash.fill", "#FF453A", .shortcut(KeyChord("a", [.command, .shift]))),
+                bind("m.zoommute", "Zoom 음소거", "mic.slash.fill", "#FF453A", .shortcut(KeyChord("a", [.command, .shift])), .accent),
                 bind("m.zoomvideo", "Zoom 비디오", "video.slash.fill", "#FF9F0A", .shortcut(KeyChord("v", [.command, .shift]))),
                 bind("m.meetmute", "Meet 음소거", "mic.slash", "#30D158", .shortcut(KeyChord("d", [.command]))),
                 bind("m.meetcam", "Meet 카메라", "video.slash", "#30D158", .shortcut(KeyChord("e", [.command]))),

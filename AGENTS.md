@@ -4,7 +4,7 @@ Read `README.md` first for what the product is and how the pieces fit.
 
 ## State
 
-- `Packages/DuoPadKit` is tested (24 tests, `swift test`). Treat its wire protocol as stable: `Apps/Mac` and `Apps/iOS` must keep speaking the same messages.
+- `Packages/DuoPadKit` is tested (25 tests, `swift test`). Treat its wire protocol as stable: `Apps/Mac` and `Apps/iOS` must keep speaking the same messages.
 - `Apps/iOS/Sources` and `Apps/Mac/Sources` have only been syntax-checked on Linux. They have never been compiled by Xcode, so expect type errors on the first build.
 - The hinge APIs in `Apps/iOS/Sources/HingeReader.swift` (`onHingeChange`, `ArrangementView`, `arrangementViewStyle`) were written from public articles about the iOS 27.1 SDK. If the real signatures differ, follow the SDK.
 
@@ -39,3 +39,11 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - `Apps/iOS/Sources/ProStore.swift`: StoreKit 2 non-consumable `app.duopad.ios.pro`. Add a StoreKit configuration file with that product to the scheme for local testing. Free users get the cover layout with six keys; demo mode shows everything.
 - `Assets.xcassets` app icons for both apps.
 - `docs/`: store listing, privacy policy, submission checklist.
+
+## Retro Console screens (VU:DECK look)
+
+- The pad screens are the design render itself, not drawn shapes. `Apps/iOS/Resources/Retro` holds one clean plate per screen (pocket, desk, full), keycap, chip, fader and lamp sprites, and `retro_layout.json` with every rect as a fraction of the image.
+- `tools/retro/build_assets.py <design-dir> Apps/iOS/Resources/Retro` regenerates all of it from the 4K render and its manifest (Python with OpenCV, NumPy and Pillow). Do not hand-edit the PNGs.
+- `RetroDeckView.swift` lays the live parts over the plate: keycaps with the key's own symbol and name, LCD text (bundled VT323), dial pointer, fader fill and knob, meter needle, link lamp, page chips. `PadView.swift` picks the screen: cover is pocket, tabletop is desk, open landscape is full, open portrait is desk.
+- The meter needle and LCD bars are decoration driven by the volume setting and play state. The Mac sends no audio level. The BRT fader changes this phone's own brightness only.
+- The wordmark is the way into settings.

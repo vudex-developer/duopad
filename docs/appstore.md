@@ -32,7 +32,7 @@ DuoPad는 아이폰을 Mac용 버튼패드로 바꿉니다. 접는 아이폰의 
 위쪽 절반은 Mac의 지금 상태를 보여 줍니다. 현재 앱, 재생 중인 곡, 타이머. 아래쪽 절반은 키입니다. 화면 달린 컨트롤러처럼 책상에 세워 두세요.
 
 펼쳤을 때
-내부 화면 전체가 키 24개와 음량 슬라이더가 됩니다.
+내부 화면 전체가 키 20개와 조그 다이얼, 페이더가 됩니다.
 
 할 수 있는 일
 • 단축키 보내기, 앱 실행, URL 열기
@@ -60,7 +60,7 @@ Folded: your favourite keys on the cover screen. Mute, play and pause, screensho
 
 Half open, standing on your desk: the upper half shows what your Mac is doing (front app, current song, timer) and the lower half is keys.
 
-Fully open: the whole inner screen becomes 24 keys and a volume slider.
+Fully open: the whole inner screen becomes 20 keys, a jog dial and faders.
 
 • Send shortcuts, launch apps, open URLs
 • Media and volume control
@@ -96,6 +96,6 @@ The in-app purchase "DuoPad Pro" (non-consumable) unlocks the tabletop and unfol
 
 1. 탁상 자세: 위쪽 상태 타일과 아래쪽 키. 문구 "세우면, 화면 달린 컨트롤러"
 2. 접힘: 커버 화면 키 8개. 문구 "접으면, 자주 쓰는 키만"
-3. 펼침: 키 24개와 슬라이더. 문구 "펼치면, 전체가 패드"
+3. 펼침: 키 20개와 조그 다이얼. 문구 "펼치면, 전체가 패드"
 4. Mac 키 편집 창. 문구 "키는 Mac에서 마음대로"
 5. Pro 안내 화면. 문구 "구독 없이 한 번만"

@@ -100,8 +100,8 @@ private struct ProSheetContent: View {
 
     private let features: [(String, String, String)] = [
         ("rectangle.split.1x2.fill", "탁상 레이아웃", "반쯤 접어 세우면 위에는 Mac 상태, 아래에는 키"),
-        ("square.grid.3x3.fill", "펼침 레이아웃", "내부 화면 전체에 키 24개와 음량 슬라이더"),
-        ("gauge.with.dots.needle.67percent", "상태 타일", "현재 앱, 재생 중인 곡, 타이머"),
+        ("square.grid.3x3.fill", "펼침 레이아웃", "내부 화면 전체에 키 20개, 조그 다이얼, 페이더"),
+        ("gauge.with.dots.needle.67percent", "상태 화면", "시계, 현재 앱, 재생 중인 곡, 타이머"),
         ("square.stack.3d.up.fill", "모든 키와 페이지", "키와 페이지 수 제한 없음"),
     ]
 
