@@ -20,9 +20,14 @@ targets:
   DuoPad:
     type: application
     platform: iOS
-    scheme: {}
+    # Local StoreKit testing: used when the app is run from Xcode, never in
+    # an archive.
+    scheme:
+      storeKitConfiguration: Apps/iOS/DuoPad.storekit
     sources:
       - Apps/iOS/Sources
+      - path: Apps/iOS/DuoPad.storekit
+        buildPhase: none
       - Apps/iOS/Assets.xcassets
       - path: Apps/iOS/Resources
         excludes: [Themes]

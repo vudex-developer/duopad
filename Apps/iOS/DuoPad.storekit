@@ -1,0 +1,287 @@
+{
+  "identifier": "D0A9A1C7",
+  "nonRenewingSubscriptions": [],
+  "products": [
+    {
+      "displayPrice": "19.99",
+      "familyShareable": false,
+      "internalID": "EB874B23",
+      "localizations": [
+        {
+          "description": "Widgets, profiles, pages, macros and automatic switching. Bought once and kept.",
+          "displayName": "DuoPad Pro",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pro",
+      "referenceName": "DuoPad Pro",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "0127C495",
+      "localizations": [
+        {
+          "description": "Tall sculpted caps",
+          "displayName": "Mechanical",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.keycap.mechanical",
+      "referenceName": "Mechanical",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "1B1D584B",
+      "localizations": [
+        {
+          "description": "Matte rubberised finish",
+          "displayName": "Soft Touch",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.keycap.soft-touch",
+      "referenceName": "Soft Touch",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "398C2EBE",
+      "localizations": [
+        {
+          "description": "Clear caps over the housing",
+          "displayName": "Transparent",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.keycap.transparent",
+      "referenceName": "Transparent",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "76BFAB2E",
+      "localizations": [
+        {
+          "description": "Glazed, cool to the eye",
+          "displayName": "Ceramic",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.keycap.ceramic",
+      "referenceName": "Ceramic",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "1923EFF2",
+      "localizations": [
+        {
+          "description": "Machined aluminium",
+          "displayName": "Metal",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.keycap.metal",
+      "referenceName": "Metal",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "0ED4A95D",
+      "localizations": [
+        {
+          "description": "True black, crisp type",
+          "displayName": "OLED",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.lcd.oled",
+      "referenceName": "OLED",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "555E07F7",
+      "localizations": [
+        {
+          "description": "Warm vacuum-tube glow",
+          "displayName": "Amber VFD",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.lcd.amber-vfd",
+      "referenceName": "Amber VFD",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "D6429A10",
+      "localizations": [
+        {
+          "description": "Dot matrix",
+          "displayName": "Pixel Display",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.lcd.pixel-display",
+      "referenceName": "Pixel Display",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "5E7D3D75",
+      "localizations": [
+        {
+          "description": "Dials and needles",
+          "displayName": "Analog Instrument",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.lcd.analog-instrument",
+      "referenceName": "Analog Instrument",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "2.99",
+      "familyShareable": false,
+      "internalID": "C45A7569",
+      "localizations": [
+        {
+          "description": "Split-flap numerals",
+          "displayName": "Flip Clock",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.lcd.flip-clock",
+      "referenceName": "Flip Clock",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "80F527BC",
+      "localizations": [
+        {
+          "description": "Quiet and precise",
+          "displayName": "Matte Black",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.dial.matte-black",
+      "referenceName": "Matte Black",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "CA46D7F1",
+      "localizations": [
+        {
+          "description": "Soft satin sheen",
+          "displayName": "Pearl Silver",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.dial.pearl-silver",
+      "referenceName": "Pearl Silver",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "553F799D",
+      "localizations": [
+        {
+          "description": "Chunky bakelite",
+          "displayName": "Retro Knob",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.dial.retro-knob",
+      "referenceName": "Retro Knob",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "D1DAA63E",
+      "localizations": [
+        {
+          "description": "A firm toggle snap",
+          "displayName": "Vintage Switch",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.sound.vintage-switch",
+      "referenceName": "Vintage Switch",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "2527A33E",
+      "localizations": [
+        {
+          "description": "Light and bright",
+          "displayName": "Soft Pop",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.sound.soft-pop",
+      "referenceName": "Soft Pop",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "FD8D9246",
+      "localizations": [
+        {
+          "description": "Low and exact",
+          "displayName": "Studio Click",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.sound.studio-click",
+      "referenceName": "Studio Click",
+      "type": "NonConsumable"
+    },
+    {
+      "displayPrice": "1.99",
+      "familyShareable": false,
+      "internalID": "AAA56692",
+      "localizations": [
+        {
+          "description": "Ready-made key layouts for creative apps",
+          "displayName": "Creator Presets",
+          "locale": "en_US"
+        }
+      ],
+      "productID": "app.duopad.ios.pack.preset.creator",
+      "referenceName": "Creator Presets",
+      "type": "NonConsumable"
+    }
+  ],
+  "settings": {
+    "_failTransactionsEnabled": false,
+    "_locale": "en_US",
+    "_storefront": "USA",
+    "_storeKitErrors": []
+  },
+  "subscriptionGroups": [],
+  "version": {
+    "major": 3,
+    "minor": 0
+  }
+}
