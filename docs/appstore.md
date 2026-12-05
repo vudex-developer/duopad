@@ -27,6 +27,14 @@ Items marked **[pending]** are waiting on a decision or an account step. Do not 
 
 Names, subtitle and screenshots must not mention prices (App Review Guideline 2.3.7). "iPhone Duo" is Apple's product name: use it only to say which devices the layouts are made for, never as part of the app name.
 
+### Third-party app names (app presets)
+
+VU:DECK 1.0 ships keys preset for popular apps, shown with the app's name and a generic symbol, never the app's own icon or logo. In store material:
+
+- **Name, subtitle, keywords, promotional text, screenshots and app preview:** no third-party app or company names and no third-party logos (Guidelines 2.3.7, 4.1(c), 5.2.1). Screenshots use the built-in deck or keys with generic names.
+- **Never write "GPT"** in any form, or "official", "integration", "partner" or "works with" next to another company's product.
+- **Description:** describe the presets generically (see below). If a list of names is wanted later, keep it to one sentence and add: "App names are trademarks of their owners. VU:DECK is not affiliated with or endorsed by them."
+
 ## In-app purchase
 
 | Field | Value |
@@ -64,7 +72,7 @@ On iPhone Duo the layout follows the fold: folded, standing half open, or fully 
 
 CONTROL YOUR MAC
 • Send keyboard shortcuts to any app
-• Open apps
+• Open apps, with ready-made keys for popular music, chat, design, coding and AI apps
 • Play, pause, skip and mute
 • Set your Mac's volume with the dial
 • Edit key names, icons and actions in VU:DECK Companion on your Mac
@@ -92,6 +100,8 @@ You can try every layout without a Mac: tap "Try It Without a Mac" on the first 
 
 macro,keypad,shortcut,controller,deck,stream,mac,remote,launcher,dial,fader,productivity,foldable
 
+No third-party app or company names in keywords.
+
 ## What's New (1.0)
 
 First release.
@@ -105,6 +115,8 @@ First release.
 > **Settings:** tap the VU:DECK wordmark on the controller. Settings > Layout switches between Pocket, Desk and Full Deck on any iPhone. Settings > Theme lists the four designs; the three premium designs open the Pro sheet.
 >
 > **With a Mac:** download VU:DECK Companion from [pending: download URL] (signed with Developer ID and notarized). Open it, choose Pair… from its menu bar icon, then scan the QR code with VU:DECK on the iPhone. Allow Accessibility for VU:DECK Companion when asked so that shortcuts reach other apps. A video of the full setup and of keys controlling a Mac: [pending: video URL].
+>
+> **App presets:** the key editor on the Mac offers ready-made keys that open apps already installed on that Mac. Keys show the app's name with a generic symbol; VU:DECK does not include other companies' icons or logos and is not affiliated with those apps.
 >
 > **In-app purchase:** "VU:DECK Pro" (non-consumable) unlocks the premium designs, the LCD widgets and their display styles, and removes the six-key limit on keys the user adds. Open it from Settings > See What Pro Adds, from a premium theme, or from a Pro widget. Restore Purchases is in Settings and on the Pro sheet.
 >
@@ -123,6 +135,8 @@ Take them from the Release build on a device, in English. Real screens only: a c
 | iPhone 6.9-inch or 6.3-inch (for example 1206 × 2622, 1179 × 2556) | Required |
 | iPhone Duo outer display 1398 × 2034 / inner display 2007 × 2853 | Optional now, required from April 2027 for builds with the iOS 27.1 SDK. Recommended: the fold is the product |
 | iPad 13-inch | Required only if the app still runs on iPad |
+
+No third-party app names or logos may be visible in any screenshot, including on keycaps, the LCD (front app name) and the Mac key editor. Use the built-in deck with Apple or generic keys, and set the LCD to the clock or a VU:DECK screen.
 
 Suggested set:
 

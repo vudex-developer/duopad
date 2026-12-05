@@ -17,6 +17,7 @@ Rules for every page:
 - Describe only what the 1.0 Release build does. Planned features (macros, profiles, Design Store, OBS and other integrations, Windows) are not named as available. A short "coming later" line is fine where it helps, without dates.
 - Prices: say "one-time purchase, no subscription". Do not print a struck-through or "was" price. If a page names the launch price, it must also say until when and what it will be after, and it must be updated the day the price changes.
 - Say "VU:DECK" and "VU:DECK Companion". "iPhone Duo" only describes which devices the folding layouts are made for.
+- App presets: name other apps only in body text, never in page titles, headings, image alt text or images; no third-party logos; never "GPT", "official", "integration" or "partner". Where apps are listed by name, add: "App names are trademarks of their owners. VU:DECK is not affiliated with or endorsed by them."
 - Keep the support email and download link identical on every page and in App Store Connect.
 
 Placeholders to fill: `[support email]`, `[App Store link]`, `[download link]`, `[version]`, `[file size]`, `[release date]`, `[launch end date]`.
