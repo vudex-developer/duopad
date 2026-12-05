@@ -181,9 +181,26 @@ public enum WidgetRegistry {
                          refreshInterval: refresh, configurableOptions: [], isSampleOnly: sample)
     }
 
-    /// Every widget, in library order. A new widget is one more line here,
-    /// a provider and, if the shared row renderer does not suit it, a renderer.
-    public static let all: [WidgetDescriptor] = [
+    /// Whether widgets without a real data source are offered at all.
+    ///
+    /// Development builds keep them, labelled DEMO, so their layouts can be
+    /// worked on. Release builds (TestFlight and the App Store) leave them
+    /// out of every list, swipe and setting: the product only offers
+    /// widgets that show real information. DuoPadKit is compiled in the
+    /// app's configuration, so this follows the app's build.
+    #if DEBUG
+    public static let includesSamples = true
+    #else
+    public static let includesSamples = false
+    #endif
+
+    /// The widgets this build offers, in library order.
+    public static let all: [WidgetDescriptor] = includesSamples ? library : library.filter { !$0.isSampleOnly }
+
+    /// Every widget that exists, offered or not. A new widget is one more
+    /// line here, a provider and, if the shared row renderer does not suit
+    /// it, a renderer.
+    public static let library: [WidgetDescriptor] = [
         sub(WidgetID.daily, "Daily Status", "DAILY", "Status", .free, provider: "daily", renderer: "daily",
             refresh: 0, sample: false),
         sub(WidgetID.calendar, "Calendar", "CAL", "Planning", .pro, provider: "calendar",
