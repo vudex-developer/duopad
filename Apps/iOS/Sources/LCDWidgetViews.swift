@@ -46,11 +46,15 @@ struct LCDLayer: View {
     /// it starts from the layout rect and reaches over the lit edges.
     @ViewBuilder
     private func glass(_ key: String, _ rect: [Double]) -> some View {
-        if let window = LCDGlassWindows.rect(theme: WidgetTheme.activeID, screen: kind.rawValue, lcd: key) {
+        if let window = window(key) {
             LCDGlass(unit: u, exact: true).place(fit.rect(window))
         } else {
             LCDGlass(unit: u, exact: false).place(fit.rect(rect))
         }
+    }
+
+    private func window(_ key: String) -> [Double]? {
+        LCDGlassWindows.rect(theme: WidgetTheme.activeID, screen: kind.rawValue, lcd: key)
     }
 
     private var playingLabel: String { showTip ? "TAP VU:DECK LOGO = SETUP" : "NOW PLAYING" }
@@ -173,7 +177,9 @@ struct LCDLayer: View {
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 26 * u)
             .lcdGestures(swipe: swipe(.sub), hold: openWidgets, tap: nil)
-            .place(fit.rect(rect))
+            // The line is long, so it keeps its margin from the glass the
+            // theme measured, where that starts right of the layout rect.
+            .place(fit.rect(window("lcd") ?? rect))
         }
     }
 
