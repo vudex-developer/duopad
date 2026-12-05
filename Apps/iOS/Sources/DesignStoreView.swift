@@ -20,12 +20,12 @@ struct DesignStoreView: View {
 extension PackKind {
     var shelfTitle: String {
         switch self {
-        case .theme: return "Themes"
-        case .keycap: return "Keycaps"
-        case .lcd: return "Displays"
-        case .dial: return "Dials"
-        case .sound: return "Sounds"
-        case .preset: return "Creator Presets"
+        case .theme: return String(localized: "Themes")
+        case .keycap: return String(localized: "Keycaps")
+        case .lcd: return String(localized: "Displays")
+        case .dial: return String(localized: "Dials")
+        case .sound: return String(localized: "Sounds")
+        case .preset: return String(localized: "Creator Presets")
         }
     }
 
@@ -59,6 +59,27 @@ private struct DesignStoreContent: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
+                // The page draws its own way back and its own title. On the
+                // folded cover the system navigation bar put the back button
+                // beside the status area and the title in the wrong colour.
+                VStack(alignment: .leading, spacing: 14) {
+                    Button {
+                        dismiss()
+                    } label: {
+                        Label("Settings", systemImage: "chevron.left")
+                            .font(.body.weight(.semibold))
+                            .padding(.vertical, 8)
+                            .padding(.trailing, 12)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    Text("Design Store")
+                        .font(.caption.weight(.semibold))
+                        .textCase(.uppercase)
+                        .foregroundStyle(StorePalette.soft)
+                }
+                .padding(.horizontal, 20)
+
                 VStack(alignment: .leading, spacing: 6) {
                     Text("Collect your favorites.")
                         .font(.system(.title, design: .serif).weight(.semibold))
@@ -120,17 +141,7 @@ private struct DesignStoreContent: View {
         .navigationTitle("Design Store")
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .confirmationAction) {
-                Button {
-                    dismiss()
-                } label: {
-                    Label("Back", systemImage: "chevron.left")
-                }
-            }
-        }
-        .toolbarBackground(StorePalette.page, for: .navigationBar)
-        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbar(.hidden, for: .navigationBar)
         // The store is a light page inside a dark app. Only this page is
         // told so: a preferred colour scheme would turn Settings light too.
         .environment(\.colorScheme, .light)
