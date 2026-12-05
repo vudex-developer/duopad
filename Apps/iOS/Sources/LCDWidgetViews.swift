@@ -283,20 +283,21 @@ private struct MainFace: View {
                 if look.style.treatment == .analog {
                     AnalogClock(now: now).frame(width: 300 * u, height: 300 * u)
                 } else {
-                    LCDBig(text: LCDTime.clock(now), size: 200 * u)
+                    LCDBig(text: LCDTime.clock(now), size: 200 * u).padding(.leading, 22 * u)
                 }
-                Spacer(minLength: 0)
-                VStack(alignment: .leading, spacing: 10 * u) {
+                // The column takes the rest of the width, so it reaches
+                // the right edge of the glass.
+                VStack(alignment: .leading, spacing: 8 * u) {
                     ForEach(data.metadata, id: \.self) { field in
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(field.label).font(look.font(24 * u)).opacity(0.7)
-                            Text(field.value).font(look.font(34 * u))
+                            Text(field.label).font(look.font(30 * u)).opacity(0.7)
+                            Text(field.value).font(look.font(46 * u))
                         }
                         .lineLimit(1)
-                        .minimumScaleFactor(0.5)
+                        .minimumScaleFactor(0.4)
                     }
                 }
-                .frame(width: 166 * u, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         case "focus":
             VStack(alignment: .leading, spacing: 6 * u) {

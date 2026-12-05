@@ -79,7 +79,7 @@ public enum WidgetProviders {
         let status = macStatus(c)
         var fields = [
             WidgetField("MAC", status == .connected ? "LINKED" : (c.demoMode ? "DEMO" : "NO LINK")),
-            WidgetField("APP", status == .disconnected ? "--" : (c.frontAppName ?? "--").uppercased()),
+            WidgetField("APP", status == .disconnected ? "--" : lcdAppName(c)),
             WidgetField("TIMER", ClockFormat.string(seconds: c.timerSeconds)),
         ]
         let focus = c.focus.snapshot(at: now.timeIntervalSinceReferenceDate)
@@ -90,13 +90,27 @@ public enum WidgetProviders {
                           metadata: fields)
     }
 
+    /// The Mac's front app as the LCD shows it. The LCD font has Latin
+    /// letters only, and a Mac in another language names many apps in it
+    /// (사진 for Photos), so such a name is replaced by the last part of
+    /// the app's bundle ID: com.apple.Photos reads PHOTOS.
+    static func lcdAppName(_ c: WidgetContext) -> String {
+        guard let name = c.frontAppName, !name.isEmpty else { return "--" }
+        if name.unicodeScalars.allSatisfy({ $0.isASCII }) { return name.uppercased() }
+        if let last = c.frontAppBundleID?.split(separator: ".").last,
+           last.unicodeScalars.allSatisfy({ $0.isASCII }) {
+            return String(last).uppercased()
+        }
+        return name.uppercased()
+    }
+
     private static func daily(_ c: WidgetContext, _ now: Date) -> WidgetData {
         let status = macStatus(c)
         let shown = status != .disconnected
         return WidgetData(
             source: c.demoMode ? sampleSource : macSource, status: status,
             updatedAt: c.linked ? c.tilesUpdatedAt : now, title: "FRONT APP",
-            primaryValue: shown ? (c.frontAppName ?? "--").uppercased() : "--",
+            primaryValue: shown ? lcdAppName(c) : "--",
             secondaryValue: ClockFormat.string(seconds: c.timerSeconds),
             metadata: [WidgetField("LINK", status == .connected ? "MAC LINKED" : (c.demoMode ? "DEMO" : "NO LINK")),
                        WidgetField("TIMER", c.timerRunning ? "RUNNING" : "STOPPED")])

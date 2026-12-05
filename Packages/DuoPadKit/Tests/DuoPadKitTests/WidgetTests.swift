@@ -184,6 +184,17 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(data.status, .connected, "the time itself is always live")
     }
 
+    func testAppNamesTheLCDFontCannotDrawUseTheBundleID() {
+        var c = WidgetContext()
+        c.frontAppName = "사진"
+        c.frontAppBundleID = "com.apple.Photos"
+        XCTAssertEqual(WidgetProviders.lcdAppName(c), "PHOTOS")
+        c.frontAppName = "Figma"
+        XCTAssertEqual(WidgetProviders.lcdAppName(c), "FIGMA")
+        c.frontAppName = nil
+        XCTAssertEqual(WidgetProviders.lcdAppName(c), "--")
+    }
+
     // MARK: World clock
 
     func testWorldClockReadsCityTimeAndOffset() throws {
