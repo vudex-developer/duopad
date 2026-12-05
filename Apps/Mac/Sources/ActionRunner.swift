@@ -26,7 +26,7 @@ final class ActionRunner {
         // Mission Control ignores a synthetic Control-Up on many setups, so
         // it is opened as the system app it also is.
         if key == "up", chord.modifiers == [.control],
-           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.exposé") {
+           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.exposelauncher") {
             NSWorkspace.shared.open(url)
             return
         }
