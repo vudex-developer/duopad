@@ -1,54 +1,72 @@
 import SwiftUI
 import UIKit
+import DuoPadKit
 
-/// The "Retro Console" theme: colours, fonts, and the map of the rendered
-/// artwork in Resources/Retro.
+/// The look of the active theme: colours, fonts, pictures and the map of
+/// the rendered artwork.
+///
+/// The name is from when Retro was the only theme. It now reads whatever
+/// theme `ThemeStore` has active, so views keep calling `Retro.ink` or
+/// `Retro.image("desk_plate")` and get the right thing for any theme.
 ///
 /// The screens are photographs of a rendered device, not drawn shapes. Each
 /// one is a clean "plate" image with everything that moves removed, plus
 /// small sprites (keycaps, fader knob) and a layout file that says where the
-/// moving parts go. tools/retro/build_assets.py makes all of it from the
+/// moving parts go. tools/retro/build_assets.py makes the Retro set from the
 /// design render.
+///
+/// Call these on the main thread, as every view does.
 enum Retro {
-    static let body = Color(hex: "#EFE5D4")
-    static let accent = Color(hex: "#EE5A20")
-    static let ink = Color(hex: "#1C2614")
-    static let legend = Color(hex: "#1B1A17")
-    static let cream = Color(hex: "#F6EEDF")
+    static var body: Color { colour(.body) }
+    static var accent: Color { colour(.accent) }
+    static var accentLight: Color { colour(.accentLight) }
+    static var ink: Color { colour(.lcdInk) }
+    static var legend: Color { colour(.legend) }
+    static var cream: Color { colour(.legendOnGo) }
+
+    static func colour(_ key: ThemePaletteKey) -> Color {
+        Color(hex: MainActor.assumeIsolated { ThemeStore.shared.active.colour(key) })
+    }
 
     static func lcdFont(_ size: CGFloat) -> Font {
-        // VT323 is bundled (SIL Open Font License). Glyphs it lacks, such as
-        // Korean, fall back to the system face.
-        .custom("VT323-Regular", fixedSize: size)
+        // Retro bundles VT323 (SIL Open Font License). Glyphs it lacks, such
+        // as Korean, fall back to the system face.
+        if let name = MainActor.assumeIsolated({ ThemeStore.shared.active.assetManifest.lcdFont }) {
+            return .custom(name, fixedSize: size)
+        }
+        return .system(size: size * 0.8, weight: .medium, design: .monospaced)
     }
 
     static func legendFont(_ size: CGFloat) -> Font {
         .system(size: size, weight: .heavy)
     }
 
+    /// The keycap sprite for a key at a position: "desk_cap_plain".
+    static func capArt(_ kind: RetroScreenKind, slotTone: String?, emphasis: KeyEmphasis?) -> String {
+        let tone = MainActor.assumeIsolated {
+            ThemeStore.shared.active.assetManifest.capArt(slotTone: slotTone, emphasis: emphasis?.rawValue)
+        }
+        return "\(kind.rawValue)_cap_\(tone)"
+    }
+
+    /// Lettering colour for a cap drawn with `capArt`.
+    static func capLegend(_ art: String) -> Color {
+        art.hasSuffix("_cap_go") ? cream : legend
+    }
+
     static func image(_ name: String) -> UIImage {
-        UIImage(named: name) ?? UIImage()
+        MainActor.assumeIsolated { ThemeStore.shared.image(name) }
     }
 }
 
 /// Which rendered screen to show.
-enum RetroScreenKind: String {
-    case pocket, desk, full
-}
+typealias RetroScreenKind = DeckMode
 
 struct RetroLayout: Decodable {
     let screens: [String: RetroScreen]
 
-    static let shared: RetroLayout? = {
-        guard let url = Bundle.main.url(forResource: "retro_layout", withExtension: "json"),
-              let data = try? Data(contentsOf: url) else { return nil }
-        let decoder = JSONDecoder()
-        decoder.keyDecodingStrategy = .convertFromSnakeCase
-        return try? decoder.decode(RetroLayout.self, from: data)
-    }()
-
     static func screen(_ kind: RetroScreenKind) -> RetroScreen? {
-        shared?.screens[kind.rawValue]
+        MainActor.assumeIsolated { ThemeStore.shared.layout?.screens[kind.rawValue] }
     }
 }
 
@@ -59,6 +77,9 @@ struct RetroScreen: Decodable {
         let id: String
         /// The grid cell from gap to gap: where the cap sprite is drawn.
         let cell: [Double]
+        /// The cap colour this position has in the render, for themes that
+        /// colour keys by position.
+        let tone: String?
     }
 
     struct Fader: Decodable {
@@ -76,6 +97,8 @@ struct RetroScreen: Decodable {
         let pointerInner: Double
         let pointerOuter: Double
         let pointerWidth: Double
+        /// "#RRGGBB" of the pointer in the render. nil uses the accent.
+        let pointerColor: String?
         /// Degrees, 0 is straight up, clockwise.
         let minAngle: Double
         let maxAngle: Double

@@ -79,10 +79,39 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var postureOverride: String
     @State private var showPro = false
+    @ObservedObject private var themes = ThemeStore.shared
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    ForEach(themes.registry.themes) { theme in
+                        let installed = themes.installed.contains { $0.themeId == theme.themeId }
+                        // Until the store decides per theme: a theme that is not
+                        // free needs Pro. The demo and the development plan
+                        // preview count as Pro, so every theme can be reviewed.
+                        let allowed = theme.requiredEntitlement == "free" || model.plan.isPro
+                        Button {
+                            themes.select(theme.themeId)
+                        } label: {
+                            HStack {
+                                Text(theme.themeName)
+                                Spacer()
+                                if theme.themeId == themes.activeThemeID {
+                                    Image(systemName: "checkmark").foregroundStyle(.tint)
+                                } else if !installed {
+                                    Text("Coming soon").foregroundStyle(.secondary)
+                                } else if !allowed {
+                                    Text("Pro").foregroundStyle(.secondary)
+                                }
+                            }
+                        }
+                        .foregroundStyle(.primary)
+                        .disabled(!installed || !allowed)
+                    }
+                } header: {
+                    Text("Theme")
+                }
                 Section("DuoPad Pro") {
                     if model.ownsPro {
                         Label("Pro unlocked", systemImage: "checkmark.seal.fill").foregroundStyle(.green)

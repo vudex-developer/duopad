@@ -1,0 +1,59 @@
+{
+  "themeId": "color-pop-pearl-pink",
+  "themeName": "Color Pop Pearl Pink",
+  "version": 1,
+  "supportedModes": [
+    "pocket",
+    "desk",
+    "full"
+  ],
+  "assetManifest": {
+    "layout": "layout",
+    "lcdFont": "VT323-Regular",
+    "capTones": [
+      "pink",
+      "lilac",
+      "mint",
+      "blue",
+      "peach",
+      "white"
+    ],
+    "capAliases": {
+      "plain": "white",
+      "accent": "pink",
+      "go": "mint"
+    }
+  },
+  "palette": {
+    "lcdInk": "#F7DEF1",
+    "lcdBackground": "#321C31",
+    "accentLight": "#FB63CF",
+    "body": "#F4DDE7",
+    "legend": "#080E17",
+    "legendOnGo": "#2C1723",
+    "accent": "#FDB9D9",
+    "go": "#C8ECE9",
+    "capPlain": "#FEF2F8"
+  },
+  "materialStyle": "satin",
+  "keycapStates": [
+    "idle"
+  ],
+  "lcdStyle": "D04",
+  "dialStyle": "pearl-silver",
+  "sliderStyle": "color-pop",
+  "soundPack": "color-pop",
+  "lightingPolicy": {
+    "edgeGlow": false,
+    "keycapGlow": false,
+    "dialGlow": false,
+    "sliderGlow": false,
+    "pressGlow": false,
+    "bloom": false,
+    "materialHighlight": true,
+    "contactShadow": true,
+    "statusIndicator": "flat-dot"
+  },
+  "requiredEntitlement": "pro",
+  "source": "VUDECK_ColorPop_PearlPink_NoLED_4K.png"
+}

@@ -25,6 +25,19 @@ final class AppModel: ObservableObject {
     let widgets = WidgetEngine()
     @Published private(set) var ownsPro = false
 
+    /// The user's settings, kept across launches, themes and screen modes.
+    @Published var prefs = Preferences.decode(UserDefaults.standard.data(forKey: Preferences.storageKey)) {
+        didSet {
+            guard prefs != oldValue else { return }
+            UserDefaults.standard.set(prefs.encoded(), forKey: Preferences.storageKey)
+        }
+    }
+    /// Recent key presses and how they went. A debugging aid.
+    @Published private(set) var actionLog = ActionLog()
+    /// The screen mode on show. PadView keeps it current; it is not
+    /// published, because nothing redraws from it.
+    var activeMode: DeckMode?
+
     /// The demo shows the full Pro experience so people can try it before buying.
     var plan: PlanLimits {
         #if DEBUG
@@ -123,6 +136,8 @@ final class AppModel: ObservableObject {
             self.deck = deck
         case .levels(let levels):
             levelFeed.push(levels)
+        case .keyResult(let result):
+            noteKeyResult(keyID: result.keyID, ok: result.ok)
         case .tiles(let tiles):
             self.tiles = tiles
             self.tilesReceivedAt = Date()
@@ -136,6 +151,7 @@ final class AppModel: ObservableObject {
     func press(_ key: PadKey) {
         UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         lastPressedKeyID = key.id
+        log(key)
         if mode == .demo {
             if let action = DefaultDeck.mac.action(forKey: key.id), case .timer(let command) = action {
                 demoTimer(command)
@@ -145,11 +161,22 @@ final class AppModel: ObservableObject {
         client?.send(.keyPress(.init(keyID: key.id)))
     }
 
+    private func log(_ key: PadKey) {
+        let outcome: ActionEvent.Outcome = mode == .demo ? .demo : (isLinked ? .sent : .offline)
+        actionLog.record(keyID: key.id, actionID: deck.actionIDs?[key.id], outcome: outcome)
+    }
+
+    /// The desktop's answer to a key press.
+    func noteKeyResult(keyID: String, ok: Bool) {
+        actionLog.resolve(keyID: keyID, ok: ok)
+    }
+
     /// A key held down. Timer keys reset on a hold; the Mac decides, as
     /// with every key. Other keys act as if tapped.
     func hold(_ key: PadKey) {
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         lastPressedKeyID = key.id
+        log(key)
         if mode == .demo {
             if let action = DefaultDeck.mac.action(forKey: key.id), case .timer = action {
                 demoTimer(.reset)
@@ -211,6 +238,33 @@ final class AppModel: ObservableObject {
     /// Seconds to show on the timer tile right now.
     func timerSeconds(at date: Date) -> Double {
         tiles.timer.elapsed + (tiles.timer.isRunning ? max(0, date.timeIntervalSince(tilesReceivedAt)) : 0)
+    }
+}
+
+extension AppModel {
+    /// One reading of everything the screens show, whatever the theme or
+    /// screen mode. Values the Mac does not report stay nil.
+    var state: ControllerState {
+        var state = ControllerState()
+        state.volume = volumeDial?.value ?? 0
+        state.brightness = Double(UIScreen.main.brightness)
+        state.playing = tiles.nowPlaying?.isPlaying == true
+        state.currentApp = tiles.frontApp?.name
+        state.trackTitle = tiles.nowPlaying?.title
+        state.timerSeconds = timerSeconds(at: Date())
+        state.timerRunning = tiles.timer.isRunning
+        state.currentPageID = prefs.currentPageID
+        state.connected = isLinked
+        switch mode {
+        case .unpaired: state.connectionMode = .unpaired
+        case .demo: state.connectionMode = .demo
+        case .paired: state.connectionMode = .paired
+        }
+        state.activeTheme = ThemeStore.shared.activeThemeID
+        state.activeMode = activeMode
+        state.isPro = plan.isPro
+        state.preferences = prefs
+        return state
     }
 }
 

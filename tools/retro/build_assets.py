@@ -3,7 +3,7 @@
 
 Input:  the design folder with desk.png, pocket.png, full.png and manifest.json.
 Output: clean plates (moving parts removed), blank keycap sprites, control
-        sprites and retro_layout.json with every rect normalised to 0...1.
+        sprites and layout.json with every rect normalised to 0...1.
 
     python3 build_assets.py <design-dir> <out-dir> [--debug <dir>]
 """
@@ -483,7 +483,7 @@ def build(design_dir, out_dir, debug_dir=None):
             for cap in caps:
                 cv2.rectangle(dbg, (cap[0], cap[1]), (cap[0] + cap[2], cap[1] + cap[3]), (255, 0, 255), 1)
             cv2.imwrite(os.path.join(debug_dir, f"{name}_debug.png"), dbg)
-    json.dump(layout, open(os.path.join(out_dir, "retro_layout.json"), "w"), indent=1)
+    json.dump(layout, open(os.path.join(out_dir, "layout.json"), "w"), indent=1)
     return layout
 
 if __name__ == "__main__":

@@ -173,10 +173,12 @@ final class WidgetEngine: ObservableObject {
     }
 }
 
-/// The one theme the app has today. The theme store's active theme id
-/// replaces this when it lands.
+/// The active theme's id, from the theme store. Call on the main thread,
+/// as every view does.
 enum WidgetTheme {
-    static let activeID = "retro-original"
+    static var activeID: String {
+        MainActor.assumeIsolated { ThemeStore.shared.activeThemeID }
+    }
 }
 
 /// How LCD content is drawn right now.
@@ -187,9 +189,6 @@ enum WidgetTheme {
 struct LCDLook: Equatable {
     var style: LCDStyle
     var paintsGlass: Bool
-
-    static let themeDefault = LCDLook(style: LCDStyles.defaultStyle(forTheme: WidgetTheme.activeID),
-                                      paintsGlass: false)
 
     var ink: Color { paintsGlass ? Color(hex: style.ink) : Retro.ink }
     var accent: Color { paintsGlass ? (style.accent.map { Color(hex: $0) } ?? ink) : ink }
@@ -209,7 +208,7 @@ struct LCDLook: Equatable {
 }
 
 private struct LCDLookKey: EnvironmentKey {
-    static let defaultValue = LCDLook.themeDefault
+    static let defaultValue = LCDLook(style: LCDStyles.all[0], paintsGlass: false)
 }
 
 extension EnvironmentValues {

@@ -21,7 +21,16 @@ targets:
     type: application
     platform: iOS
     scheme: {}
-    sources: [Apps/iOS/Sources, Apps/iOS/Assets.xcassets, Apps/iOS/Resources]
+    sources:
+      - Apps/iOS/Sources
+      - Apps/iOS/Assets.xcassets
+      - path: Apps/iOS/Resources
+        excludes: [Themes]
+      # A folder reference: each theme keeps its own folder in the app, so
+      # themes can use the same file names.
+      - path: Apps/iOS/Resources/Themes
+        type: folder
+        buildPhase: resources
     dependencies:
       - package: DuoPadKit
     settings:

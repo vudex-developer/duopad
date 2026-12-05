@@ -121,13 +121,19 @@ final class CompanionModel: ObservableObject {
             #if DEBUG
             debugLog("[DuoPad] key press: \(press.keyID)")
             #endif
-            guard let action = deck.action(forKey: press.keyID) else { return }
+            guard let action = deck.action(forKey: press.keyID) else {
+                server.broadcast(.keyResult(.init(keyID: press.keyID, ok: false)))
+                return
+            }
+            var ok = true
             if case .timer(let command) = action {
                 // Holding a timer key always resets it.
                 status.timer(press.held == true ? .reset : command)
             } else {
-                runner.run(action)
+                ok = runner.run(action)
             }
+            // Tells the phone how it went, so the key can show it.
+            server.broadcast(.keyResult(.init(keyID: press.keyID, ok: ok)))
         case .dialChange(let change):
             if change.dialID == DefaultDeck.volumeDialID { runner.setVolume(change.value) }
         case .tileAction(let action):

@@ -1,0 +1,28 @@
+{
+  "themeId": "retro-original",
+  "themeName": "Retro Original",
+  "version": 1,
+  "supportedModes": ["pocket", "desk", "full"],
+  "assetManifest": { "layout": "layout", "lcdFont": "VT323-Regular", "capTones": [] },
+  "palette": {
+    "body": "#EFE5D4",
+    "accent": "#EE5A20",
+    "accentLight": "#FF7A3A",
+    "lcdInk": "#1C2614",
+    "lcdBackground": "#A9B58C",
+    "legend": "#1B1A17",
+    "legendOnGo": "#F6EEDF"
+  },
+  "materialStyle": "plastic",
+  "keycapStates": ["idle"],
+  "lcdStyle": "D01",
+  "dialStyle": "brushed-metal",
+  "sliderStyle": "retro",
+  "soundPack": "retro-mechanical",
+  "lightingPolicy": {
+    "edgeGlow": false, "keycapGlow": false, "dialGlow": false, "sliderGlow": false,
+    "pressGlow": false, "bloom": false, "materialHighlight": true, "contactShadow": true,
+    "statusIndicator": "led"
+  },
+  "requiredEntitlement": "free"
+}

@@ -5,8 +5,9 @@ import DuoPadKit
 /// Chooses the rendered screen for the current posture and hosts the sheets.
 struct PadView: View {
     @EnvironmentObject private var model: AppModel
+    /// Redraws the screen when the theme changes.
+    @ObservedObject private var themes = ThemeStore.shared
     @State private var hinge: HingeStatus?
-    @State private var pageID: String?
     @State private var screenIndex = 0
     @State private var showSettings = false
     @State private var showPro = false
@@ -28,15 +29,20 @@ struct PadView: View {
                     screens: Paginator.screens(of: currentPage?.keys ?? [], capacity: capacity),
                     screenIndex: min(screenIndex, max(0, Paginator.screens(of: currentPage?.keys ?? [], capacity: capacity).count - 1)),
                     setScreen: { screenIndex = $0 },
-                    selectPage: { pageID = $0; screenIndex = 0 },
+                    selectPage: { model.prefs.currentPageID = $0; screenIndex = 0 },
                     openSettings: { showSettings = true },
                     openPro: { showPro = true })
 
                 RetroDeckView(kind: kind, deck: deck, leadingInset: safe.safeAreaInsets.leading,
                               topInset: Self.cameraBand(posture: posture, size: size, insets: safe.safeAreaInsets))
-                    .id(kind)
+                    // A new theme or screen is a different picture; values
+                    // live in the model, so nothing is reset by the swap.
+                    .id("\(themes.activeThemeID)/\(kind.rawValue)")
+                    .transition(.opacity)
+                    .onAppear { model.activeMode = kind }
             }
             .ignoresSafeArea()
+            .animation(.easeInOut(duration: 0.25), value: themes.activeThemeID)
         }
         // The plate fills the screen, and the clock would sit on the link lamp.
         .statusBarHidden()
@@ -72,7 +78,7 @@ struct PadView: View {
     private var pages: [PadPage] { model.plan.visiblePages(model.deck) }
 
     private var currentPage: PadPage? {
-        pages.first { $0.id == pageID } ?? pages.first
+        pages.first { $0.id == model.prefs.currentPageID } ?? pages.first
     }
 }
 

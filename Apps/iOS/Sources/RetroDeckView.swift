@@ -61,7 +61,7 @@ struct RetroDeckView: View {
             } else {
                 // The artwork is part of the app, so this only shows if a
                 // build left the Retro resources out.
-                Text("The Retro screen resources are missing")
+                Text("The screen artwork for this theme is missing")
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -175,7 +175,7 @@ struct RetroKeys: View {
             let rect = fit.rect(slot.cell)
             if index < keys.count {
                 let key = keys[index]
-                let tone = key.emphasis.map { $0 == .go ? "go" : "accent" } ?? "plain"
+                let art = Retro.capArt(kind, slotTone: slot.tone, emphasis: key.emphasis)
                 Button {
                     // The hold already acted; the release that follows it is not a tap.
                     if let held, held.id == key.id, Date().timeIntervalSince(held.at) < 5 {
@@ -185,8 +185,8 @@ struct RetroKeys: View {
                     held = nil
                     model.press(key)
                 } label: {
-                    RetroCapFace(art: "\(kind.rawValue)_cap_\(tone)", title: key.title, symbol: key.symbol,
-                                 colour: key.emphasis == .go ? Retro.cream : Retro.legend, size: rect.size)
+                    RetroCapFace(art: art, title: key.title, symbol: key.symbol,
+                                 colour: Retro.capLegend(art), size: rect.size)
                 }
                 .buttonStyle(RetroPressStyle(gap: gap, size: rect.size))
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
@@ -197,7 +197,7 @@ struct RetroKeys: View {
                 .place(rect)
             } else if !model.plan.isPro {
                 Button(action: deck.openPro) {
-                    RetroCapFace(art: "\(kind.rawValue)_cap_plain", title: "Pro", symbol: "lock.fill",
+                    RetroCapFace(art: Retro.capArt(kind, slotTone: slot.tone, emphasis: nil), title: "Pro", symbol: "lock.fill",
                                  colour: Retro.legend.opacity(0.45), size: rect.size)
                 }
                 .buttonStyle(RetroPressStyle(gap: gap, size: rect.size))
@@ -205,7 +205,7 @@ struct RetroKeys: View {
                 .place(rect)
             } else {
                 // An unused position keeps a blank cap, as on the device.
-                RetroCapFace(art: "\(kind.rawValue)_cap_plain", title: "", symbol: "", colour: .clear, size: rect.size)
+                RetroCapFace(art: Retro.capArt(kind, slotTone: slot.tone, emphasis: nil), title: "", symbol: "", colour: .clear, size: rect.size)
                     .background(RoundedRectangle(cornerRadius: rect.width * 0.14).fill(gap))
                     .accessibilityHidden(true)
                     .place(rect)
@@ -303,7 +303,9 @@ struct RetroDialLayer: View {
         let sweep = dial.maxAngle - dial.minAngle
         ZStack {
             Capsule()
-                .fill(LinearGradient(colors: [Color(hex: "#FF7A3A"), Retro.accent], startPoint: .leading, endPoint: .trailing))
+                .fill(dial.pointerColor.map { AnyShapeStyle(Color(hex: $0)) }
+                      ?? AnyShapeStyle(LinearGradient(colors: [Retro.accentLight, Retro.accent],
+                                                      startPoint: .leading, endPoint: .trailing)))
                 .frame(width: max(2, fit.length(dial.pointerWidth)), height: max(2, outer - inner))
                 .shadow(color: .black.opacity(0.3), radius: 0.6, y: 0.6)
                 .offset(y: -(inner + outer) / 2)
