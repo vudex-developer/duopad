@@ -21,7 +21,7 @@ struct PadView: View {
                 let size = geo.size
                 let detected = PostureResolver.resolve(hinge: hinge, width: size.width, height: size.height)
                 let posture = model.plan.effectivePosture(Posture(rawValue: postureOverride) ?? detected)
-                let kind = Self.screen(for: posture, landscape: size.width > size.height)
+                let kind = Self.screen(for: posture, landscape: size.width > size.height, isPro: model.plan.isPro)
                 let capacity = RetroLayout.screen(kind)?.capacity ?? 8
                 let deck = DeckContext(
                     pages: pages, pageID: currentPage?.id,
@@ -48,7 +48,10 @@ struct PadView: View {
     /// device standing like a laptop, and also any upright screen (the
     /// folded cover held upright, the open device held upright), because
     /// it is the one tall render. Full is the open device on its side.
-    static func screen(for posture: Posture, landscape: Bool) -> RetroScreenKind {
+    ///
+    /// The free plan is the pocket screen only. Desk and Full are Pro.
+    static func screen(for posture: Posture, landscape: Bool, isPro: Bool) -> RetroScreenKind {
+        guard isPro else { return .pocket }
         switch posture {
         case .cover: return landscape ? .pocket : .desk
         case .tabletop: return .desk

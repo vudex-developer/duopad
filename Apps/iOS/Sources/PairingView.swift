@@ -122,6 +122,21 @@ struct SettingsView: View {
                 } footer: {
                     Text("Automatic follows how the device is folded and the screen size. On a device that does not fold, pick the layout you want.")
                 }
+                #if DEBUG
+                // Development builds only: see the app as a free or a Pro
+                // user would, without a purchase.
+                Section {
+                    Picker("Plan preview", selection: $model.planPreview) {
+                        Text("Actual").tag("")
+                        Text("Free").tag("free")
+                        Text("Pro").tag("pro")
+                    }
+                } header: {
+                    Text("Development")
+                } footer: {
+                    Text("Not in the App Store build.")
+                }
+                #endif
             }
             .sheet(isPresented: $showPro) { ProSheet() }
             .navigationTitle("Settings")

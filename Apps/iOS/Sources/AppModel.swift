@@ -22,7 +22,20 @@ final class AppModel: ObservableObject {
     @Published private(set) var ownsPro = false
 
     /// The demo shows the full Pro experience so people can try it before buying.
-    var plan: PlanLimits { PlanLimits(isPro: ownsPro || mode == .demo) }
+    var plan: PlanLimits {
+        #if DEBUG
+        if planPreview == "free" { return PlanLimits(isPro: false) }
+        if planPreview == "pro" { return PlanLimits(isPro: true) }
+        #endif
+        return PlanLimits(isPro: ownsPro || mode == .demo)
+    }
+
+    #if DEBUG
+    /// "", "free" or "pro". Lets a development build show either plan.
+    @Published var planPreview = UserDefaults.standard.string(forKey: "planPreview") ?? "" {
+        didSet { UserDefaults.standard.set(planPreview, forKey: "planPreview") }
+    }
+    #endif
 
     private var client: PadClient?
     private var pendingDial: (String, Double)?
