@@ -83,6 +83,28 @@ def dark_text_mask(img, rect, inset=5, ratio=0.62, grow=13, top=None):
     full[y0:y1, x0:x1] = m
     return full
 
+def restore_outside_ink(plate, src, rect, pad=14):
+    """Keeps the repaint only where a chip's printed letters were.
+
+    The letters are the dark ink in the middle of the face; around them
+    (the rest of the face, the bevels, the panel) the render is restored,
+    with a soft edge.
+    """
+    x, y, w, h = rect
+    # The left bevel is wider and darker than the right one.
+    x0, x1 = x + int(w * 0.12), x + w - int(w * 0.05)
+    y0, y1 = y + int(h * 0.22), y + h - int(h * 0.22)
+    L = lab_l(src[y0:y1, x0:x1])
+    ink = np.zeros(src.shape[:2], np.uint8)
+    ink[y0:y1, x0:x1] = (L < np.median(L) * 0.8).astype(np.uint8) * 255
+    ink = cv2.dilate(ink, np.ones((17, 17), np.uint8))
+    a = cv2.GaussianBlur(ink.astype(np.float32) / 255, (0, 0), 2.5)
+    bx0, by0, bx1, by1 = x - pad, y - pad, x + w + pad, y + h + pad
+    a = a[by0:by1, bx0:bx1, None]
+    out = plate.copy()
+    out[by0:by1, bx0:bx1] = np.clip(plate[by0:by1, bx0:bx1] * a + src[by0:by1, bx0:bx1] * (1 - a), 0, 255).astype(np.uint8)
+    return out
+
 def grid_period(gray):
     """Pixel-grid pitch of an LCD patch, from its autocorrelation."""
     g = gray.astype(np.float32) - cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 6)
@@ -458,6 +480,12 @@ def build(design_dir, out_dir, debug_dir=None):
             if pname in parts:
                 mask |= legend_mask(src, parts[pname], side=0.04)
         plate = inpaint(plate, mask)
+        # The inpainting also smeared the chips' bevels (most visibly on the
+        # left side). Only the letters needed it: everywhere else around the
+        # chips the render is put back.
+        for pname in ("profile_daily", "profile_creator"):
+            if pname in parts:
+                plate = restore_outside_ink(plate, src, parts[pname])
         for cname in ("link_text", "page_text"):
             if cname in extra:
                 plate = inpaint(plate, dark_text_mask(plate, extra[cname], inset=0, ratio=0.75, grow=9), 5)
