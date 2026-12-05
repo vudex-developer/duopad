@@ -18,7 +18,7 @@ struct HingeReader: ViewModifier {
                 case .closed: status = .closed
                 case .partiallyOpen: status = .partiallyOpen
                 case .fullyOpen: status = .fullyOpen
-                @unknown default: status = .fullyOpen
+                default: status = .fullyOpen
                 }
             }
         } else {
