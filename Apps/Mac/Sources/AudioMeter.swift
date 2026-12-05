@@ -7,9 +7,16 @@ import DuoPadKit
 /// It listens through a Core Audio process tap of everything the Mac plays
 /// (macOS asks for the System Audio Recording permission the first time).
 /// Samples never leave this class: only `AudioLevels` come out.
+///
+/// A running tap keeps the Mac from going to sleep, so the tap exists only
+/// while some other app is playing sound. Twice a second the meter asks
+/// Core Audio whether any other process has output running; the tap is
+/// built when one does and taken down a few seconds after the last stops.
 final class AudioMeter: @unchecked Sendable {
     enum State: Equatable {
         case off
+        /// Started, but nothing is playing, so there is no tap.
+        case idle
         /// Running, but nothing other than silence has arrived yet. That is
         /// also what a refused permission looks like.
         case waiting
@@ -23,6 +30,9 @@ final class AudioMeter: @unchecked Sendable {
 
     private static let ringSize = 2048
     private static let interval = 0.05
+    private static let watchInterval = 0.5
+    /// How long after playback ends the tap is kept, to bridge short gaps.
+    private static let linger = 3.0
 
     /// Everything below is touched only on `queue`, except the ring, which
     /// the IO block and the analysis share under `lock`.
@@ -39,6 +49,10 @@ final class AudioMeter: @unchecked Sendable {
     private var procID: AudioDeviceIOProcID?
     private var sampleRate = 48_000.0
     private var timer: DispatchSourceTimer?
+    private var watchTimer: DispatchSourceTimer?
+    private var built = false
+    private var buildFailed = false
+    private var lastPlayback = Date.distantPast
     private var deviceListener: AudioObjectPropertyListenerBlock?
     private var state = State.off
 
@@ -46,8 +60,14 @@ final class AudioMeter: @unchecked Sendable {
         queue.async {
             guard !self.wanted else { return }
             self.wanted = true
+            self.buildFailed = false
             self.watchDefaultOutput()
-            self.build()
+            self.publish(.idle)
+            let watch = DispatchSource.makeTimerSource(queue: self.queue)
+            watch.schedule(deadline: .now(), repeating: Self.watchInterval)
+            watch.setEventHandler { [weak self] in self?.watch() }
+            watch.resume()
+            self.watchTimer = watch
         }
     }
 
@@ -55,10 +75,55 @@ final class AudioMeter: @unchecked Sendable {
         queue.async {
             guard self.wanted else { return }
             self.wanted = false
+            self.watchTimer?.cancel()
+            self.watchTimer = nil
             self.unwatchDefaultOutput()
             self.tearDown()
             self.publish(.off)
         }
+    }
+
+    // MARK: Playback watch
+
+    private func watch() {
+        guard wanted else { return }
+        if Self.anotherProcessIsPlaying() {
+            lastPlayback = Date()
+            if !built, !buildFailed { build() }
+        } else {
+            // A new playback gets a fresh try after a failure.
+            buildFailed = false
+            if built, Date().timeIntervalSince(lastPlayback) > Self.linger {
+                log("nothing is playing, tap removed")
+                tearDown()
+                publish(.idle)
+            }
+        }
+    }
+
+    /// Whether any process other than this one has audio output running.
+    private static func anotherProcessIsPlaying() -> Bool {
+        let system = AudioObjectID(kAudioObjectSystemObject)
+        var address = address(kAudioHardwarePropertyProcessObjectList)
+        var size: UInt32 = 0
+        guard AudioObjectGetPropertyDataSize(system, &address, 0, nil, &size) == noErr, size > 0 else { return false }
+        var processes = [AudioObjectID](repeating: 0, count: Int(size) / MemoryLayout<AudioObjectID>.size)
+        guard AudioObjectGetPropertyData(system, &address, 0, nil, &size, &processes) == noErr else { return false }
+        let own = getpid()
+
+        for process in processes.prefix(Int(size) / MemoryLayout<AudioObjectID>.size) {
+            var running: UInt32 = 0
+            var runningSize = UInt32(MemoryLayout<UInt32>.size)
+            var runningAddress = Self.address(kAudioProcessPropertyIsRunningOutput)
+            guard AudioObjectGetPropertyData(process, &runningAddress, 0, nil, &runningSize, &running) == noErr,
+                  running != 0 else { continue }
+            var pid: pid_t = 0
+            var pidSize = UInt32(MemoryLayout<pid_t>.size)
+            var pidAddress = Self.address(kAudioProcessPropertyPID)
+            if AudioObjectGetPropertyData(process, &pidAddress, 0, nil, &pidSize, &pid) == noErr, pid == own { continue }
+            return true
+        }
+        return false
     }
 
     // MARK: Tap
@@ -67,6 +132,7 @@ final class AudioMeter: @unchecked Sendable {
         tearDown()
         guard let outputUID = Self.defaultOutputUID() else {
             log("no default output device")
+            buildFailed = true
             publish(.failed)
             return
         }
@@ -80,6 +146,7 @@ final class AudioMeter: @unchecked Sendable {
         var status = AudioHardwareCreateProcessTap(description, &tap)
         guard status == noErr, tap != kAudioObjectUnknown else {
             log("could not create the tap: \(status)")
+            buildFailed = true
             publish(.failed)
             return
         }
@@ -91,6 +158,7 @@ final class AudioMeter: @unchecked Sendable {
               format.mBitsPerChannel == 32, format.mSampleRate > 0 else {
             log("unexpected tap format")
             tearDown()
+            buildFailed = true
             publish(.failed)
             return
         }
@@ -116,6 +184,7 @@ final class AudioMeter: @unchecked Sendable {
         guard status == noErr, device != kAudioObjectUnknown else {
             log("could not create the aggregate device: \(status)")
             tearDown()
+            buildFailed = true
             publish(.failed)
             return
         }
@@ -128,6 +197,7 @@ final class AudioMeter: @unchecked Sendable {
         guard status == noErr, let proc else {
             log("could not create the IO proc: \(status)")
             tearDown()
+            buildFailed = true
             publish(.failed)
             return
         }
@@ -137,6 +207,7 @@ final class AudioMeter: @unchecked Sendable {
         guard status == noErr else {
             log("could not start the device: \(status)")
             tearDown()
+            buildFailed = true
             publish(.failed)
             return
         }
@@ -152,11 +223,13 @@ final class AudioMeter: @unchecked Sendable {
         timer.setEventHandler { [weak self] in self?.analyze() }
         timer.resume()
         self.timer = timer
+        built = true
         log("running at \(Int(sampleRate)) Hz, \(channels) ch, \(interleaved ? "interleaved" : "planar")")
         publish(.waiting)
     }
 
     private func tearDown() {
+        built = false
         timer?.cancel()
         timer = nil
         if aggregateID != kAudioObjectUnknown {
@@ -236,6 +309,7 @@ final class AudioMeter: @unchecked Sendable {
         var address = Self.address(kAudioHardwarePropertyDefaultOutputDevice)
         let listener: AudioObjectPropertyListenerBlock = { [weak self] _, _ in
             guard let self, self.wanted else { return }
+            guard self.built else { return }
             self.log("output device changed, rebuilding")
             self.build()
         }

@@ -40,7 +40,18 @@ final class CompanionModel: ObservableObject {
             // Sound is measured only while a phone is there to show it.
             if names.isEmpty { self.meter.stop() } else { self.meter.start() }
         }
-        meter.onState = { [weak self] state in self?.meterState = state }
+        meter.onState = { [weak self] state in
+            guard let self else { return }
+            self.meterState = state
+            // The tap is gone: leave the phone's meter at rest.
+            if state == .idle || state == .off, self.sendingLevels {
+                self.sendingLevels = false
+                self.server.broadcast(.levels(AudioLevels(level: 0, bands: Array(repeating: 0, count: SpectrumAnalyzer.defaultBandCount))))
+                #if DEBUG
+                debugLog("[DuoPad] levels: tap removed, paused")
+                #endif
+            }
+        }
         meter.onLevels = { [weak self] levels in self?.relay(levels) }
         server.onReady = { [weak self] port in self?.updatePairing(port: port) }
         server.onAuthenticated = { [weak self] session in
