@@ -7,7 +7,7 @@ struct PairingWindow: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("Scan this code with DuoPad on your iPhone").font(.headline)
+            Text("Scan this code with VU:DECK on your iPhone").font(.headline)
             if let pairing = model.pairing, let image = QRCode.image(for: pairing.url.absoluteString) {
                 Image(nsImage: image)
                     .interpolation(.none)
@@ -41,8 +41,8 @@ struct PairingWindow: View {
                 Divider()
                 VStack(spacing: 8) {
                     Label(model.meterState == .failed
-                          ? "The sound meter could not start. Allow System Audio Recording for DuoPad."
-                          : "No sound measured yet. If the meter on your phone stays still while your Mac plays, allow System Audio Recording for DuoPad.",
+                          ? "The sound meter could not start. Allow System Audio Recording for VU:DECK Companion."
+                          : "No sound measured yet. If the meter on your phone stays still while your Mac plays, allow System Audio Recording for VU:DECK Companion.",
                           systemImage: "waveform")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

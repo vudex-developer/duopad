@@ -45,7 +45,7 @@ targets:
     info:
       path: Apps/iOS/Info.plist
       properties:
-        CFBundleDisplayName: DuoPad
+        CFBundleDisplayName: VU:DECK
         UILaunchScreen: {}
         UIAppFonts:
           - VT323-Regular.ttf
@@ -59,10 +59,10 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSLocalNetworkUsageDescription: DuoPad connects to its companion app on a Mac on the same Wi-Fi network to send your key presses.
+        NSLocalNetworkUsageDescription: VU:DECK connects to VU:DECK Companion on a Mac on the same Wi-Fi network to send your key presses.
         NSBonjourServices:
           - _duopad._tcp
-        NSCameraUsageDescription: DuoPad scans the pairing QR code shown on your Mac.
+        NSCameraUsageDescription: VU:DECK scans the pairing QR code shown by VU:DECK Companion on your Mac.
         CFBundleURLTypes:
           - CFBundleURLName: app.duopad.pair
             CFBundleURLSchemes: [duopad]
@@ -89,10 +89,11 @@ targets:
     info:
       path: Apps/Mac/Info.plist
       properties:
-        CFBundleDisplayName: DuoPad
+        CFBundleDisplayName: VU:DECK Companion
+        CFBundleName: VU:DECK Companion
         LSUIElement: true
-        NSLocalNetworkUsageDescription: DuoPad connects to the DuoPad app on an iPhone on the same Wi-Fi network.
+        NSLocalNetworkUsageDescription: VU:DECK Companion connects to the VU:DECK app on an iPhone on the same Wi-Fi network.
         NSBonjourServices:
           - _duopad._tcp
-        NSAppleEventsUsageDescription: DuoPad asks your music app for the current song to show it on the pad.
-        NSAudioCaptureUsageDescription: DuoPad measures how loud your Mac's sound is to move the meter on your phone. Audio is not recorded or sent.
+        NSAppleEventsUsageDescription: VU:DECK Companion asks your music app for the current song to show it on the controller.
+        NSAudioCaptureUsageDescription: VU:DECK Companion measures how loud your Mac's sound is to move the meter on your phone. Audio is not recorded or sent.

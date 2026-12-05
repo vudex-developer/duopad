@@ -15,8 +15,8 @@ struct PairingView: View {
                     .font(.system(size: 54))
                     .foregroundStyle(.white)
                     .padding(.top, 40)
-                Text("DuoPad").font(.largeTitle.bold()).foregroundStyle(.white)
-                Text("Open the DuoPad companion on your Mac and scan the QR code under Pair in its menu bar icon. Both devices must be on the same Wi-Fi network.")
+                Text(verbatim: "VU:DECK").font(.largeTitle.bold()).foregroundStyle(.white)
+                Text("Open VU:DECK Companion on your Mac and scan the QR code under Pair in its menu bar icon. Both devices must be on the same Wi-Fi network.")
                     .font(.callout)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white.opacity(0.7))
@@ -73,7 +73,7 @@ struct PairingView: View {
         } else {
             // Put the keyboard away, or it covers the message.
             linkFocused = false
-            error = String(localized: "That is not a DuoPad pairing code.")
+            error = String(localized: "That is not a VU:DECK pairing code.")
         }
     }
 }
