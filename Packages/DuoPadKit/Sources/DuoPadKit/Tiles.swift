@@ -38,9 +38,14 @@ public struct TileState: Codable, Hashable, Sendable {
     /// Whether the desktop's sound output is muted. nil when the desktop
     /// does not say, or the output device has no mute.
     public var muted: Bool?
+    /// The desktop's output volume, 0 to 1, so the phone's dial follows a
+    /// change made on the desktop. nil when the desktop does not say.
+    public var volume: Double?
 
     public init(frontApp: FrontAppTile? = nil, nowPlaying: NowPlayingTile? = nil,
-                timer: TimerTile = TimerTile(elapsed: 0, isRunning: false), muted: Bool? = nil) {
+                timer: TimerTile = TimerTile(elapsed: 0, isRunning: false), muted: Bool? = nil,
+                volume: Double? = nil) {
+        self.volume = volume
         self.frontApp = frontApp
         self.nowPlaying = nowPlaying
         self.timer = timer

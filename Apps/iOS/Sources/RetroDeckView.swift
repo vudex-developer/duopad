@@ -168,7 +168,6 @@ struct RetroKeys: View {
 
     var body: some View {
         let keys = deck.currentKeys
-        let gap = Color(hex: screen.gapColor)
         ForEach(Array(screen.keys.enumerated()), id: \.offset) { index, slot in
             // The sprite is a whole grid cell: cap, skirt and shadow.
             let rect = fit.rect(slot.cell)
@@ -203,8 +202,9 @@ struct RetroKeys: View {
                 .place(rect)
             } else {
                 // An unused position keeps a blank cap, as on the device.
+                // No housing fill behind it: a cap-shaped sprite (Color Pop)
+                // would show it as a dark outline around the cap.
                 RetroCapFace(art: Retro.capArt(kind, slotTone: slot.tone, emphasis: nil), title: "", symbol: "", colour: .clear, size: rect.size)
-                    .background(RoundedRectangle(cornerRadius: rect.width * 0.14).fill(gap))
                     .accessibilityHidden(true)
                     .place(rect)
             }

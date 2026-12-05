@@ -870,6 +870,15 @@ final class PricingPolicyTests: XCTestCase {
         let json = #"{"timer":{"elapsed":0,"isRunning":false}}"#
         let tiles = try JSONDecoder().decode(TileState.self, from: Data(json.utf8))
         XCTAssertNil(tiles.muted)
+        XCTAssertNil(tiles.volume)
+    }
+
+    func testVolumeTravelsWithTheTiles() throws {
+        let data = try JSONEncoder().encode(PadMessage.tiles(TileState(volume: 0.28)))
+        guard case .tiles(let got) = try JSONDecoder().decode(PadMessage.self, from: data) else {
+            return XCTFail("not tiles")
+        }
+        XCTAssertEqual(got.volume, 0.28)
     }
 
     func testMuteStateTravelsWithTheTilesAndLightsTheKey() throws {

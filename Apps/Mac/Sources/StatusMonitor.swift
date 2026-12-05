@@ -9,8 +9,11 @@ final class StatusMonitor {
     private var frontApp: FrontAppTile?
     private var nowPlaying: NowPlayingTile?
     private var muted: Bool?
+    private var volume: Double?
     /// Reads whether sound output is muted.
     var readMuted: (() -> Bool?)?
+    /// Reads the output volume, 0 to 1.
+    var readVolume: (() -> Double?)?
     private var watch = Stopwatch()
     private var pollTimer: Timer?
     private var observer: NSObjectProtocol?
@@ -18,7 +21,7 @@ final class StatusMonitor {
     private var now: Double { Date().timeIntervalSinceReferenceDate }
 
     func snapshot() -> TileState {
-        TileState(frontApp: frontApp, nowPlaying: nowPlaying, timer: watch.tile(at: now), muted: muted)
+        TileState(frontApp: frontApp, nowPlaying: nowPlaying, timer: watch.tile(at: now), muted: muted, volume: volume)
     }
 
     func start() {
@@ -90,9 +93,12 @@ final class StatusMonitor {
             if tile.isPlaying { break }
         }
         let nowMuted = readMuted?()
-        if found != nowPlaying || nowMuted != muted {
+        // Whole percent, so rounding noise does not send a message each poll.
+        let nowVolume = readVolume?().map { ($0 * 100).rounded() / 100 }
+        if found != nowPlaying || nowMuted != muted || nowVolume != volume {
             nowPlaying = found
             muted = nowMuted
+            volume = nowVolume
             publish()
         }
     }
