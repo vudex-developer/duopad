@@ -46,7 +46,9 @@ targets:
       path: Apps/iOS/Info.plist
       properties:
         CFBundleDisplayName: VU:DECK
-        UILaunchScreen: {}
+        # Dark from the first frame, so the app does not flash white.
+        UILaunchScreen:
+          UIColorName: LaunchBackground
         UIAppFonts:
           - VT323-Regular.ttf
         UIRequiresFullScreen: false
