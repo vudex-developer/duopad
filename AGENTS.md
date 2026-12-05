@@ -102,3 +102,11 @@ Adds things that could not be compiled or run where they were written. Verify ea
 ## Names
 
 - The product is VU:DECK; the Mac app is VU:DECK Companion. Everything a user reads says so. Internal names (targets, DuoPadKit, the `duopad://` link scheme, the `_duopad._tcp` Bonjour type, the Application Support folder) stay as they are until the bundle IDs are switched.
+
+## Development-signed Mac companion (for testing keys)
+
+- macOS ties the Accessibility permission to the app's signature. An unsigned build (`CODE_SIGNING_ALLOWED=NO`) loses it on every rebuild, and shortcut and media keys then answer `ok: false`.
+- For key tests build with the existing Apple Development certificate, team ID on the command line only (never in a file): `xcodebuild -scheme DuoPadMac -configuration Debug -destination 'platform=macOS' DEVELOPMENT_TEAM=<team> CODE_SIGN_STYLE=Automatic -allowProvisioningUpdates build`, then copy the app to a fixed place such as `~/Applications/DuoPad Dev/DuoPad.app` and run it from there.
+- The owner adds that copy under System Settings > Privacy & Security > Accessibility. An entry left from an earlier unsigned build does not count: delete it and add the signed copy. Agents do not change permissions themselves.
+- Shortcut keys go to whichever app is in front. Do not run key tests while someone is using the Mac.
+- This is development signing only. No Developer ID, no notarization, no distribution certificate.
