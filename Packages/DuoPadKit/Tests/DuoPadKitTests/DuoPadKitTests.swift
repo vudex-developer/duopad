@@ -58,6 +58,11 @@ final class DeckTests: XCTestCase {
         XCTAssertEqual(Set(ids).count, ids.count)
     }
 
+    func testMainPageFillsTheFlatLayout() {
+        XCTAssertEqual(DefaultDeck.mac.pages[0].bindings.count,
+                       PostureResolver.grid(for: .flat, width: 951, height: 669).capacity)
+    }
+
     func testBoundDeckSurvivesStorage() throws {
         let data = try JSONEncoder().encode(DefaultDeck.mac)
         XCTAssertEqual(try JSONDecoder().decode(BoundDeck.self, from: data), DefaultDeck.mac)

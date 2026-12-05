@@ -30,6 +30,12 @@ public enum DefaultDeck {
                 bind("k.safari", "Safari", "safari", "#0A84FF", .launchApp(bundleID: "com.apple.Safari")),
                 bind("k.finder", "Finder", "folder.fill", "#64D2FF", .launchApp(bundleID: "com.apple.finder")),
                 bind("k.notes", "메모", "note.text", "#FFD60A", .launchApp(bundleID: "com.apple.Notes")),
+                bind("k.save", "저장", "square.and.arrow.down", "#3A3A3C", .shortcut(KeyChord("s", [.command]))),
+                bind("k.find", "찾기", "text.magnifyingglass", "#3A3A3C", .shortcut(KeyChord("f", [.command]))),
+                bind("k.selectall", "전체 선택", "checklist", "#3A3A3C", .shortcut(KeyChord("a", [.command]))),
+                bind("k.newtab", "새 탭", "plus.square.on.square", "#3A3A3C", .shortcut(KeyChord("t", [.command]))),
+                bind("k.voldown", "음량 내리기", "speaker.minus.fill", "#3A3A3C", .media(.volumeDown)),
+                bind("k.volup", "음량 올리기", "speaker.plus.fill", "#3A3A3C", .media(.volumeUp)),
             ]),
             BoundPage(id: "page.meeting", title: "회의", bindings: [
                 bind("m.zoommute", "Zoom 음소거", "mic.slash.fill", "#FF453A", .shortcut(KeyChord("a", [.command, .shift]))),
