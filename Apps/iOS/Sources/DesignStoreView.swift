@@ -57,6 +57,22 @@ private struct DesignStoreContent: View {
     private let shelves: [PackKind] = [.theme, .keycap, .lcd, .dial, .sound, .preset]
 
     var body: some View {
+        GeometryReader { geo in
+            page(shelfEnd: Self.shelfEnd(size: geo.size, insets: geo.safeAreaInsets))
+        }
+    }
+
+    /// Room left after the last card of a shelf. On the folded cover held on
+    /// its side the camera sits over the far end of the row, and the system
+    /// does not always report it as an inset on that side, so the row can
+    /// be scrolled until its last card is clear of it.
+    static func shelfEnd(size: CGSize, insets: EdgeInsets) -> CGFloat {
+        guard size.width > size.height else { return 20 }
+        let camera = max(insets.top, insets.leading, insets.trailing)
+        return 20 + max(0, camera - insets.trailing)
+    }
+
+    private func page(shelfEnd: CGFloat) -> some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 28) {
                 // The page draws its own way back and its own title. On the
@@ -115,7 +131,8 @@ private struct DesignStoreContent: View {
                                         .buttonStyle(.plain)
                                     }
                                 }
-                                .padding(.horizontal, 20)
+                                .padding(.leading, 20)
+                                .padding(.trailing, shelfEnd)
                             }
                         }
                     }
