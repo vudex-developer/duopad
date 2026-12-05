@@ -104,7 +104,10 @@ struct PadView: View {
         } else {
             TabView {
                 ForEach(Array(screens.enumerated()), id: \.offset) { _, keys in
-                    KeyGrid(keys: keys, grid: grid).padding(12)
+                    KeyGrid(keys: keys, grid: grid)
+                        .padding(12)
+                        // Leave room for the page dots so they don't sit on the bottom row.
+                        .padding(.bottom, screens.count > 1 ? 30 : 0)
                 }
             }
             .tabViewStyle(.page(indexDisplayMode: screens.count > 1 ? .automatic : .never))
