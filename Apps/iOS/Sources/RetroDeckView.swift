@@ -31,7 +31,7 @@ struct RetroDeckView: View {
                     ForEach(screen.faders, id: \.id) { fader in
                         RetroFaderLayer(kind: kind, fader: fader, fit: fit,
                                         value: fader.id == "brightness" ? brightness : model.volumeBinding,
-                                        label: fader.id == "brightness" ? "화면 밝기" : "음량")
+                                        label: fader.id == "brightness" ? "Screen brightness" : "Volume")
                     }
                     if let meter = screen.vu {
                         RetroNeedle(meter: meter, fit: fit,
@@ -43,7 +43,7 @@ struct RetroDeckView: View {
                     if let brand = screen.brand {
                         Button(action: deck.openSettings) { Color.clear.contentShape(Rectangle()) }
                             .buttonStyle(.plain)
-                            .accessibilityLabel("설정")
+                            .accessibilityLabel("Settings")
                             .place(fit.rect(brand).insetBy(dx: -6, dy: -8))
                     }
                 }
@@ -53,7 +53,7 @@ struct RetroDeckView: View {
             } else {
                 // The artwork is part of the app, so this only shows if a
                 // build left the Retro resources out.
-                Text("Retro 화면 리소스를 찾지 못했습니다")
+                Text("The Retro screen resources are missing")
                     .foregroundStyle(.white)
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -90,8 +90,13 @@ struct RetroDeckView: View {
                         if model.timerIsActive && !showTip {
                             // The small LCD has one spare line, so the
                             // timer takes it over while it is in use.
-                            Text("TIMER").font(Retro.lcdFont(30 * u)).lineLimit(1)
-                            RetroTimer(size: 44 * u)
+                            Group {
+                                Text("TIMER").font(Retro.lcdFont(30 * u)).lineLimit(1)
+                                RetroTimer(size: 44 * u)
+                            }
+                            .contentShape(Rectangle())
+                            .onTapGesture { model.timer(.toggle) }
+                            .onLongPressGesture { model.timer(.reset) }
                         } else {
                             Text(playingLabel).font(Retro.lcdFont(30 * u)).lineLimit(1).minimumScaleFactor(0.5)
                             Text(model.songTitle.uppercased()).font(Retro.lcdFont(44 * u)).lineLimit(1).minimumScaleFactor(0.6)
@@ -105,7 +110,7 @@ struct RetroDeckView: View {
                                 .contentShape(Rectangle())
                         }
                         .buttonStyle(.plain)
-                        .accessibilityLabel("다음 페이지")
+                        .accessibilityLabel("Next page")
                     }
                 }
                 .padding(.trailing, 28 * u)
@@ -129,7 +134,7 @@ struct RetroDeckView: View {
                     .contentShape(Rectangle())
                     .onTapGesture { model.timer(.toggle) }
                     .onLongPressGesture { model.timer(.reset) }
-                    .accessibilityHint("탭하면 타이머 시작 또는 일시정지, 길게 누르면 초기화")
+                    .accessibilityHint("Tap to start or pause the timer. Touch and hold to reset it.")
                     Spacer(minLength: 8 * u)
                     Text(model.volumeText)
                 }
@@ -185,7 +190,7 @@ struct RetroDeckView: View {
                 .contentShape(Rectangle())
                 .onTapGesture { model.timer(.toggle) }
                 .onLongPressGesture { model.timer(.reset) }
-                .accessibilityHint("탭하면 타이머 시작 또는 일시정지, 길게 누르면 초기화")
+                .accessibilityHint("Tap to start or pause the timer. Touch and hold to reset it.")
                 .place(fit.rect(rect))
             }
             if let rect = screen.lcds["lcd_volume"] {
@@ -216,7 +221,7 @@ struct RetroDeckView: View {
             .minimumScaleFactor(0.6)
             .foregroundStyle(Retro.legend)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityLabel(model.isLinked ? "Mac 연결됨" : "Mac 연결 안 됨")
+            .accessibilityLabel(model.isLinked ? "Mac linked" : "Mac not linked")
             .allowsHitTesting(false)
             .place(rect)
     }
@@ -246,7 +251,7 @@ struct RetroDeckView: View {
                 }
                 .buttonStyle(RetroPressStyle(gap: Color(hex: screen.gapColor), size: rect.size, showsGap: false))
                 .disabled(page == nil || index == 0)
-                .accessibilityLabel(page.map { "\($0.title) 페이지" } ?? "")
+                .accessibilityLabel(page.map { "\($0.title) page" } ?? "")
                 .place(rect)
             }
         }
@@ -263,7 +268,7 @@ struct RetroDeckView: View {
             }
             .buttonStyle(.plain)
             .disabled(deck.screens.count < 2)
-            .accessibilityLabel("다음 화면")
+            .accessibilityLabel("Next screen")
             .place(rect)
         }
     }
@@ -281,6 +286,7 @@ struct RetroKeys: View {
     let screen: RetroScreen
     let fit: RetroFit
     let deck: DeckContext
+    @State private var held: (id: String, at: Date)?
 
     var body: some View {
         let keys = deck.currentKeys
@@ -292,12 +298,22 @@ struct RetroKeys: View {
                 let key = keys[index]
                 let tone = key.emphasis.map { $0 == .go ? "go" : "accent" } ?? "plain"
                 Button {
+                    // The hold already acted; the release that follows it is not a tap.
+                    if let held, held.id == key.id, Date().timeIntervalSince(held.at) < 5 {
+                        self.held = nil
+                        return
+                    }
+                    held = nil
                     model.press(key)
                 } label: {
                     RetroCapFace(art: "\(kind.rawValue)_cap_\(tone)", title: key.title, symbol: key.symbol,
                                  colour: key.emphasis == .go ? Retro.cream : Retro.legend, size: rect.size)
                 }
                 .buttonStyle(RetroPressStyle(gap: gap, size: rect.size))
+                .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
+                    held = (key.id, Date())
+                    model.hold(key)
+                })
                 .accessibilityLabel(key.title)
                 .place(rect)
             } else if !model.plan.isPro {
@@ -306,7 +322,7 @@ struct RetroKeys: View {
                                  colour: Retro.legend.opacity(0.45), size: rect.size)
                 }
                 .buttonStyle(RetroPressStyle(gap: gap, size: rect.size))
-                .accessibilityLabel("Pro에서 열리는 키")
+                .accessibilityLabel("Key unlocked with Pro")
                 .place(rect)
             } else {
                 // An unused position keeps a blank cap, as on the device.
@@ -425,7 +441,7 @@ struct RetroDialLayer: View {
         )
         .position(center)
         .accessibilityElement()
-        .accessibilityLabel("음량")
+        .accessibilityLabel("Volume")
         .accessibilityValue("\(Int((value * 100).rounded()))%")
         .accessibilityAdjustableAction { direction in
             switch direction {

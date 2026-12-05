@@ -45,7 +45,7 @@ final class ProStore: ObservableObject {
 
     func buy() async {
         guard let product else {
-            message = "지금은 구매 정보를 불러올 수 없습니다. 잠시 뒤 다시 시도해 주세요."
+            message = "Purchase details could not be loaded. Try again in a moment."
             await load()
             return
         }
@@ -58,17 +58,17 @@ final class ProStore: ObservableObject {
                     await transaction.finish()
                     await refresh()
                 } else {
-                    message = "구매를 확인하지 못했습니다."
+                    message = "The purchase could not be verified."
                 }
             case .pending:
-                message = "승인을 기다리는 중입니다. 승인되면 자동으로 열립니다."
+                message = "Waiting for approval. Pro unlocks by itself once approved."
             case .userCancelled:
                 break
             @unknown default:
                 break
             }
         } catch {
-            message = "구매하지 못했습니다. \(error.localizedDescription)"
+            message = "The purchase did not go through. \(error.localizedDescription)"
         }
     }
 
@@ -78,10 +78,10 @@ final class ProStore: ObservableObject {
         do {
             try await AppStore.sync()
         } catch {
-            message = "복원하지 못했습니다. \(error.localizedDescription)"
+            message = "Restore failed. \(error.localizedDescription)"
         }
         await refresh()
-        if !isPro, message == nil { message = "복원할 구매 내역이 없습니다." }
+        if !isPro, message == nil { message = "There is no purchase to restore." }
     }
 }
 
@@ -99,17 +99,17 @@ private struct ProSheetContent: View {
     let close: () -> Void
 
     private let features: [(String, String, String)] = [
-        ("rectangle.split.1x2.fill", "탁상 레이아웃", "반쯤 접어 세우면 위에는 Mac 상태, 아래에는 키"),
-        ("square.grid.3x3.fill", "펼침 레이아웃", "내부 화면 전체에 키 20개, 조그 다이얼, 페이더"),
-        ("gauge.with.dots.needle.67percent", "상태 화면", "시계, 현재 앱, 재생 중인 곡, 타이머"),
-        ("square.stack.3d.up.fill", "모든 키와 페이지", "키와 페이지 수 제한 없음"),
+        ("rectangle.split.1x2.fill", "Desk layout", "Half open and standing: Mac status above, keys below"),
+        ("square.grid.3x3.fill", "Full deck layout", "20 keys, a jog dial and faders across the inner screen"),
+        ("gauge.with.dots.needle.67percent", "Status display", "Clock, front app, now playing and timer"),
+        ("square.stack.3d.up.fill", "All keys and pages", "No limit on keys or pages"),
     ]
 
     var body: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 20) {
-                    Text("한 번 구매로 계속 사용합니다. 구독이 아닙니다.")
+                    Text("Buy once and keep it. This is not a subscription.")
                         .font(.callout)
                         .foregroundStyle(.secondary)
 
@@ -124,14 +124,14 @@ private struct ProSheetContent: View {
                     }
 
                     if store.isPro {
-                        Label("Pro 사용 중입니다", systemImage: "checkmark.seal.fill")
+                        Label("Pro is unlocked", systemImage: "checkmark.seal.fill")
                             .font(.headline)
                             .foregroundStyle(.green)
                     } else {
                         Button {
                             Task { await store.buy() }
                         } label: {
-                            Text(store.product.map { "Pro 구매 \($0.displayPrice)" } ?? "Pro 구매")
+                            Text(store.product.map { "Buy Pro \($0.displayPrice)" } ?? "Buy Pro")
                                 .font(.headline)
                                 .frame(maxWidth: .infinity)
                                 .padding(.vertical, 12)
@@ -139,7 +139,7 @@ private struct ProSheetContent: View {
                         .buttonStyle(.borderedProminent)
                         .disabled(store.isBusy)
 
-                        Button("구매 복원") { Task { await store.restore() } }
+                        Button("Restore Purchase") { Task { await store.restore() } }
                             .frame(maxWidth: .infinity)
                             .disabled(store.isBusy)
                     }
@@ -153,7 +153,7 @@ private struct ProSheetContent: View {
             .navigationTitle("DuoPad Pro")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button("닫기", action: close) }
+                ToolbarItem(placement: .cancellationAction) { Button("Close", action: close) }
             }
             .task { await store.load() }
             .onChange(of: store.isPro) { _, owned in

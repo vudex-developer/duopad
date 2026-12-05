@@ -14,6 +14,34 @@ enum DeckStore {
     static func load() -> BoundDeck {
         guard let data = try? Data(contentsOf: fileURL),
               let deck = try? JSONDecoder().decode(BoundDeck.self, from: data) else { return DefaultDeck.mac }
+        return englishDefaults(deck)
+    }
+
+    /// The first builds shipped Korean names for the built-in keys and
+    /// pages. A saved deck that still carries one gets the English name.
+    /// Names the user typed for their own keys are left alone.
+    static func englishDefaults(_ deck: BoundDeck) -> BoundDeck {
+        func hasHangul(_ text: String) -> Bool {
+            text.unicodeScalars.contains { (0xAC00...0xD7A3).contains($0.value) }
+        }
+        var titles: [String: String] = [:]
+        for page in DefaultDeck.mac.pages {
+            titles[page.id] = page.title
+            for binding in page.bindings { titles[binding.key.id] = binding.key.title }
+        }
+        for dial in DefaultDeck.mac.dials { titles[dial.id] = dial.title }
+        var deck = deck
+        if hasHangul(deck.name) { deck.name = DefaultDeck.mac.name }
+        for p in deck.pages.indices {
+            if hasHangul(deck.pages[p].title), let title = titles[deck.pages[p].id] { deck.pages[p].title = title }
+            for b in deck.pages[p].bindings.indices {
+                let key = deck.pages[p].bindings[b].key
+                if hasHangul(key.title), let title = titles[key.id] { deck.pages[p].bindings[b].key.title = title }
+            }
+        }
+        for d in deck.dials.indices {
+            if hasHangul(deck.dials[d].title), let title = titles[deck.dials[d].id] { deck.dials[d].title = title }
+        }
         return deck
     }
 

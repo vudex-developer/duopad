@@ -7,7 +7,7 @@ struct PairingWindow: View {
 
     var body: some View {
         VStack(spacing: 16) {
-            Text("아이폰의 DuoPad에서 이 코드를 스캔하세요").font(.headline)
+            Text("Scan this code with DuoPad on your iPhone").font(.headline)
             if let pairing = model.pairing, let image = QRCode.image(for: pairing.url.absoluteString) {
                 Image(nsImage: image)
                     .interpolation(.none)
@@ -16,25 +16,25 @@ struct PairingWindow: View {
                     .padding(12)
                     .background(.white, in: RoundedRectangle(cornerRadius: 12))
                 HStack {
-                    Button("페어링 링크 복사") {
+                    Button("Copy Pairing Link") {
                         NSPasteboard.general.clearContents()
                         NSPasteboard.general.setString(pairing.url.absoluteString, forType: .string)
                     }
-                    Button("코드 새로 만들기", role: .destructive) { model.resetPairing() }
+                    Button("New Code", role: .destructive) { model.resetPairing() }
                 }
-                Text("두 기기는 같은 Wi-Fi에 있어야 합니다. 이 코드는 비밀번호와 같으니 다른 사람에게 보여 주지 마세요. 코드를 새로 만들면 이미 연결한 기기도 다시 스캔해야 합니다.")
+                Text("Both devices must be on the same Wi-Fi network. Treat this code like a password and do not show it to anyone else. If you make a new code, devices you already paired must scan again.")
                     .font(.footnote)
                     .foregroundStyle(.secondary)
                     .multilineTextAlignment(.center)
             } else {
-                ProgressView("준비 중")
+                ProgressView("Getting ready")
             }
             if !model.accessibilityGranted {
                 Divider()
                 VStack(spacing: 8) {
-                    Label("단축키를 보내려면 손쉬운 사용 권한이 필요합니다", systemImage: "exclamationmark.triangle.fill")
+                    Label("Sending shortcuts needs Accessibility permission", systemImage: "exclamationmark.triangle.fill")
                         .foregroundStyle(.orange)
-                    Button("권한 설정 열기") { model.requestAccessibility() }
+                    Button("Open Settings") { model.requestAccessibility() }
                 }
             }
         }
@@ -64,20 +64,20 @@ struct DeckEditor: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Picker("페이지", selection: $pageIndex) {
+                Picker("Page", selection: $pageIndex) {
                     ForEach(Array(model.deck.pages.enumerated()), id: \.offset) { index, page in
                         Text(page.title).tag(index)
                     }
                 }
                 .frame(maxWidth: 240)
                 Spacer()
-                Button("키 추가") { addKey() }
-                Button("기본값으로 되돌리기") {
+                Button("Add Key") { addKey() }
+                Button("Restore Defaults") {
                     pageIndex = 0
                     model.deck = DefaultDeck.mac
                 }
             }
-            Text("위에 있는 키일수록 작은 화면에서 먼저 보입니다.")
+            Text("Keys nearer the top show first on smaller screens.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
 
@@ -97,7 +97,7 @@ struct DeckEditor: View {
 
     private func addKey() {
         guard model.deck.pages.indices.contains(pageIndex) else { return }
-        let key = PadKey(title: "새 키", symbol: "star.fill")
+        let key = PadKey(title: "New Key", symbol: "star.fill")
         model.deck.pages[pageIndex].bindings.append(KeyBinding(key: key, action: .shortcut(KeyChord("a", [.command]))))
     }
 }
@@ -106,7 +106,7 @@ private struct BindingRow: View {
     @Binding var binding: KeyBinding
 
     private enum Kind: String, CaseIterable, Identifiable {
-        case shortcut = "단축키", app = "앱 실행", url = "URL 열기", media = "미디어", timer = "타이머"
+        case shortcut = "Shortcut", app = "Open App", url = "Open URL", media = "Media", timer = "Timer"
         var id: String { rawValue }
     }
 
@@ -123,7 +123,7 @@ private struct BindingRow: View {
     var body: some View {
         HStack(spacing: 10) {
             Image(systemName: binding.key.symbol).frame(width: 24)
-            TextField("이름", text: $binding.key.title).frame(width: 120)
+            TextField("Name", text: $binding.key.title).frame(width: 120)
             TextField("SF Symbol", text: $binding.key.symbol).frame(width: 150)
             Picker("", selection: Binding(get: { kind }, set: { setKind($0) })) {
                 ForEach(Kind.allCases) { Text($0.rawValue).tag($0) }
@@ -160,7 +160,7 @@ private struct BindingRow: View {
                 ))
                 .toggleStyle(.button)
             }
-            TextField("키", text: Binding(
+            TextField("Key", text: Binding(
                 get: { chord.key },
                 set: { binding.action = .shortcut(KeyChord($0.lowercased(), chord.modifiers)) }
             ))
@@ -168,10 +168,10 @@ private struct BindingRow: View {
             if ActionRunner.keyCodes[chord.key.lowercased()] == nil {
                 Image(systemName: "exclamationmark.triangle.fill")
                     .foregroundStyle(.orange)
-                    .help("알 수 없는 키입니다. 예: a, 1, space, return, f5, left")
+                    .help("Unknown key. Examples: a, 1, space, return, f5, left")
             }
         case .launchApp(let bundleID):
-            TextField("번들 ID", text: Binding(get: { bundleID }, set: { binding.action = .launchApp(bundleID: $0) }))
+            TextField("Bundle ID", text: Binding(get: { bundleID }, set: { binding.action = .launchApp(bundleID: $0) }))
         case .openURL(let url):
             TextField("https://…", text: Binding(get: { url }, set: { binding.action = .openURL($0) }))
         case .media(let command):
@@ -181,8 +181,8 @@ private struct BindingRow: View {
             .labelsHidden()
         case .timer(let command):
             Picker("", selection: Binding(get: { command }, set: { binding.action = .timer($0) })) {
-                Text("시작/일시정지").tag(TimerCommand.toggle)
-                Text("초기화").tag(TimerCommand.reset)
+                Text("Start/Pause").tag(TimerCommand.toggle)
+                Text("Reset").tag(TimerCommand.reset)
             }
             .labelsHidden()
         case .none:

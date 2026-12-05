@@ -5,7 +5,7 @@ options:
   deploymentTarget:
     iOS: "18.0"
     macOS: "15.0"
-  developmentLanguage: ko
+  developmentLanguage: en
 settings:
   base:
     SWIFT_VERSION: "5.0"
@@ -45,10 +45,10 @@ targets:
           - UIInterfaceOrientationPortraitUpsideDown
           - UIInterfaceOrientationLandscapeLeft
           - UIInterfaceOrientationLandscapeRight
-        NSLocalNetworkUsageDescription: 같은 Wi-Fi에 있는 Mac의 DuoPad 컴패니언에 연결해 버튼 입력을 보냅니다.
+        NSLocalNetworkUsageDescription: DuoPad connects to its companion app on a Mac on the same Wi-Fi network to send your key presses.
         NSBonjourServices:
           - _duopad._tcp
-        NSCameraUsageDescription: Mac에 표시된 페어링 QR 코드를 스캔합니다.
+        NSCameraUsageDescription: DuoPad scans the pairing QR code shown on your Mac.
         CFBundleURLTypes:
           - CFBundleURLName: app.duopad.pair
             CFBundleURLSchemes: [duopad]
@@ -77,7 +77,7 @@ targets:
       properties:
         CFBundleDisplayName: DuoPad
         LSUIElement: true
-        NSLocalNetworkUsageDescription: 같은 Wi-Fi에 있는 아이폰의 DuoPad 앱과 연결합니다.
+        NSLocalNetworkUsageDescription: DuoPad connects to the DuoPad app on an iPhone on the same Wi-Fi network.
         NSBonjourServices:
           - _duopad._tcp
-        NSAppleEventsUsageDescription: 재생 중인 곡을 상태 타일에 표시하기 위해 음악 앱에 곡 정보를 요청합니다.
+        NSAppleEventsUsageDescription: DuoPad asks your music app for the current song to show it on the pad.

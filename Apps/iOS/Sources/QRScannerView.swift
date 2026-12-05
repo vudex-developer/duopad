@@ -25,7 +25,7 @@ final class ScannerController: UIViewController, AVCaptureMetadataOutputObjectsD
         guard let device = AVCaptureDevice.default(for: .video),
               let input = try? AVCaptureDeviceInput(device: device),
               session.canAddInput(input) else {
-            showMessage("카메라를 쓸 수 없습니다. 페어링 링크를 붙여넣어 주세요.")
+            showMessage("The camera is not available. Paste the pairing link instead.")
             return
         }
         session.addInput(input)

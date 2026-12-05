@@ -15,7 +15,7 @@ struct PairingView: View {
                     .foregroundStyle(.white)
                     .padding(.top, 40)
                 Text("DuoPad").font(.largeTitle.bold()).foregroundStyle(.white)
-                Text("Mac에서 DuoPad 컴패니언을 열고 메뉴 막대의 ‘페어링’에 나오는 QR 코드를 스캔하세요. 두 기기는 같은 Wi-Fi에 있어야 합니다.")
+                Text("Open the DuoPad companion on your Mac and scan the QR code under Pair in its menu bar icon. Both devices must be on the same Wi-Fi network.")
                     .font(.callout)
                     .multilineTextAlignment(.center)
                     .foregroundStyle(.white.opacity(0.7))
@@ -23,7 +23,7 @@ struct PairingView: View {
                 Button {
                     showScanner = true
                 } label: {
-                    Label("QR 코드 스캔", systemImage: "qrcode.viewfinder")
+                    Label("Scan QR Code", systemImage: "qrcode.viewfinder")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 14)
@@ -31,13 +31,13 @@ struct PairingView: View {
                 .buttonStyle(.borderedProminent)
 
                 VStack(alignment: .leading, spacing: 8) {
-                    Text("또는 페어링 링크 붙여넣기").font(.footnote).foregroundStyle(.white.opacity(0.6))
+                    Text("Or paste a pairing link").font(.footnote).foregroundStyle(.white.opacity(0.6))
                     HStack {
                         TextField("duopad://pair?…", text: $pasted)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .textFieldStyle(.roundedBorder)
-                        Button("연결") { submit(pasted) }
+                        Button("Connect") { submit(pasted) }
                             .buttonStyle(.bordered)
                             .disabled(pasted.isEmpty)
                     }
@@ -47,7 +47,7 @@ struct PairingView: View {
                     Text(error).font(.footnote).foregroundStyle(.red)
                 }
 
-                Button("Mac 없이 둘러보기") { model.startDemo() }
+                Button("Try It Without a Mac") { model.startDemo() }
                     .font(.callout)
                     .padding(.top, 8)
             }
@@ -69,7 +69,7 @@ struct PairingView: View {
             error = nil
             model.pair(with: info)
         } else {
-            error = "DuoPad 페어링 코드가 아닙니다."
+            error = "That is not a DuoPad pairing code."
         }
     }
 }
@@ -85,23 +85,23 @@ struct SettingsView: View {
             Form {
                 Section("DuoPad Pro") {
                     if model.ownsPro {
-                        Label("Pro 사용 중", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
+                        Label("Pro unlocked", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
                     } else {
-                        Button("Pro 알아보기") { showPro = true }
-                        Button("구매 복원") { Task { await model.store.restore() } }
+                        Button("About Pro") { showPro = true }
+                        Button("Restore Purchase") { Task { await model.store.restore() } }
                     }
                 }
                 if model.mode != .unpaired {
-                  Section("연결") {
+                  Section("Connection") {
                     switch model.mode {
                     case .paired(let info):
                         LabeledContent("Mac", value: info.desktopName)
-                        Button("페어링 해제", role: .destructive) {
+                        Button("Unpair", role: .destructive) {
                             model.unpair()
                             dismiss()
                         }
                     case .demo:
-                        Button("데모 모드 끝내기") {
+                        Button("Leave Demo") {
                             model.leaveDemo()
                             dismiss()
                         }
@@ -111,23 +111,23 @@ struct SettingsView: View {
                   }
                 }
                 Section {
-                    Picker("레이아웃", selection: $postureOverride) {
-                        Text("자동").tag("")
-                        Text("접힘 (커버)").tag(Posture.cover.rawValue)
-                        Text("탁상").tag(Posture.tabletop.rawValue)
-                        Text("펼침").tag(Posture.flat.rawValue)
+                    Picker("Layout", selection: $postureOverride) {
+                        Text("Automatic").tag("")
+                        Text("Pocket (cover)").tag(Posture.cover.rawValue)
+                        Text("Desk").tag(Posture.tabletop.rawValue)
+                        Text("Full deck").tag(Posture.flat.rawValue)
                     }
                 } header: {
-                    Text("레이아웃")
+                    Text("Layout")
                 } footer: {
-                    Text("자동은 기기 자세와 화면 크기에 맞춰 바뀝니다. 접히지 않는 기기에서는 원하는 레이아웃을 직접 고를 수 있습니다.")
+                    Text("Automatic follows how the device is folded and the screen size. On a device that does not fold, pick the layout you want.")
                 }
             }
             .sheet(isPresented: $showPro) { ProSheet() }
-            .navigationTitle("설정")
+            .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
-                ToolbarItem(placement: .confirmationAction) { Button("완료") { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
             }
         }
     }

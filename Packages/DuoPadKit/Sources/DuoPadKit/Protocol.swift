@@ -67,7 +67,13 @@ public enum PadMessage: Equatable, Sendable {
 
     public struct KeyPress: Codable, Equatable, Sendable {
         public var keyID: String
-        public init(keyID: String) { self.keyID = keyID }
+        /// true when the key was held down rather than tapped. Absent for a tap,
+        /// so older apps on either side keep working.
+        public var held: Bool?
+        public init(keyID: String, held: Bool? = nil) {
+            self.keyID = keyID
+            self.held = held
+        }
     }
 
     public struct DialChange: Codable, Equatable, Sendable {

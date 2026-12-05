@@ -132,7 +132,7 @@ final class PadClient {
                 // Something else is answering on this name. Don't talk to it.
                 stopped = true
                 connection?.cancel()
-                onState?(.failed("페어링 정보가 맞지 않습니다. 다시 페어링해 주세요."))
+                onState?(.failed("The pairing details do not match. Pair again."))
                 return
             }
             sendRaw(.auth(.init(proof: Handshake.clientProof(secret: info.secret, serverNonce: challenge.serverNonce))))
@@ -143,7 +143,7 @@ final class PadClient {
         case .reject:
             stopped = true
             connection?.cancel()
-            onState?(.failed("Mac에서 연결을 거절했습니다. 다시 페어링해 주세요."))
+            onState?(.failed("The Mac refused the connection. Pair again."))
         default:
             guard authenticated else { return }
             onMessage?(message)

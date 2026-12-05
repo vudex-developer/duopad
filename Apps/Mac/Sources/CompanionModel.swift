@@ -63,7 +63,8 @@ final class CompanionModel: ObservableObject {
             #endif
             guard let action = deck.action(forKey: press.keyID) else { return }
             if case .timer(let command) = action {
-                status.timer(command)
+                // Holding a timer key always resets it.
+                status.timer(press.held == true ? .reset : command)
             } else {
                 runner.run(action)
             }

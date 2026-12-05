@@ -10,12 +10,12 @@ struct DuoPadMacApp: App {
             MenuContent().environmentObject(model)
         }
 
-        Window("DuoPad 페어링", id: "pairing") {
+        Window("DuoPad Pairing", id: "pairing") {
             PairingWindow().environmentObject(model)
         }
         .windowResizability(.contentSize)
 
-        Window("DuoPad 키 편집", id: "deck") {
+        Window("DuoPad Keys", id: "deck") {
             DeckEditor().environmentObject(model)
         }
     }
@@ -27,18 +27,18 @@ struct MenuContent: View {
 
     var body: some View {
         if model.connectedDevices.isEmpty {
-            Text("연결된 기기 없음")
+            Text("No device connected")
         } else {
-            ForEach(model.connectedDevices, id: \.self) { Text("연결됨: \($0)") }
+            ForEach(model.connectedDevices, id: \.self) { Text("Connected: \($0)") }
         }
         if !model.accessibilityGranted {
-            Button("단축키 권한 허용하기…") { model.requestAccessibility() }
+            Button("Allow Shortcuts…") { model.requestAccessibility() }
         }
         Divider()
-        Button("페어링…") { open("pairing") }
-        Button("키 편집…") { open("deck") }
+        Button("Pair…") { open("pairing") }
+        Button("Edit Keys…") { open("deck") }
         Divider()
-        Button("DuoPad 종료") { NSApplication.shared.terminate(nil) }
+        Button("Quit DuoPad") { NSApplication.shared.terminate(nil) }
             .keyboardShortcut("q")
     }
 

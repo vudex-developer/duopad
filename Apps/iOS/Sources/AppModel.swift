@@ -123,6 +123,20 @@ final class AppModel: ObservableObject {
         client?.send(.keyPress(.init(keyID: key.id)))
     }
 
+    /// A key held down. Timer keys reset on a hold; the Mac decides, as
+    /// with every key. Other keys act as if tapped.
+    func hold(_ key: PadKey) {
+        UINotificationFeedbackGenerator().notificationOccurred(.success)
+        lastPressedKeyID = key.id
+        if mode == .demo {
+            if let action = DefaultDeck.mac.action(forKey: key.id), case .timer = action {
+                demoTimer(.reset)
+            }
+            return
+        }
+        client?.send(.keyPress(.init(keyID: key.id, held: true)))
+    }
+
     func setDial(_ dial: PadDial, to value: Double) {
         if let index = deck.dials.firstIndex(where: { $0.id == dial.id }) {
             deck.dials[index].value = value
