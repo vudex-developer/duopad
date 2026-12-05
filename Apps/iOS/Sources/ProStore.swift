@@ -14,10 +14,15 @@ import DuoPadKit
 /// out of that list and the licence goes with it.
 @MainActor
 final class ProStore: ObservableObject {
+    // The only place the App Store product ids are written. They must match
+    // App Store Connect and Apps/iOS/DuoPad.storekit. Expected to become
+    // com.vudex.vudeck.pro.lifetime once the bundle id is confirmed; change
+    // both lines and the .storekit file together.
     static let productID = "app.duopad.ios.pro"
+    static let packProductIDPrefix = "app.duopad.ios.pack."
 
     /// The App Store product for a Design Store item sold on its own.
-    static func packProductID(_ itemID: String) -> String { "app.duopad.ios.pack.\(itemID)" }
+    static func packProductID(_ itemID: String) -> String { packProductIDPrefix + itemID }
 
     /// Verified, unrevoked purchases by product id.
     @Published private(set) var ownedProductIDs: Set<String> = []
