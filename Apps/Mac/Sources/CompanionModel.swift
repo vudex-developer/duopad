@@ -84,6 +84,7 @@ final class CompanionModel: ObservableObject {
         status.onChange = { [weak self] tiles in self?.server.broadcast(.tiles(tiles)) }
 
         status.readMuted = { [weak self] in self?.runner.isMuted() }
+        status.readVolume = { [weak self] in self?.runner.currentVolume() }
         server.start()
         status.start()
 
@@ -154,13 +155,16 @@ final class CompanionModel: ObservableObject {
                 if case .media(let command) = action, ok {
                     // Show the new play and mute state on the keys at once.
                     status.refreshSoon()
-                    if command == .volumeUp || command == .volumeDown { sendVolumeSoon() }
+
                 }
             }
             // Tells the phone how it went, so the key can show it.
             server.broadcast(.keyResult(.init(keyID: press.keyID, ok: ok)))
         case .dialChange(let change):
-            if change.dialID == DefaultDeck.volumeDialID { runner.setVolume(change.value) }
+            if change.dialID == DefaultDeck.volumeDialID {
+                runner.setVolume(change.value)
+                status.refreshSoon()
+            }
         case .tileAction(let action):
             status.timer(action.timer)
         case .plan(let report):
@@ -172,15 +176,6 @@ final class CompanionModel: ObservableObject {
             server.broadcast(.deck(currentDeckFace()))
         default:
             break
-        }
-    }
-
-    /// After a volume key, the phone's dial should follow.
-    private func sendVolumeSoon() {
-        Task { @MainActor [weak self] in
-            try? await Task.sleep(nanoseconds: 300_000_000)
-            guard let self else { return }
-            self.server.broadcast(.deck(self.currentDeckFace()))
         }
     }
 

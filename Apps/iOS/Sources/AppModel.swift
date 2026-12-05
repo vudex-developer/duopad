@@ -176,6 +176,13 @@ final class AppModel: ObservableObject {
             noteKeyResult(keyID: result.keyID, ok: result.ok)
         case .tiles(let tiles):
             self.tiles = tiles
+            // The dial follows a volume change made on the desktop, unless
+            // the user is turning it right now.
+            if let volume = tiles.volume, pendingDial == nil, dialFlush == nil,
+               let index = deck.dials.firstIndex(where: { $0.id == DefaultDeck.volumeDialID }),
+               abs(deck.dials[index].value - volume) > 0.005 {
+                deck.dials[index].value = volume
+            }
             self.tilesReceivedAt = Date()
         default:
             break
