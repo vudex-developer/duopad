@@ -6,3 +6,5 @@ DerivedData/
 Apps/*/Info.plist
 Apps/Mac/DuoPadMac.entitlements
 __pycache__/
+
+build/

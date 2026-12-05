@@ -36,9 +36,6 @@ The Apple Developer account is converting from an individual to VUDEX Co., Ltd. 
 
 ## Project settings to confirm before the first signed build
 
-> Shortcut: `TEAM_ID=<team id> tools/release/build_mac_release.sh` runs every step below in order (add `DRY_RUN=1` to print the commands only). The team ID stays on the command line and is never committed.
-
-
 - [ ] `PRODUCT_BUNDLE_IDENTIFIER` for the Mac target: `com.vudex.vudeck.companion` (today `app.duopad.mac`).
 - [ ] `DEVELOPMENT_TEAM` set for the Release configuration (not committed today; pass it on the command line or in a local xcconfig).
 - [ ] `ENABLE_HARDENED_RUNTIME: YES` (already set) and `ENABLE_APP_SANDBOX: NO` (on purpose).
@@ -48,6 +45,8 @@ The Apple Developer account is converting from an individual to VUDEX Co., Ltd. 
 - [ ] Info.plist usage texts present: Local Network, Apple Events, Audio Capture (already set).
 
 ## Release build, step by step
+
+> Shortcut: `TEAM_ID=<team id> tools/release/build_mac_release.sh` runs every step below in order (add `DRY_RUN=1` to print the commands only). The team ID stays on the command line and is never committed.
 
 ```sh
 export DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer
