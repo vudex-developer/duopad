@@ -363,6 +363,8 @@ final class StoreCatalogTests: XCTestCase {
         XCTAssertEqual(catalog.requirement(forTheme: "retro-original"), .free)
         XCTAssertEqual(catalog.requirement(forTheme: "not-listed"), .pro)
         XCTAssertEqual(Pricing.usd(cents: 499), "$4.99")
+        XCTAssertEqual(Pricing.proDisplay, Pricing.launchPriceActive ? "$19.99" : "$29.99")
+        XCTAssertEqual(Pricing.launchNote != nil, Pricing.launchPriceActive)
         XCTAssertEqual(Pricing.usd(cents: 205), "$2.05")
         XCTAssertEqual(StoreCatalog.standard.item(id: "lcd.oled")?.priceUSDCents, 299)
         XCTAssertEqual(StoreCatalog.standard.item(id: "dial.matte-black")?.priceUSDCents, 199)

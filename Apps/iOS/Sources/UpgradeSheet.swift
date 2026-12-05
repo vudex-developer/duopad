@@ -87,6 +87,11 @@ private struct UpgradeSheetContent: View {
                         purchaseButtons
                     }
 
+                    if !manager.isPro, let launch = Pricing.launchNote {
+                        Label(launch, systemImage: "tag")
+                            .font(.subheadline.weight(.semibold))
+                    }
+
                     Text("Buy once and keep it. This is not a subscription. Design packs in the Design Store are sold separately.")
                         .font(.footnote)
                         .foregroundStyle(.secondary)

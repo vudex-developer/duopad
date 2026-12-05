@@ -11,12 +11,25 @@ public enum Availability: String, Codable, Sendable {
 }
 
 public enum Pricing {
-    /// Pro is bought once and kept, at 19.99 US dollars worldwide (the App
-    /// Store converts it per country). The price charged is always the one
-    /// set in the App Store; this text is for the prototype store, where no
-    /// App Store product is loaded.
-    public static let proUSD = "19.99"
-    public static let proDisplay = "$19.99"
+    /// Pro is bought once and kept. Regular price 29.99 US dollars, launch
+    /// price 19.99 (the App Store converts both per country). The price
+    /// charged is always the one set in the App Store; `proDisplay` is only
+    /// for the prototype store, where no App Store product is loaded.
+    public static let proRegularDisplay = "$29.99"
+    public static let proLaunchDisplay = "$19.99"
+
+    /// Whether the launch price is running. Set this to false in the update
+    /// that ships when the App Store price goes back to the regular price:
+    /// the launch note disappears from the purchase screen.
+    public static let launchPriceActive = true
+
+    public static var proDisplay: String { launchPriceActive ? proLaunchDisplay : proRegularDisplay }
+
+    /// The line under the price while the launch price runs, else nil.
+    public static var launchNote: String? {
+        launchPriceActive ? "Launch price. Regular price \(proRegularDisplay)." : nil
+    }
+
     /// Design packs are priced in US cents, between 1.99 and 4.99 dollars.
     public static let packRangeUSDCents = 199...499
 
