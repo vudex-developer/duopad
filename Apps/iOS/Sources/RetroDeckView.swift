@@ -176,13 +176,16 @@ struct RetroKeys: View {
                 let key = keys[index]
                 let art = Retro.capArt(kind, slotTone: slot.tone, emphasis: key.emphasis)
                 let state = model.keyState(for: key)
+                let themeID = ThemeStore.shared.active.id
+                let spot = KeycapTint.spot(themeID: themeID, artName: art)
                 KeycapButton(art: Retro.image(art), size: rect.size, gap: gap,
                              state: state,
                              // The theme's accent where it shows on this cap,
                              // otherwise a lettering colour that does.
                              activeColour: KeycapTint.statusColour(
-                                artName: "\(ThemeStore.shared.active.id)/\(art)", art: Retro.image(art),
+                                artName: "\(themeID)/\(art)", art: Retro.image(art), spot: spot,
                                 candidates: [Retro.accent, Retro.legend, Retro.cream]),
+                             spot: spot,
                              onFire: { model.press(key) },
                              // A hold resets a timer key today. The plan gives the
                              // hold to key editing, which does not exist yet.
