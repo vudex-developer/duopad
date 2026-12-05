@@ -58,9 +58,13 @@ final class DeckTests: XCTestCase {
         XCTAssertEqual(Set(ids).count, ids.count)
     }
 
-    func testMainPageFillsTheFlatLayout() {
-        XCTAssertEqual(DefaultDeck.mac.pages[0].bindings.count,
-                       PostureResolver.grid(for: .flat, width: 951, height: 669).capacity)
+    func testEmphasisIsOptionalOnTheWire() throws {
+        let plain = try JSONEncoder().encode(PadKey(id: "k", title: "t", symbol: "s"))
+        XCTAssertFalse(String(decoding: plain, as: UTF8.self).contains("emphasis"))
+        // Decks saved before emphasis existed still load.
+        let old = ##"{"id":"k","title":"t","symbol":"s","tint":"#000000"}"##
+        XCTAssertNil(try JSONDecoder().decode(PadKey.self, from: Data(old.utf8)).emphasis)
+        XCTAssertEqual(DefaultDeck.mac.face.pages[0].keys.first { $0.id == "k.mute" }?.emphasis, .accent)
     }
 
     func testBoundDeckSurvivesStorage() throws {
@@ -96,8 +100,9 @@ final class PostureTests: XCTestCase {
         XCTAssertEqual(PostureResolver.grid(for: .cover, width: 466, height: 678).capacity, 8)
         XCTAssertEqual(PostureResolver.grid(for: .cover, width: 280, height: 900).capacity, 6)
         XCTAssertEqual(PostureResolver.grid(for: .tabletop, width: 669, height: 475).capacity, 12)
-        XCTAssertEqual(PostureResolver.grid(for: .flat, width: 669, height: 951), GridSpec(columns: 4, rows: 6))
-        XCTAssertEqual(PostureResolver.grid(for: .flat, width: 951, height: 669), GridSpec(columns: 6, rows: 4))
+        XCTAssertEqual(PostureResolver.grid(for: .flat, width: 669, height: 951), GridSpec(columns: 4, rows: 5))
+        XCTAssertEqual(PostureResolver.grid(for: .flat, width: 951, height: 669), GridSpec(columns: 5, rows: 4))
+        XCTAssertEqual(PostureResolver.grid(for: .cover, width: 678, height: 466), GridSpec(columns: 4, rows: 2))
     }
 
     func testPagination() {

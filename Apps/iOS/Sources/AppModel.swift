@@ -25,6 +25,8 @@ final class AppModel: ObservableObject {
     var plan: PlanLimits { PlanLimits(isPro: ownsPro || mode == .demo) }
 
     private var client: PadClient?
+    private var pendingDial: (String, Double)?
+    private var dialFlush: Task<Void, Never>?
     private var demoWatch = Stopwatch()
 
     init() {
@@ -126,7 +128,32 @@ final class AppModel: ObservableObject {
             deck.dials[index].value = value
         }
         guard mode != .demo else { return }
-        client?.send(.dialChange(.init(dialID: dial.id, value: value)))
+        // A dragged dial changes many times a second. Send at most every
+        // 80 ms, and always send the value the drag ended on.
+        pendingDial = (dial.id, value)
+        guard dialFlush == nil else { return }
+        dialFlush = Task { @MainActor [weak self] in
+            while let self, let (id, latest) = self.pendingDial {
+                self.pendingDial = nil
+                self.client?.send(.dialChange(.init(dialID: id, value: latest)))
+                try? await Task.sleep(nanoseconds: 80_000_000)
+            }
+            self?.dialFlush = nil
+        }
+    }
+
+    /// The volume dial, if the deck has one.
+    var volumeDial: PadDial? { deck.dials.first }
+
+    var isLinked: Bool {
+        if mode == .demo { return true }
+        if case .connected = connection { return true }
+        return false
+    }
+
+    var desktopName: String {
+        if case .connected(let name) = connection { return name }
+        return mode == .demo ? "DEMO" : ""
     }
 
     func timer(_ command: TimerCommand) {

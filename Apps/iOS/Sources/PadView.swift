@@ -1,10 +1,13 @@
 import SwiftUI
+import UIKit
 import DuoPadKit
 
+/// Chooses the layout for the current posture and hosts the sheets.
 struct PadView: View {
     @EnvironmentObject private var model: AppModel
     @State private var hinge: HingeStatus?
     @State private var pageID: String?
+    @State private var screenIndex = 0
     @State private var showSettings = false
     @State private var showPro = false
     /// Debug aid for the simulator and for non-foldable devices.
@@ -12,48 +15,34 @@ struct PadView: View {
 
     var body: some View {
         GeometryReader { geo in
-            let detected = PostureResolver.resolve(hinge: hinge, width: geo.size.width, height: geo.size.height)
+            let size = geo.size
+            let detected = PostureResolver.resolve(hinge: hinge, width: size.width, height: size.height)
             let posture = model.plan.effectivePosture(Posture(rawValue: postureOverride) ?? detected)
-            let grid = PostureResolver.grid(for: posture, width: geo.size.width, height: geo.size.height)
+            let grid = PostureResolver.grid(for: posture, width: size.width, height: size.height)
+            let deck = DeckContext(
+                pages: pages, pageID: currentPage?.id, grid: grid,
+                screens: Paginator.screens(of: currentPage?.keys ?? [], capacity: grid.capacity),
+                screenIndex: $screenIndex,
+                selectPage: { pageID = $0; screenIndex = 0 },
+                openSettings: { showSettings = true },
+                openPro: { showPro = true })
 
-            VStack(spacing: 0) {
-                header
+            ZStack {
+                RetroPanel()
                 switch posture {
                 case .cover:
-                    keyPager(grid: grid)
+                    PocketLayout(deck: deck, landscape: size.width > size.height)
                 case .tabletop:
                     TabletopSplit {
-                        TileBoard().padding(12)
+                        DeskUpper(deck: deck)
                     } lower: {
-                        keyPager(grid: grid)
+                        DeskLower(deck: deck)
                     }
                 case .flat:
-                    VStack(spacing: 0) {
-                        if model.plan.showsTiles {
-                            TileBoard(compact: true).frame(height: 96).padding([.horizontal, .top], 12)
-                        }
-                        keyPager(grid: grid)
-                        DialStrip().padding([.horizontal, .bottom], 12)
-                    }
+                    FullLayout(deck: deck, landscape: size.width > size.height)
                 }
             }
             .animation(.snappy(duration: 0.25), value: posture)
-            .safeAreaInset(edge: .bottom) {
-                if !model.plan.isPro {
-                    Button { showPro = true } label: {
-                        Label("Pro로 탁상·펼침 레이아웃과 상태 타일 열기", systemImage: "sparkles")
-                            .font(.footnote.weight(.semibold))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.7)
-                            .frame(maxWidth: .infinity)
-                            .padding(.vertical, 10)
-                            .background(Color.white.opacity(0.12), in: Capsule())
-                            .foregroundStyle(.white)
-                    }
-                    .padding(.horizontal, 14)
-                    .padding(.bottom, 6)
-                }
-            }
         }
         .readHinge(into: $hinge)
         .sheet(isPresented: $showSettings) { SettingsView(postureOverride: $postureOverride) }
@@ -65,65 +54,110 @@ struct PadView: View {
     private var currentPage: PadPage? {
         pages.first { $0.id == pageID } ?? pages.first
     }
+}
 
-    private var header: some View {
-        HStack(spacing: 8) {
-            ConnectionBadge()
-            Spacer(minLength: 8)
-            if pages.count > 1 {
-                ScrollView(.horizontal, showsIndicators: false) {
-                    HStack(spacing: 6) {
-                        ForEach(pages) { page in
-                            Button(page.title) { pageID = page.id }
-                                .font(.footnote.weight(.semibold))
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 6)
-                                .background(page.id == currentPage?.id ? Color.white.opacity(0.22) : Color.white.opacity(0.08),
-                                            in: Capsule())
-                                .foregroundStyle(.white)
-                        }
-                    }
-                }
-                .fixedSize(horizontal: true, vertical: false)
-            }
-            Button { showSettings = true } label: {
-                Image(systemName: "gearshape.fill").foregroundStyle(.white.opacity(0.6))
-            }
-            .accessibilityLabel("설정")
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 8)
+/// What every layout needs to draw keys and move between pages.
+struct DeckContext {
+    let pages: [PadPage]
+    let pageID: String?
+    let grid: GridSpec
+    let screens: [[PadKey]]
+    @Binding var screenIndex: Int
+    let selectPage: (String) -> Void
+    let openSettings: () -> Void
+    let openPro: () -> Void
+
+    var pageLabel: String {
+        let total = max(1, screens.count)
+        let current = min(screenIndex, total - 1) + 1
+        func two(_ n: Int) -> String { n < 10 ? "0\(n)" : "\(n)" }
+        return total > 1 ? "PAGE \(two(current)) / \(two(total))" : "PAGE \(two(current))"
     }
+}
 
-    @ViewBuilder
-    private func keyPager(grid: GridSpec) -> some View {
-        let screens = Paginator.screens(of: currentPage?.keys ?? [], capacity: grid.capacity)
-        if screens.isEmpty {
-            ContentUnavailableView("키가 없습니다", systemImage: "square.grid.2x2",
-                                   description: Text("Mac의 DuoPad에서 키를 추가해 주세요."))
-        } else {
-            TabView {
-                ForEach(Array(screens.enumerated()), id: \.offset) { _, keys in
-                    KeyGrid(keys: keys, grid: grid)
-                        .padding(12)
-                        // Leave room for the page dots so they don't sit on the bottom row.
-                        .padding(.bottom, screens.count > 1 ? 30 : 0)
+// MARK: - Shared rows
+
+/// The wordmark doubles as the way into settings.
+struct BrandMark: View {
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 5) {
+                Text("VU:DECK").font(.system(size: 17, weight: .black, design: .rounded))
+                Image(systemName: "gearshape.fill").font(.system(size: 11)).opacity(0.45)
+            }
+            .foregroundStyle(Retro.legend)
+            .fixedSize()
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("설정")
+    }
+}
+
+struct LinkLED: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        RetroLED(on: model.isLinked,
+                 label: model.mode == .demo ? "DEMO" : (model.isLinked ? "MAC LINKED" : "NO LINK"))
+            .accessibilityElement(children: .ignore)
+            .accessibilityLabel(model.isLinked ? "Mac 연결됨" : "Mac 연결 안 됨")
+    }
+}
+
+struct PageChips: View {
+    let deck: DeckContext
+
+    var body: some View {
+        HStack(spacing: 8) {
+            ForEach(deck.pages) { page in
+                RetroChip(title: page.title, selected: page.id == (deck.pageID ?? deck.pages.first?.id)) {
+                    deck.selectPage(page.id)
                 }
             }
-            .tabViewStyle(.page(indexDisplayMode: screens.count > 1 ? .automatic : .never))
-            .id(currentPage?.id)
         }
     }
 }
 
-struct KeyGrid: View {
+/// The key tray. Swiping moves between screens when a page has more keys
+/// than fit. Free users see locked caps where Pro keys would be.
+struct KeyTray: View {
+    @EnvironmentObject private var model: AppModel
+    let deck: DeckContext
+
+    var body: some View {
+        RetroWell {
+            if deck.screens.isEmpty {
+                Text("Mac의 키 편집에서 키를 추가해 주세요")
+                    .font(Retro.legendFont(14))
+                    .foregroundStyle(Retro.legend.opacity(0.6))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                TabView(selection: deck.$screenIndex) {
+                    ForEach(Array(deck.screens.enumerated()), id: \.offset) { index, keys in
+                        KeyMatrix(keys: keys, grid: deck.grid,
+                                  lockedFiller: !model.plan.isPro, openPro: deck.openPro)
+                            .tag(index)
+                    }
+                }
+                .tabViewStyle(.page(indexDisplayMode: .never))
+                .id(deck.pageID)
+            }
+        }
+    }
+}
+
+struct KeyMatrix: View {
     @EnvironmentObject private var model: AppModel
     let keys: [PadKey]
     let grid: GridSpec
+    var lockedFiller = false
+    var openPro: () -> Void = {}
 
     var body: some View {
         GeometryReader { geo in
-            let spacing: CGFloat = 10
+            let spacing: CGFloat = 8
             let cellW = (geo.size.width - spacing * CGFloat(grid.columns - 1)) / CGFloat(grid.columns)
             let cellH = (geo.size.height - spacing * CGFloat(grid.rows - 1)) / CGFloat(grid.rows)
             VStack(spacing: spacing) {
@@ -133,7 +167,12 @@ struct KeyGrid: View {
                             let index = row * grid.columns + column
                             Group {
                                 if index < keys.count {
-                                    KeyButton(key: keys[index]) { model.press(keys[index]) }
+                                    let key = keys[index]
+                                    RetroKeyCap(title: key.title, symbol: key.symbol, kind: RetroCapKind(key.emphasis)) {
+                                        model.press(key)
+                                    }
+                                } else if lockedFiller {
+                                    RetroKeyCap(title: "Pro", symbol: "lock.fill", kind: .locked, action: openPro)
                                 } else {
                                     Color.clear
                                 }
@@ -147,88 +186,273 @@ struct KeyGrid: View {
     }
 }
 
-struct KeyButton: View {
-    let key: PadKey
-    let action: () -> Void
+struct ClockText: View {
+    let size: CGFloat
 
     var body: some View {
-        Button(action: action) {
-            VStack(spacing: 8) {
-                Image(systemName: key.symbol)
-                    .font(.system(size: 26, weight: .semibold))
-                Text(key.title)
-                    .font(.caption.weight(.medium))
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.7)
-            }
-            .foregroundStyle(.white)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .background(Color(hex: key.tint), in: RoundedRectangle(cornerRadius: 18, style: .continuous))
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            Text(context.date, format: .dateTime.hour(.twoDigits(amPM: .omitted)).minute(.twoDigits))
+                .font(Retro.lcdFont(size))
+                .monospacedDigit()
+                .lineLimit(1)
+                .minimumScaleFactor(0.5)
         }
-        .buttonStyle(PressedKeyStyle())
-        .accessibilityLabel(key.title)
     }
 }
 
-struct PressedKeyStyle: ButtonStyle {
-    func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .scaleEffect(configuration.isPressed ? 0.93 : 1)
-            .brightness(configuration.isPressed ? 0.15 : 0)
-            .animation(.easeOut(duration: 0.08), value: configuration.isPressed)
-    }
-}
-
-struct DialStrip: View {
+struct TimerText: View {
     @EnvironmentObject private var model: AppModel
+    let size: CGFloat
 
     var body: some View {
-        VStack(spacing: 8) {
-            ForEach(model.deck.dials) { dial in
-                HStack(spacing: 12) {
-                    Image(systemName: dial.symbol).frame(width: 28)
-                    Slider(value: Binding(
-                        get: { dial.value },
-                        set: { model.setDial(dial, to: $0) }
-                    ))
-                    .tint(.white)
-                    .accessibilityLabel(dial.title)
+        TimelineView(.periodic(from: .now, by: 1)) { context in
+            Text(ClockFormat.string(seconds: model.timerSeconds(at: context.date)))
+                .font(Retro.lcdFont(size))
+                .lineLimit(1)
+        }
+    }
+}
+
+extension AppModel {
+    /// A binding for the volume dial that also tells the Mac.
+    var volumeBinding: Binding<Double> {
+        Binding(
+            get: { self.volumeDial?.value ?? 0 },
+            set: { value in
+                if let dial = self.volumeDial { self.setDial(dial, to: value) }
+            })
+    }
+
+    var volumeText: String { "VOL \(Int(((volumeDial?.value ?? 0) * 100).rounded()))%" }
+
+    var songTitle: String { tiles.nowPlaying?.title ?? "—" }
+    var songIsPlaying: Bool { tiles.nowPlaying?.isPlaying == true }
+    var frontAppName: String { (tiles.frontApp?.name ?? "—").uppercased() }
+}
+
+/// This phone's own screen brightness, for a pad that stays on all day.
+struct BrightnessFader: View {
+    @State private var value = Double(UIScreen.main.brightness)
+
+    var body: some View {
+        RetroFader(title: "BRT", value: Binding(
+            get: { value },
+            set: { value = $0; UIScreen.main.brightness = CGFloat($0) }))
+    }
+}
+
+// MARK: - Pocket: folded, cover screen
+
+struct PocketLayout: View {
+    @EnvironmentObject private var model: AppModel
+    let deck: DeckContext
+    let landscape: Bool
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                RetroLCD {
+                    HStack(spacing: 12) {
+                        ClockText(size: 44)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text("NOW PLAYING").font(Retro.lcdFont(15))
+                            Text(model.songTitle.uppercased()).font(Retro.lcdFont(22)).lineLimit(1)
+                        }
+                        Spacer(minLength: 0)
+                    }
+                    .padding(.horizontal, 12)
+                    .frame(maxHeight: .infinity)
                 }
-                .foregroundStyle(.white)
-                .padding(.horizontal, 16)
-                .padding(.vertical, 10)
-                .background(Color.white.opacity(0.08), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .frame(height: 64)
+                VStack(alignment: .trailing, spacing: 6) {
+                    BrandMark(action: deck.openSettings)
+                    LinkLED()
+                }
+            }
+            KeyTray(deck: deck)
+            if deck.pages.count > 1 || deck.screens.count > 1 {
+                HStack {
+                    PageChips(deck: deck)
+                    Spacer()
+                    Text(deck.pageLabel).font(Retro.lcdFont(17)).foregroundStyle(Retro.legend)
+                }
             }
         }
+        .padding(12)
     }
 }
 
-struct ConnectionBadge: View {
+// MARK: - Desk: half open, standing
+
+struct DeskUpper: View {
     @EnvironmentObject private var model: AppModel
+    let deck: DeckContext
 
     var body: some View {
-        HStack(spacing: 6) {
-            Circle().fill(color).frame(width: 8, height: 8)
-            Text(text).font(.footnote).foregroundStyle(.white.opacity(0.7)).lineLimit(1)
+        VStack(spacing: 10) {
+            HStack {
+                BrandMark(action: deck.openSettings)
+                Spacer()
+                Text("DESK CONSOLE").font(Retro.lcdFont(18)).foregroundStyle(Retro.legend)
+                Spacer()
+                LinkLED()
+            }
+            HStack(spacing: 10) {
+                RetroLCD {
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text("DESK CLOCK")
+                            Spacer()
+                            TimelineView(.periodic(from: .now, by: 60)) { context in
+                                Text(context.date.formatted(.dateTime.weekday(.abbreviated).day(.twoDigits).month(.abbreviated)
+                                    .locale(Locale(identifier: "en_US"))).uppercased())
+                            }
+                        }
+                        .font(Retro.lcdFont(18))
+                        Spacer(minLength: 0)
+                        ClockText(size: 120)
+                        Spacer(minLength: 0)
+                        Rectangle().fill(Retro.ink).frame(height: 1).opacity(0.6)
+                        HStack(alignment: .bottom) {
+                            VStack(alignment: .leading, spacing: 0) {
+                                Text("NOW PLAYING").font(Retro.lcdFont(16))
+                                Text(model.songTitle.uppercased()).font(Retro.lcdFont(24)).lineLimit(1)
+                                if let artist = model.tiles.nowPlaying?.artist, !artist.isEmpty {
+                                    Text(artist.uppercased()).font(Retro.lcdFont(16)).lineLimit(1).opacity(0.7)
+                                }
+                            }
+                            Spacer(minLength: 8)
+                            RetroBars(active: model.songIsPlaying).frame(width: 96, height: 30)
+                        }
+                    }
+                    .padding(12)
+                }
+                VStack(spacing: 10) {
+                    RetroVUMeter(active: model.songIsPlaying)
+                        .frame(maxHeight: .infinity)
+                        .layoutPriority(1)
+                    RetroLCD {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text("FRONT APP").font(Retro.lcdFont(16))
+                            Text(model.frontAppName).font(Retro.lcdFont(24)).lineLimit(1).minimumScaleFactor(0.5)
+                            Spacer(minLength: 0)
+                            Text("TIMER").font(Retro.lcdFont(16))
+                            TimerText(size: 30)
+                        }
+                        .padding(10)
+                    }
+                    .frame(maxHeight: .infinity)
+                    .layoutPriority(2)
+                    .onTapGesture { model.timer(.toggle) }
+                    .onLongPressGesture { model.timer(.reset) }
+                    .accessibilityHint("탭하면 타이머 시작 또는 일시정지, 길게 누르면 초기화")
+                }
+                .frame(maxWidth: 190)
+            }
         }
+        .padding(12)
+    }
+}
+
+struct DeskLower: View {
+    @EnvironmentObject private var model: AppModel
+    let deck: DeckContext
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                KeyTray(deck: deck)
+                VStack(spacing: 8) {
+                    Text("VOLUME").font(Retro.lcdFont(18)).foregroundStyle(Retro.legend)
+                    RetroDial(value: model.volumeBinding)
+                    RetroLCD(radius: 8) {
+                        Text(model.volumeText).font(Retro.lcdFont(24))
+                            .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    .frame(height: 44)
+                }
+                .frame(maxWidth: 170)
+            }
+            HStack(spacing: 12) {
+                PageChips(deck: deck)
+                RetroFader(title: "MASTER", value: model.volumeBinding)
+                Text(deck.pageLabel).font(Retro.lcdFont(17)).foregroundStyle(Retro.legend).fixedSize()
+            }
+        }
+        .padding(12)
+    }
+}
+
+// MARK: - Full deck: fully open
+
+struct FullLayout: View {
+    @EnvironmentObject private var model: AppModel
+    let deck: DeckContext
+    let landscape: Bool
+
+    var body: some View {
+        VStack(spacing: 10) {
+            HStack(spacing: 12) {
+                BrandMark(action: deck.openSettings)
+                RetroLCD {
+                    HStack(spacing: 14) {
+                        ClockText(size: 40)
+                        Spacer(minLength: 0)
+                        Text("APP \(model.frontAppName)").lineLimit(1)
+                        Spacer(minLength: 0)
+                        HStack(spacing: 6) {
+                            Text("TIMER")
+                            TimerText(size: 22)
+                        }
+                        .onTapGesture { model.timer(.toggle) }
+                        .onLongPressGesture { model.timer(.reset) }
+                        Spacer(minLength: 0)
+                        Text(model.volumeText)
+                    }
+                    .font(Retro.lcdFont(22))
+                    .padding(.horizontal, 12)
+                    .frame(maxHeight: .infinity)
+                }
+                .frame(height: 56)
+                LinkLED()
+            }
+            if landscape {
+                HStack(spacing: 14) {
+                    KeyTray(deck: deck)
+                    controls.frame(maxWidth: 230)
+                }
+            } else {
+                KeyTray(deck: deck)
+                HStack(spacing: 14) {
+                    VStack(spacing: 4) {
+                        Text("JOG / VOLUME").font(Retro.lcdFont(17)).foregroundStyle(Retro.legend)
+                        RetroDial(value: model.volumeBinding)
+                    }
+                    .frame(maxWidth: 170, maxHeight: 190)
+                    VStack(spacing: 10) {
+                        RetroFader(title: "VOL", value: model.volumeBinding)
+                        BrightnessFader()
+                        HStack {
+                            PageChips(deck: deck)
+                            Spacer()
+                            Text(deck.pageLabel).font(Retro.lcdFont(17)).foregroundStyle(Retro.legend)
+                        }
+                    }
+                }
+            }
+        }
+        .padding(12)
     }
 
-    private var color: Color {
-        if model.mode == .demo { return .yellow }
-        switch model.connection {
-        case .connected: return .green
-        case .connecting: return .orange
-        default: return .red
-        }
-    }
-
-    private var text: String {
-        if model.mode == .demo { return "데모 모드" }
-        switch model.connection {
-        case .connected(let name): return name
-        case .connecting: return "연결 중"
-        case .failed: return "Mac을 찾는 중"
-        case .idle: return "연결 안 됨"
+    private var controls: some View {
+        VStack(spacing: 10) {
+            Text("JOG / VOLUME").font(Retro.lcdFont(18)).foregroundStyle(Retro.legend)
+            RetroDial(value: model.volumeBinding)
+            RetroFader(title: "VOL", value: model.volumeBinding)
+            BrightnessFader()
+            Spacer(minLength: 0)
+            PageChips(deck: deck)
+            Text(deck.pageLabel).font(Retro.lcdFont(17)).foregroundStyle(Retro.legend)
         }
     }
 }

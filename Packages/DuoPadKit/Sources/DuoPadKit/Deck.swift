@@ -7,15 +7,26 @@ public struct PadKey: Codable, Hashable, Identifiable, Sendable {
     public var title: String
     /// SF Symbol name.
     public var symbol: String
-    /// "#RRGGBB"
+    /// "#RRGGBB". Used by flat themes.
     public var tint: String
+    /// How a skeuomorphic theme should colour the keycap. nil means a plain cap.
+    public var emphasis: KeyEmphasis?
 
-    public init(id: String = UUID().uuidString, title: String, symbol: String, tint: String = "#3A3A3C") {
+    public init(id: String = UUID().uuidString, title: String, symbol: String, tint: String = "#3A3A3C",
+                emphasis: KeyEmphasis? = nil) {
         self.id = id
         self.title = title
         self.symbol = symbol
         self.tint = tint
+        self.emphasis = emphasis
     }
+}
+
+public enum KeyEmphasis: String, Codable, CaseIterable, Sendable {
+    /// The theme's accent colour, for the one key that matters most.
+    case accent
+    /// The theme's second colour, for a "go" key such as play.
+    case go
 }
 
 /// A continuous control (slider or dial), value 0...1.

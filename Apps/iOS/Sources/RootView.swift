@@ -6,7 +6,7 @@ struct RootView: View {
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
+            (model.mode == .unpaired ? Color.black : Retro.body).ignoresSafeArea()
             switch model.mode {
             case .unpaired:
                 PairingView()

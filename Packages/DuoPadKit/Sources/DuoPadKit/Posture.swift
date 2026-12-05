@@ -12,7 +12,7 @@ public enum Posture: String, Codable, CaseIterable, Sendable {
     case cover
     /// Half folded and standing: status tiles on the upper half, keys on the lower half.
     case tabletop
-    /// Fully open: the whole inner screen is keys and dials.
+    /// Fully open: the whole inner screen is keys, a jog dial and faders.
     case flat
 }
 
@@ -52,7 +52,8 @@ public enum PostureResolver {
         case .tabletop:
             return GridSpec(columns: 4, rows: 3)
         case .flat:
-            return landscape ? GridSpec(columns: 6, rows: 4) : GridSpec(columns: 4, rows: 6)
+            // The jog dial and faders take the rest of the inner screen.
+            return landscape ? GridSpec(columns: 5, rows: 4) : GridSpec(columns: 4, rows: 5)
         }
     }
 }
