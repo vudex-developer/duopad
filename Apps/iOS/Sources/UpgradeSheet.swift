@@ -87,7 +87,9 @@ private struct UpgradeSheetContent: View {
                         purchaseButtons
                     }
 
-                    if !manager.isPro, let launch = Pricing.launchNote {
+                    if !manager.isPro,
+                       let launch = Pricing.launchNote(price: store.product?.price,
+                                                       currencyCode: store.product?.priceFormatStyle.currencyCode) {
                         Label(launch, systemImage: "tag")
                             .font(.subheadline.weight(.semibold))
                     }

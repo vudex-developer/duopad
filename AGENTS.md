@@ -87,4 +87,4 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - To add a widget: one line in `WidgetRegistry.all`, one provider case, and a block list in `SubFace.blocks` if the default layout does not suit it.
 - Entitlements go through `WidgetEntitlementSource`. Today that is `PlanEntitlements(plan:)`.
 - These files were syntax-checked on Linux only. The first Xcode build may show type errors.
-- Pro is 29.99 USD regular, 19.99 USD at launch. `Pricing.launchPriceActive` shows the launch note on the purchase screen; turn it off in the update that follows the App Store price change.
+- Pro is 29.99 USD regular, 19.99 USD at launch. The launch note on the purchase screen (`Pricing.launchNote(price:currencyCode:)`) ends by itself in US dollar storefronts once the App Store price reaches 29.99. Elsewhere it runs until `Pricing.launchPriceActive` is set to false in an update.

@@ -364,7 +364,16 @@ final class StoreCatalogTests: XCTestCase {
         XCTAssertEqual(catalog.requirement(forTheme: "not-listed"), .pro)
         XCTAssertEqual(Pricing.usd(cents: 499), "$4.99")
         XCTAssertEqual(Pricing.proDisplay, Pricing.launchPriceActive ? "$19.99" : "$29.99")
-        XCTAssertEqual(Pricing.launchNote != nil, Pricing.launchPriceActive)
+        if Pricing.launchPriceActive {
+            let launch = "Launch price. Regular price $29.99."
+            XCTAssertEqual(Pricing.launchNote(price: nil, currencyCode: nil), launch)
+            XCTAssertEqual(Pricing.launchNote(price: Decimal(string: "19.99"), currencyCode: "USD"), launch)
+            // Raising the App Store price ends the note without an update.
+            XCTAssertNil(Pricing.launchNote(price: Decimal(string: "29.99"), currencyCode: "USD"))
+            XCTAssertEqual(Pricing.launchNote(price: 29_000, currencyCode: "KRW"), "Launch price for a limited time.")
+        } else {
+            XCTAssertNil(Pricing.launchNote(price: nil, currencyCode: nil))
+        }
         XCTAssertEqual(Pricing.usd(cents: 205), "$2.05")
         XCTAssertEqual(StoreCatalog.standard.item(id: "lcd.oled")?.priceUSDCents, 299)
         XCTAssertEqual(StoreCatalog.standard.item(id: "dial.matte-black")?.priceUSDCents, 199)

@@ -18,16 +18,32 @@ public enum Pricing {
     public static let proRegularDisplay = "$29.99"
     public static let proLaunchDisplay = "$19.99"
 
-    /// Whether the launch price is running. Set this to false in the update
-    /// that ships when the App Store price goes back to the regular price:
-    /// the launch note disappears from the purchase screen.
+    public static let proRegularUSD = Decimal(string: "29.99")!
+
+    /// Whether the launch price is running. In US dollar storefronts the
+    /// note also ends by itself when the App Store price reaches the regular
+    /// price. Other currencies cannot be compared with the dollar figure, so
+    /// there this switch ends it: set it to false in the next update after
+    /// the price goes up.
     public static let launchPriceActive = true
 
     public static var proDisplay: String { launchPriceActive ? proLaunchDisplay : proRegularDisplay }
 
     /// The line under the price while the launch price runs, else nil.
-    public static var launchNote: String? {
-        launchPriceActive ? "Launch price. Regular price \(proRegularDisplay)." : nil
+    ///
+    /// - Parameters:
+    ///   - price: the App Store product's price, nil when no product is loaded.
+    ///   - currencyCode: the product's currency, such as "USD".
+    public static func launchNote(price: Decimal?, currencyCode: String?) -> String? {
+        guard launchPriceActive else { return nil }
+        guard let price, let currencyCode else {
+            return "Launch price. Regular price \(proRegularDisplay)."
+        }
+        if currencyCode == "USD" {
+            return price < proRegularUSD ? "Launch price. Regular price \(proRegularDisplay)." : nil
+        }
+        // No regular price is quoted in a currency it was not set in.
+        return "Launch price for a limited time."
     }
 
     /// Design packs are priced in US cents, between 1.99 and 4.99 dollars.
