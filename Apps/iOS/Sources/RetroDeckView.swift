@@ -8,6 +8,9 @@ struct RetroDeckView: View {
     @EnvironmentObject private var model: AppModel
     let kind: RetroScreenKind
     let deck: DeckContext
+    /// The screen's leading safe-area inset. This view fills the screen, so
+    /// it cannot read the inset itself.
+    var leadingInset: CGFloat = 0
     /// The wordmark opens settings. Say so on the LCD for the first seconds.
     @State private var showTip = true
 
@@ -21,7 +24,7 @@ struct RetroDeckView: View {
                         .interpolation(.high)
                         .accessibilityHidden(true)
                     RetroKeys(kind: kind, screen: screen, fit: fit, deck: deck)
-                    lcds(screen, fit)
+                    lcds(screen, fit, leadingCut: max(0, leadingInset - (geo.size.width - fit.size.width) / 2))
                     if let dial = screen.dial {
                         RetroDialLayer(dial: dial, fit: fit, value: model.volumeBinding)
                     }
@@ -74,16 +77,18 @@ struct RetroDeckView: View {
     // MARK: LCDs
 
     @ViewBuilder
-    private func lcds(_ screen: RetroScreen, _ fit: RetroFit) -> some View {
+    /// `leadingCut` is how far the camera cutout or a rounded corner reaches
+    /// into the plate from its left edge, in points.
+    private func lcds(_ screen: RetroScreen, _ fit: RetroFit, leadingCut: CGFloat) -> some View {
         let u = fit.unit
         switch kind {
         case .pocket:
             if let rect = screen.lcds["lcd"] {
-                HStack(spacing: 26 * u) {
+                HStack(spacing: (leadingCut > 0 ? 16 : 26) * u) {
                     RetroClock(size: 104 * u)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(playingLabel).font(Retro.lcdFont(30 * u))
-                        Text(model.songTitle.uppercased()).font(Retro.lcdFont(44 * u)).lineLimit(1)
+                        Text(playingLabel).font(Retro.lcdFont(30 * u)).lineLimit(1).minimumScaleFactor(0.5)
+                        Text(model.songTitle.uppercased()).font(Retro.lcdFont(44 * u)).lineLimit(1).minimumScaleFactor(0.6)
                     }
                     Spacer(minLength: 0)
                     if deck.stepCount > 1 {
@@ -96,7 +101,10 @@ struct RetroDeckView: View {
                         .accessibilityLabel("다음 페이지")
                     }
                 }
-                .padding(.horizontal, 28 * u)
+                .padding(.trailing, 28 * u)
+                // The cover's camera sits over the left end of the LCD when
+                // the phone is on its side. Start the text clear of it.
+                .padding(.leading, max(28 * u, leadingCut - fit.rect(rect).minX + 8 * u))
                 .foregroundStyle(Retro.ink)
                 .place(fit.rect(rect))
             }
@@ -140,7 +148,7 @@ struct RetroDeckView: View {
                         .frame(height: max(1, 4 * u))
                     HStack(alignment: .bottom) {
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(playingLabel).font(Retro.lcdFont(32 * u))
+                            Text(playingLabel).font(Retro.lcdFont(32 * u)).lineLimit(1).minimumScaleFactor(0.5)
                             Text(model.songTitle.uppercased()).font(Retro.lcdFont(50 * u)).lineLimit(1)
                         }
                         Spacer(minLength: 12 * u)

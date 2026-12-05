@@ -14,25 +14,31 @@ struct PadView: View {
     @AppStorage("postureOverride") private var postureOverride = ""
 
     var body: some View {
-        GeometryReader { geo in
-            let size = geo.size
-            let detected = PostureResolver.resolve(hinge: hinge, width: size.width, height: size.height)
-            let posture = model.plan.effectivePosture(Posture(rawValue: postureOverride) ?? detected)
-            let kind = Self.screen(for: posture, landscape: size.width > size.height)
-            let capacity = RetroLayout.screen(kind)?.capacity ?? 8
-            let deck = DeckContext(
-                pages: pages, pageID: currentPage?.id,
-                screens: Paginator.screens(of: currentPage?.keys ?? [], capacity: capacity),
-                screenIndex: min(screenIndex, max(0, Paginator.screens(of: currentPage?.keys ?? [], capacity: capacity).count - 1)),
-                setScreen: { screenIndex = $0 },
-                selectPage: { pageID = $0; screenIndex = 0 },
-                openSettings: { showSettings = true },
-                openPro: { showPro = true })
+        // The outer reader keeps the safe area so the screen can be told
+        // where the cover's camera is. The inner one fills the whole screen.
+        GeometryReader { safe in
+            GeometryReader { geo in
+                let size = geo.size
+                let detected = PostureResolver.resolve(hinge: hinge, width: size.width, height: size.height)
+                let posture = model.plan.effectivePosture(Posture(rawValue: postureOverride) ?? detected)
+                let kind = Self.screen(for: posture, landscape: size.width > size.height)
+                let capacity = RetroLayout.screen(kind)?.capacity ?? 8
+                let deck = DeckContext(
+                    pages: pages, pageID: currentPage?.id,
+                    screens: Paginator.screens(of: currentPage?.keys ?? [], capacity: capacity),
+                    screenIndex: min(screenIndex, max(0, Paginator.screens(of: currentPage?.keys ?? [], capacity: capacity).count - 1)),
+                    setScreen: { screenIndex = $0 },
+                    selectPage: { pageID = $0; screenIndex = 0 },
+                    openSettings: { showSettings = true },
+                    openPro: { showPro = true })
 
-            RetroDeckView(kind: kind, deck: deck)
-                .id(kind)
+                RetroDeckView(kind: kind, deck: deck, leadingInset: safe.safeAreaInsets.leading)
+                    .id(kind)
+            }
+            .ignoresSafeArea()
         }
-        .ignoresSafeArea()
+        // The plate fills the screen, and the clock would sit on the link lamp.
+        .statusBarHidden()
         .readHinge(into: $hinge)
         .sheet(isPresented: $showSettings) { SettingsView(postureOverride: $postureOverride) }
         .sheet(isPresented: $showPro) { ProSheet() }
