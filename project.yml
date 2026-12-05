@@ -1,0 +1,78 @@
+# Generate the Xcode project with XcodeGen:  brew install xcodegen && xcodegen
+name: DuoPad
+options:
+  bundleIdPrefix: app.duopad
+  deploymentTarget:
+    iOS: "18.0"
+    macOS: "15.0"
+  developmentLanguage: ko
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # DEVELOPMENT_TEAM: set your Apple Developer team id here
+packages:
+  DuoPadKit:
+    path: Packages/DuoPadKit
+targets:
+  DuoPad:
+    type: application
+    platform: iOS
+    sources: [Apps/iOS/Sources]
+    dependencies:
+      - package: DuoPadKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.duopad.ios
+        TARGETED_DEVICE_FAMILY: "1,2"
+    info:
+      path: Apps/iOS/Info.plist
+      properties:
+        CFBundleDisplayName: DuoPad
+        UILaunchScreen: {}
+        UIRequiresFullScreen: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        NSLocalNetworkUsageDescription: 같은 Wi-Fi에 있는 Mac의 DuoPad 컴패니언에 연결해 버튼 입력을 보냅니다.
+        NSBonjourServices:
+          - _duopad._tcp
+        NSCameraUsageDescription: Mac에 표시된 페어링 QR 코드를 스캔합니다.
+        CFBundleURLTypes:
+          - CFBundleURLName: app.duopad.pair
+            CFBundleURLSchemes: [duopad]
+        ITSAppUsesNonExemptEncryption: false
+  DuoPadMac:
+    type: application
+    platform: macOS
+    sources: [Apps/Mac/Sources]
+    dependencies:
+      - package: DuoPadKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.duopad.mac
+        PRODUCT_NAME: DuoPad
+        ENABLE_HARDENED_RUNTIME: YES
+        # Not sandboxed: sending keystrokes to other apps is not possible from
+        # the App Sandbox, so the companion ships outside the Mac App Store.
+        ENABLE_APP_SANDBOX: NO
+    entitlements:
+      path: Apps/Mac/DuoPadMac.entitlements
+      properties:
+        com.apple.security.automation.apple-events: true
+    info:
+      path: Apps/Mac/Info.plist
+      properties:
+        CFBundleDisplayName: DuoPad
+        LSUIElement: true
+        NSLocalNetworkUsageDescription: 같은 Wi-Fi에 있는 아이폰의 DuoPad 앱과 연결합니다.
+        NSBonjourServices:
+          - _duopad._tcp
+        NSAppleEventsUsageDescription: 재생 중인 곡을 상태 타일에 표시하기 위해 음악 앱에 곡 정보를 요청합니다.

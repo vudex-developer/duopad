@@ -1,0 +1,151 @@
+import Foundation
+
+public enum PadProtocol {
+    public static let version = 1
+    public static let bonjourType = "_duopad._tcp"
+    public static let webSocketPath = "/pad"
+}
+
+/// Every message on the wire is `{"v":1,"type":"...","payload":{...}}`.
+/// JSON over WebSocket text frames, with no OS-specific fields.
+public enum PadMessage: Equatable, Sendable {
+    // Pairing and session
+    case hello(Hello)                 // phone -> desktop
+    case challenge(Challenge)         // desktop -> phone
+    case auth(Auth)                   // phone -> desktop
+    case welcome(Welcome)             // desktop -> phone
+    case reject(Reject)               // desktop -> phone
+    // Deck sync
+    case deck(PadDeck)                // desktop -> phone
+    // Input
+    case keyPress(KeyPress)           // phone -> desktop
+    case dialChange(DialChange)       // phone -> desktop
+    case tileAction(TileAction)       // phone -> desktop
+    // State
+    case tiles(TileState)             // desktop -> phone
+
+    public struct Hello: Codable, Equatable, Sendable {
+        public var deviceID: String
+        public var deviceName: String
+        public var clientNonce: String
+        public init(deviceID: String, deviceName: String, clientNonce: String) {
+            self.deviceID = deviceID
+            self.deviceName = deviceName
+            self.clientNonce = clientNonce
+        }
+    }
+
+    public struct Challenge: Codable, Equatable, Sendable {
+        public var serverNonce: String
+        /// Proves the desktop also knows the pairing secret.
+        public var serverProof: String
+        public init(serverNonce: String, serverProof: String) {
+            self.serverNonce = serverNonce
+            self.serverProof = serverProof
+        }
+    }
+
+    public struct Auth: Codable, Equatable, Sendable {
+        public var proof: String
+        public init(proof: String) { self.proof = proof }
+    }
+
+    public struct Welcome: Codable, Equatable, Sendable {
+        public var desktopName: String
+        public var platform: String
+        public init(desktopName: String, platform: String) {
+            self.desktopName = desktopName
+            self.platform = platform
+        }
+    }
+
+    public struct Reject: Codable, Equatable, Sendable {
+        public enum Reason: String, Codable, Sendable { case badProof, versionMismatch, notPaired }
+        public var reason: Reason
+        public init(reason: Reason) { self.reason = reason }
+    }
+
+    public struct KeyPress: Codable, Equatable, Sendable {
+        public var keyID: String
+        public init(keyID: String) { self.keyID = keyID }
+    }
+
+    public struct DialChange: Codable, Equatable, Sendable {
+        public var dialID: String
+        public var value: Double
+        public init(dialID: String, value: Double) {
+            self.dialID = dialID
+            self.value = min(1, max(0, value))
+        }
+    }
+
+    public struct TileAction: Codable, Equatable, Sendable {
+        public var timer: TimerCommand
+        public init(timer: TimerCommand) { self.timer = timer }
+    }
+}
+
+extension PadMessage: Codable {
+    private enum Keys: String, CodingKey { case v, type, payload }
+
+    private enum Kind: String, Codable {
+        case hello, challenge, auth, welcome, reject, deck, keyPress, dialChange, tileAction, tiles
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: Keys.self)
+        let v = try c.decode(Int.self, forKey: .v)
+        guard v == PadProtocol.version else {
+            throw PadCodecError.unsupportedVersion(v)
+        }
+        switch try c.decode(Kind.self, forKey: .type) {
+        case .hello: self = .hello(try c.decode(Hello.self, forKey: .payload))
+        case .challenge: self = .challenge(try c.decode(Challenge.self, forKey: .payload))
+        case .auth: self = .auth(try c.decode(Auth.self, forKey: .payload))
+        case .welcome: self = .welcome(try c.decode(Welcome.self, forKey: .payload))
+        case .reject: self = .reject(try c.decode(Reject.self, forKey: .payload))
+        case .deck: self = .deck(try c.decode(PadDeck.self, forKey: .payload))
+        case .keyPress: self = .keyPress(try c.decode(KeyPress.self, forKey: .payload))
+        case .dialChange: self = .dialChange(try c.decode(DialChange.self, forKey: .payload))
+        case .tileAction: self = .tileAction(try c.decode(TileAction.self, forKey: .payload))
+        case .tiles: self = .tiles(try c.decode(TileState.self, forKey: .payload))
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: Keys.self)
+        try c.encode(PadProtocol.version, forKey: .v)
+        switch self {
+        case .hello(let p): try c.encode(Kind.hello, forKey: .type); try c.encode(p, forKey: .payload)
+        case .challenge(let p): try c.encode(Kind.challenge, forKey: .type); try c.encode(p, forKey: .payload)
+        case .auth(let p): try c.encode(Kind.auth, forKey: .type); try c.encode(p, forKey: .payload)
+        case .welcome(let p): try c.encode(Kind.welcome, forKey: .type); try c.encode(p, forKey: .payload)
+        case .reject(let p): try c.encode(Kind.reject, forKey: .type); try c.encode(p, forKey: .payload)
+        case .deck(let p): try c.encode(Kind.deck, forKey: .type); try c.encode(p, forKey: .payload)
+        case .keyPress(let p): try c.encode(Kind.keyPress, forKey: .type); try c.encode(p, forKey: .payload)
+        case .dialChange(let p): try c.encode(Kind.dialChange, forKey: .type); try c.encode(p, forKey: .payload)
+        case .tileAction(let p): try c.encode(Kind.tileAction, forKey: .type); try c.encode(p, forKey: .payload)
+        case .tiles(let p): try c.encode(Kind.tiles, forKey: .type); try c.encode(p, forKey: .payload)
+        }
+    }
+}
+
+public enum PadCodecError: Error, Equatable {
+    case unsupportedVersion(Int)
+    case notUTF8
+}
+
+public enum PadCodec {
+    public static func encode(_ message: PadMessage) throws -> String {
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        guard let text = String(data: try encoder.encode(message), encoding: .utf8) else {
+            throw PadCodecError.notUTF8
+        }
+        return text
+    }
+
+    public static func decode(_ text: String) throws -> PadMessage {
+        try JSONDecoder().decode(PadMessage.self, from: Data(text.utf8))
+    }
+}

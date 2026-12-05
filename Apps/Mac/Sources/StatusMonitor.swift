@@ -1,0 +1,81 @@
+import AppKit
+import DuoPadKit
+
+/// Collects what the status tiles show: front app, current song, timer.
+@MainActor
+final class StatusMonitor {
+    var onChange: ((TileState) -> Void)?
+
+    private var frontApp: FrontAppTile?
+    private var nowPlaying: NowPlayingTile?
+    private var watch = Stopwatch()
+    private var pollTimer: Timer?
+    private var observer: NSObjectProtocol?
+
+    private var now: Double { Date().timeIntervalSinceReferenceDate }
+
+    func snapshot() -> TileState {
+        TileState(frontApp: frontApp, nowPlaying: nowPlaying, timer: watch.tile(at: now))
+    }
+
+    func start() {
+        readFrontApp(NSWorkspace.shared.frontmostApplication)
+        observer = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didActivateApplicationNotification, object: nil, queue: .main
+        ) { [weak self] note in
+            let app = note.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication
+            Task { @MainActor in
+                self?.readFrontApp(app)
+                self?.publish()
+            }
+        }
+        pollTimer = Timer.scheduledTimer(withTimeInterval: 3, repeats: true) { [weak self] _ in
+            Task { @MainActor in self?.pollNowPlaying() }
+        }
+        pollNowPlaying()
+    }
+
+    func timer(_ command: TimerCommand) {
+        watch.apply(command, at: now)
+        publish()
+    }
+
+    private func publish() {
+        onChange?(snapshot())
+    }
+
+    private func readFrontApp(_ app: NSRunningApplication?) {
+        guard let app, let name = app.localizedName else { return }
+        frontApp = FrontAppTile(name: name, bundleID: app.bundleIdentifier ?? "")
+    }
+
+    // MARK: Now playing
+
+    /// Asks Music and Spotify directly, and only when they are already
+    /// running, so this never launches a player. The first query makes macOS
+    /// ask the user for Automation permission.
+    private func pollNowPlaying() {
+        let players = [("com.apple.Music", "Music"), ("com.spotify.client", "Spotify")]
+        var found: NowPlayingTile?
+        for (bundleID, name) in players {
+            guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty else { continue }
+            let source = """
+            tell application "\(name)"
+                if player state is stopped then return ""
+                return (name of current track) & "\\n" & (artist of current track) & "\\n" & ((player state is playing) as text)
+            end tell
+            """
+            guard let text = NSAppleScript(source: source)?.executeAndReturnError(nil).stringValue,
+                  !text.isEmpty else { continue }
+            let parts = text.components(separatedBy: "\n")
+            guard parts.count >= 3 else { continue }
+            let tile = NowPlayingTile(title: parts[0], artist: parts[1], isPlaying: parts[2] == "true")
+            if tile.isPlaying || found == nil { found = tile }
+            if tile.isPlaying { break }
+        }
+        if found != nowPlaying {
+            nowPlaying = found
+            publish()
+        }
+    }
+}

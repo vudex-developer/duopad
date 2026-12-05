@@ -1,0 +1,150 @@
+import Foundation
+
+/// What the phone draws for one key. Carries no action: the phone only ever
+/// sends a key id back, and the desktop decides what that id does.
+public struct PadKey: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var title: String
+    /// SF Symbol name.
+    public var symbol: String
+    /// "#RRGGBB"
+    public var tint: String
+
+    public init(id: String = UUID().uuidString, title: String, symbol: String, tint: String = "#3A3A3C") {
+        self.id = id
+        self.title = title
+        self.symbol = symbol
+        self.tint = tint
+    }
+}
+
+/// A continuous control (slider or dial), value 0...1.
+public struct PadDial: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var title: String
+    public var symbol: String
+    public var value: Double
+
+    public init(id: String, title: String, symbol: String, value: Double = 0.5) {
+        self.id = id
+        self.title = title
+        self.symbol = symbol
+        self.value = value
+    }
+}
+
+/// Keys are ordered by importance. Smaller postures show the first N keys,
+/// so one ordered list serves the cover screen, the tabletop and the flat pad.
+public struct PadPage: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var title: String
+    public var keys: [PadKey]
+
+    public init(id: String = UUID().uuidString, title: String, keys: [PadKey]) {
+        self.id = id
+        self.title = title
+        self.keys = keys
+    }
+}
+
+public struct PadDeck: Codable, Hashable, Sendable {
+    public var name: String
+    public var pages: [PadPage]
+    public var dials: [PadDial]
+
+    public init(name: String, pages: [PadPage], dials: [PadDial] = []) {
+        self.name = name
+        self.pages = pages
+        self.dials = dials
+    }
+
+    public static let empty = PadDeck(name: "", pages: [])
+}
+
+// MARK: - Actions (stored on the desktop only)
+
+public enum KeyModifier: String, Codable, CaseIterable, Sendable {
+    case command, option, control, shift, function
+}
+
+public struct KeyChord: Codable, Hashable, Sendable {
+    /// A key name such as "a", "1", "return", "space", "f5", "left".
+    public var key: String
+    public var modifiers: [KeyModifier]
+
+    public init(_ key: String, _ modifiers: [KeyModifier] = []) {
+        self.key = key
+        self.modifiers = modifiers
+    }
+}
+
+public enum MediaCommand: String, Codable, CaseIterable, Sendable {
+    case playPause, next, previous, volumeUp, volumeDown, mute
+}
+
+public enum TimerCommand: String, Codable, CaseIterable, Sendable {
+    case toggle, reset
+}
+
+/// OS-neutral description of what a key does, so a Windows companion can
+/// read the same deck file later.
+public enum KeyAction: Codable, Hashable, Sendable {
+    case shortcut(KeyChord)
+    case launchApp(bundleID: String)
+    case openURL(String)
+    case media(MediaCommand)
+    case timer(TimerCommand)
+    case none
+}
+
+/// One key plus its action. This is the desktop-side storage format.
+public struct KeyBinding: Codable, Hashable, Identifiable, Sendable {
+    public var key: PadKey
+    public var action: KeyAction
+    public var id: String { key.id }
+
+    public init(key: PadKey, action: KeyAction) {
+        self.key = key
+        self.action = action
+    }
+}
+
+public struct BoundPage: Codable, Hashable, Identifiable, Sendable {
+    public var id: String
+    public var title: String
+    public var bindings: [KeyBinding]
+
+    public init(id: String = UUID().uuidString, title: String, bindings: [KeyBinding]) {
+        self.id = id
+        self.title = title
+        self.bindings = bindings
+    }
+}
+
+public struct BoundDeck: Codable, Hashable, Sendable {
+    public var name: String
+    public var pages: [BoundPage]
+    public var dials: [PadDial]
+
+    public init(name: String, pages: [BoundPage], dials: [PadDial] = []) {
+        self.name = name
+        self.pages = pages
+        self.dials = dials
+    }
+
+    /// The part of the deck that is safe to send to the phone.
+    public var face: PadDeck {
+        PadDeck(
+            name: name,
+            pages: pages.map { PadPage(id: $0.id, title: $0.title, keys: $0.bindings.map(\.key)) },
+            dials: dials
+        )
+    }
+
+    public func action(forKey id: String) -> KeyAction? {
+        for page in pages {
+            if let hit = page.bindings.first(where: { $0.id == id }) { return hit.action }
+        }
+        return nil
+    }
+}

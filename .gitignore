@@ -1,0 +1,7 @@
+.build/
+*.xcodeproj
+xcuserdata/
+DerivedData/
+.DS_Store
+Apps/*/Info.plist
+Apps/Mac/DuoPadMac.entitlements
