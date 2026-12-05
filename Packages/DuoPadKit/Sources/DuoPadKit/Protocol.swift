@@ -24,6 +24,7 @@ public enum PadMessage: Equatable, Sendable {
     // State
     case tiles(TileState)             // desktop -> phone
     case levels(AudioLevels)          // desktop -> phone, many times a second
+    case keyResult(KeyResult)         // desktop -> phone, after a key press was handled
 
     public struct Hello: Codable, Equatable, Sendable {
         public var deviceID: String
@@ -86,6 +87,17 @@ public enum PadMessage: Equatable, Sendable {
         }
     }
 
+    /// How a key press went on the desktop. `ok` is false when the key is
+    /// unknown or the desktop could not carry the action out.
+    public struct KeyResult: Codable, Equatable, Sendable {
+        public var keyID: String
+        public var ok: Bool
+        public init(keyID: String, ok: Bool) {
+            self.keyID = keyID
+            self.ok = ok
+        }
+    }
+
     public struct TileAction: Codable, Equatable, Sendable {
         public var timer: TimerCommand
         public init(timer: TimerCommand) { self.timer = timer }
@@ -96,7 +108,7 @@ extension PadMessage: Codable {
     private enum Keys: String, CodingKey { case v, type, payload }
 
     private enum Kind: String, Codable {
-        case hello, challenge, auth, welcome, reject, deck, keyPress, dialChange, tileAction, tiles, levels
+        case hello, challenge, auth, welcome, reject, deck, keyPress, dialChange, tileAction, tiles, levels, keyResult
     }
 
     public init(from decoder: Decoder) throws {
@@ -117,6 +129,7 @@ extension PadMessage: Codable {
         case .tileAction: self = .tileAction(try c.decode(TileAction.self, forKey: .payload))
         case .tiles: self = .tiles(try c.decode(TileState.self, forKey: .payload))
         case .levels: self = .levels(try c.decode(AudioLevels.self, forKey: .payload))
+        case .keyResult: self = .keyResult(try c.decode(KeyResult.self, forKey: .payload))
         }
     }
 
@@ -135,6 +148,7 @@ extension PadMessage: Codable {
         case .tileAction(let p): try c.encode(Kind.tileAction, forKey: .type); try c.encode(p, forKey: .payload)
         case .tiles(let p): try c.encode(Kind.tiles, forKey: .type); try c.encode(p, forKey: .payload)
         case .levels(let p): try c.encode(Kind.levels, forKey: .type); try c.encode(p, forKey: .payload)
+        case .keyResult(let p): try c.encode(Kind.keyResult, forKey: .type); try c.encode(p, forKey: .payload)
         }
     }
 }

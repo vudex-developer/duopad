@@ -40,7 +40,9 @@ final class ProtocolTests: XCTestCase {
 
     func testDeckFaceCarriesNoActions() throws {
         let text = try PadCodec.encode(.deck(DefaultDeck.mac.face))
-        XCTAssertFalse(text.contains("shortcut"))
+        // The action id "keyboard.shortcut" is a name and may be there; the
+        // action itself, keyed "shortcut", may not.
+        XCTAssertFalse(text.contains("\"shortcut\""))
         XCTAssertFalse(text.contains("launchApp"))
         XCTAssertFalse(text.contains("com.apple.Safari"))
     }
@@ -275,5 +277,140 @@ final class LevelsTests: XCTestCase {
         let down = smoother.push(AudioLevels(level: 0, bands: [0])).level
         XCTAssertGreaterThan(up, 0.5)
         XCTAssertGreaterThan(down, up * 0.7)
+    }
+}
+
+final class ThemeTests: XCTestCase {
+    func testCatalogueHasTheFourThemesInOrder() {
+        XCTAssertEqual(ThemeRegistry.catalogue.themes.map(\.themeId),
+                       ["retro-original", "minimal", "dark-soft-touch", "color-pop-pearl-pink"])
+        XCTAssertEqual(ThemeRegistry.catalogue.theme(ThemeID.retroOriginal)?.requiredEntitlement, "free")
+    }
+
+    func testColorPopAddsNoLight() {
+        let policy = ThemeRegistry.catalogue.theme(ThemeID.colorPopPearlPink)!.lightingPolicy
+        XCTAssertFalse(policy.edgeGlow || policy.keycapGlow || policy.dialGlow || policy.sliderGlow
+                       || policy.pressGlow || policy.bloom)
+        XCTAssertTrue(policy.materialHighlight && policy.contactShadow)
+        XCTAssertEqual(policy.statusIndicator, "flat-dot")
+    }
+
+    func testManifestDecodesThePlanExampleAndFillsDefaults() throws {
+        let json = """
+        {"themeId":"color-pop-pearl-pink","lightingPolicy":{"themeId":"color-pop-pearl-pink","edgeGlow":false,
+         "pressGlow":false,"bloom":false,"materialHighlight":true,"contactShadow":true,"statusIndicator":"flat-dot"},
+         "palette":{"accent":"#EA83BB"},"futureField":1}
+        """
+        let theme = try ThemeRegistry.decode(Data(json.utf8))
+        XCTAssertEqual(theme.themeName, "color-pop-pearl-pink")
+        XCTAssertEqual(theme.supportedModes, DeckMode.allCases)
+        XCTAssertEqual(theme.assetManifest.layout, "layout")
+        XCTAssertEqual(theme.assetManifest.capArt(slotTone: "mint", emphasis: "go"), "go")
+        XCTAssertEqual(theme.colour(.accent), "#EA83BB")
+        XCTAssertEqual(theme.colour(.legend), ThemePaletteKey.legend.fallback)
+        XCTAssertEqual(theme.requiredEntitlement, "free")
+        let again = try ThemeRegistry.decode(try JSONEncoder().encode(theme))
+        XCTAssertEqual(again, theme)
+    }
+
+    func testRegistryReplacesAndResolves() {
+        var registry = ThemeRegistry.catalogue
+        registry.register(ThemeManifest(themeId: ThemeID.minimal, themeName: "Minimal 2"))
+        XCTAssertEqual(registry.themes.count, 4)
+        XCTAssertEqual(registry.theme(ThemeID.minimal)?.themeName, "Minimal 2")
+        XCTAssertEqual(registry.resolve("no-such-theme")?.themeId, ThemeID.fallback)
+        XCTAssertEqual(registry.resolve(nil)?.themeId, ThemeID.fallback)
+        XCTAssertEqual(registry.resolve(ThemeID.darkSoftTouch)?.themeId, ThemeID.darkSoftTouch)
+        XCTAssertNil(ThemeRegistry().resolve("x"))
+    }
+}
+
+final class ActionTests: XCTestCase {
+    func testActionIDsForTheDefaultDeck() {
+        let ids = DefaultDeck.mac.actionIDs
+        XCTAssertEqual(ids["k.playpause"], "media.playPause")
+        XCTAssertEqual(ids["k.mute"], "system.mute")
+        XCTAssertEqual(ids["k.copy"], "keyboard.copy")
+        XCTAssertEqual(ids["k.redo"], "keyboard.redo")
+        XCTAssertEqual(ids["k.lock"], "system.lock")
+        XCTAssertEqual(ids["k.spotlight"], "keyboard.shortcut")
+        XCTAssertEqual(ids["k.safari"], "app.launch")
+        XCTAssertEqual(ids["k.timer"], "timer.toggle")
+        XCTAssertEqual(ids["m.timerreset"], "timer.reset")
+        XCTAssertNil(KeyAction.none.actionID)
+        for id in Set(ids.values) {
+            XCTAssertNotNil(ActionRegistry.standard.descriptor(for: id), id)
+        }
+    }
+
+    func testFaceCarriesActionNamesButNoActions() throws {
+        let face = DefaultDeck.mac.face
+        XCTAssertEqual(face.actionIDs?["k.safari"], "app.launch")
+        let text = String(data: try JSONEncoder().encode(face), encoding: .utf8)!
+        XCTAssertFalse(text.contains("com.apple.Safari"))
+        XCTAssertFalse(text.contains("bundleID"))
+        // A deck from an older desktop has no action ids and still decodes.
+        let old = try JSONDecoder().decode(PadDeck.self, from: Data(#"{"name":"A","pages":[],"dials":[]}"#.utf8))
+        XCTAssertNil(old.actionIDs)
+    }
+
+    func testToggleState() {
+        XCTAssertEqual(ActionRegistry.standard.descriptors.filter(\.isToggle).map(\.id).sorted(),
+                       ["camera.toggle", "focus.toggle", "media.playPause", "obs.record", "system.mute", "timer.toggle"])
+        var state = ControllerState()
+        XCTAssertNil(state.isActive(actionID: ActionID.mute))
+        XCTAssertEqual(state.isActive(actionID: ActionID.playPause), false)
+        state.playing = true
+        state.muted = true
+        XCTAssertEqual(state.isActive(actionID: ActionID.playPause), true)
+        XCTAssertEqual(state.isActive(actionID: ActionID.mute), true)
+        XCTAssertNil(state.isActive(actionID: ActionID.copy))
+    }
+
+    func testKeyResultRoundTrip() throws {
+        let message = PadMessage.keyResult(.init(keyID: "k.copy", ok: false))
+        XCTAssertEqual(try PadCodec.decode(try PadCodec.encode(message)), message)
+    }
+
+    func testActionLog() {
+        var log = ActionLog(capacity: 3)
+        for index in 0..<5 { log.record(keyID: "k\(index)", actionID: nil, outcome: .sent) }
+        XCTAssertEqual(log.events.map(\.keyID), ["k2", "k3", "k4"])
+        log.record(keyID: "k3", actionID: "keyboard.copy", outcome: .sent)
+        log.resolve(keyID: "k3", ok: false)
+        XCTAssertEqual(log.events.last?.outcome, .failure)
+        XCTAssertEqual(log.events.first { $0.keyID == "k3" }?.outcome, .sent)
+        log.resolve(keyID: "missing", ok: true)
+        XCTAssertEqual(Set(log.events.map(\.id)).count, 3)
+    }
+
+    func testPreferencesSurviveMissingAndBadFields() {
+        XCTAssertEqual(Preferences.decode(nil), Preferences())
+        XCTAssertEqual(Preferences.decode(Data("junk".utf8)), Preferences())
+        let partial = Preferences.decode(Data(#"{"soundEnabled":false,"soundVolume":7}"#.utf8))
+        XCTAssertFalse(partial.soundEnabled)
+        XCTAssertEqual(partial.soundVolume, 1)
+        XCTAssertTrue(partial.hapticEnabled)
+        var prefs = Preferences()
+        prefs.currentPageID = "page.meeting"
+        XCTAssertEqual(Preferences.decode(prefs.encoded()), prefs)
+    }
+}
+
+final class CapToneTests: XCTestCase {
+    func testThemeWithoutTonesFollowsTheKey() {
+        let assets = ThemeAssets()
+        XCTAssertEqual(assets.capArt(slotTone: "accent", emphasis: nil), "plain")
+        XCTAssertEqual(assets.capArt(slotTone: nil, emphasis: "go"), "go")
+    }
+
+    func testThemeWithTonesFollowsThePosition() {
+        let assets = ThemeAssets(capTones: ["pink", "mint", "white"], capAliases: ["plain": "white", "go": "mint"])
+        XCTAssertEqual(assets.capArt(slotTone: "pink", emphasis: "go"), "pink")
+        // A position with no tone, or one the theme has no sprite for,
+        // falls back to the key, through the aliases.
+        XCTAssertEqual(assets.capArt(slotTone: nil, emphasis: nil), "white")
+        XCTAssertEqual(assets.capArt(slotTone: "teal", emphasis: "go"), "mint")
+        XCTAssertEqual(assets.capArt(slotTone: nil, emphasis: "accent"), "accent")
     }
 }

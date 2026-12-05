@@ -1,0 +1,48 @@
+{
+  "themeId": "minimal",
+  "themeName": "Minimal",
+  "version": 1,
+  "supportedModes": [
+    "pocket",
+    "desk",
+    "full"
+  ],
+  "assetManifest": {
+    "layout": "layout",
+    "lcdFont": "VT323-Regular",
+    "capTones": [],
+    "capAliases": {}
+  },
+  "palette": {
+    "lcdInk": "#07090A",
+    "lcdBackground": "#A6AA88",
+    "accentLight": "#C5B8A2",
+    "body": "#EDE7E0",
+    "legend": "#0C0B0A",
+    "legendOnGo": "#D5D3D4",
+    "accent": "#D4C5AE",
+    "go": "#706F6E",
+    "capPlain": "#F5F0EA"
+  },
+  "materialStyle": "matte",
+  "keycapStates": [
+    "idle"
+  ],
+  "lcdStyle": "D02",
+  "dialStyle": "silver-aluminium",
+  "sliderStyle": "minimal",
+  "soundPack": "minimal-soft",
+  "lightingPolicy": {
+    "edgeGlow": false,
+    "keycapGlow": false,
+    "dialGlow": false,
+    "sliderGlow": false,
+    "pressGlow": false,
+    "bloom": false,
+    "materialHighlight": true,
+    "contactShadow": true,
+    "statusIndicator": "flat-dot"
+  },
+  "requiredEntitlement": "pro",
+  "source": "VUDECK_Minimal_4K_3840x1609.png"
+}

@@ -6,31 +6,41 @@ import DuoPadKit
 /// Sending keystrokes to other apps needs the Accessibility permission.
 @MainActor
 final class ActionRunner {
-    func run(_ action: KeyAction) {
+    /// Returns false when the action could not be carried out: no
+    /// Accessibility permission for keystrokes, an unknown key name, an app
+    /// that is not installed, or a link that is not a web address.
+    @discardableResult
+    func run(_ action: KeyAction) -> Bool {
         switch action {
-        case .shortcut(let chord): press(chord)
-        case .launchApp(let bundleID): launch(bundleID)
+        case .shortcut(let chord):
+            return press(chord)
+        case .launchApp(let bundleID):
+            return launch(bundleID)
         case .openURL(let string):
-            if let url = URL(string: string), ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
-                NSWorkspace.shared.open(url)
+            guard let url = URL(string: string), ["http", "https"].contains(url.scheme?.lowercased() ?? "") else {
+                return false
             }
-        case .media(let command): media(command)
-        case .timer, .none: break
+            return NSWorkspace.shared.open(url)
+        case .media(let command):
+            media(command)
+            return true
+        case .timer, .none:
+            return true
         }
     }
 
     // MARK: Shortcuts
 
-    private func press(_ chord: KeyChord) {
+    private func press(_ chord: KeyChord) -> Bool {
         let key = chord.key.lowercased()
         // Mission Control ignores a synthetic Control-Up on many setups, so
         // it is opened as the system app it also is.
         if key == "up", chord.modifiers == [.control],
            let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.exposelauncher") {
-            NSWorkspace.shared.open(url)
-            return
+            return NSWorkspace.shared.open(url)
         }
-        guard let code = Self.keyCodes[key] else { return }
+        // Without the Accessibility permission the system drops the events.
+        guard AXIsProcessTrusted(), let code = Self.keyCodes[key] else { return false }
         var flags: CGEventFlags = []
         // Real arrow keys carry these two flags. Without them the system
         // shortcuts bound to arrows (Spaces, Mission Control) do not fire.
@@ -52,11 +62,13 @@ final class ActionRunner {
             event?.flags = flags
             event?.post(tap: .cghidEventTap)
         }
+        return true
     }
 
-    private func launch(_ bundleID: String) {
-        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return }
+    private func launch(_ bundleID: String) -> Bool {
+        guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleID) else { return false }
         NSWorkspace.shared.openApplication(at: url, configuration: NSWorkspace.OpenConfiguration())
+        return true
     }
 
     // MARK: Media keys

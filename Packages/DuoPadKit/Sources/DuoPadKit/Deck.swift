@@ -62,11 +62,15 @@ public struct PadDeck: Codable, Hashable, Sendable {
     public var name: String
     public var pages: [PadPage]
     public var dials: [PadDial]
+    /// Key id to action id ("media.playPause"), so the phone can show a
+    /// toggle key as on. Names only: never the shortcut, app or link.
+    public var actionIDs: [String: String]?
 
-    public init(name: String, pages: [PadPage], dials: [PadDial] = []) {
+    public init(name: String, pages: [PadPage], dials: [PadDial] = [], actionIDs: [String: String]? = nil) {
         self.name = name
         self.pages = pages
         self.dials = dials
+        self.actionIDs = actionIDs
     }
 
     public static let empty = PadDeck(name: "", pages: [])
@@ -148,7 +152,8 @@ public struct BoundDeck: Codable, Hashable, Sendable {
         PadDeck(
             name: name,
             pages: pages.map { PadPage(id: $0.id, title: $0.title, keys: $0.bindings.map(\.key)) },
-            dials: dials
+            dials: dials,
+            actionIDs: actionIDs
         )
     }
 

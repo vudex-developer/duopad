@@ -1,0 +1,48 @@
+{
+  "themeId": "dark-soft-touch",
+  "themeName": "Dark Soft Touch",
+  "version": 1,
+  "supportedModes": [
+    "pocket",
+    "desk",
+    "full"
+  ],
+  "assetManifest": {
+    "layout": "layout",
+    "lcdFont": "VT323-Regular",
+    "capTones": [],
+    "capAliases": {}
+  },
+  "palette": {
+    "lcdInk": "#0CF0F6",
+    "lcdBackground": "#070809",
+    "accentLight": "#00A5FE",
+    "body": "#2E2E2D",
+    "legend": "#E9E9E9",
+    "legendOnGo": "#F2F2F2",
+    "accent": "#4B83FD",
+    "go": "#CE53CD",
+    "capPlain": "#2F2E2E"
+  },
+  "materialStyle": "soft-touch",
+  "keycapStates": [
+    "idle"
+  ],
+  "lcdStyle": "D03",
+  "dialStyle": "matte-black",
+  "sliderStyle": "dark",
+  "soundPack": "dark-soft-touch",
+  "lightingPolicy": {
+    "edgeGlow": false,
+    "keycapGlow": false,
+    "dialGlow": false,
+    "sliderGlow": false,
+    "pressGlow": false,
+    "bloom": false,
+    "materialHighlight": true,
+    "contactShadow": true,
+    "statusIndicator": "led"
+  },
+  "requiredEntitlement": "pro",
+  "source": "VUDECK_Dark_SoftTouch_3Modes_4K_3840x1600.png"
+}
