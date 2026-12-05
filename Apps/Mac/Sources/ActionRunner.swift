@@ -22,8 +22,21 @@ final class ActionRunner {
     // MARK: Shortcuts
 
     private func press(_ chord: KeyChord) {
-        guard let code = Self.keyCodes[chord.key.lowercased()] else { return }
+        let key = chord.key.lowercased()
+        // Mission Control ignores a synthetic Control-Up on many setups, so
+        // it is opened as the system app it also is.
+        if key == "up", chord.modifiers == [.control],
+           let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: "com.apple.exposé") {
+            NSWorkspace.shared.open(url)
+            return
+        }
+        guard let code = Self.keyCodes[key] else { return }
         var flags: CGEventFlags = []
+        // Real arrow keys carry these two flags. Without them the system
+        // shortcuts bound to arrows (Spaces, Mission Control) do not fire.
+        if ["up", "down", "left", "right"].contains(key) {
+            flags.insert([.maskSecondaryFn, .maskNumericPad])
+        }
         for modifier in chord.modifiers {
             switch modifier {
             case .command: flags.insert(.maskCommand)

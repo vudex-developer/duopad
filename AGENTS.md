@@ -44,6 +44,6 @@ Adds things that could not be compiled or run where they were written. Verify ea
 
 - The pad screens are the design render itself, not drawn shapes. `Apps/iOS/Resources/Retro` holds one clean plate per screen (pocket, desk, full), keycap, chip, fader and lamp sprites, and `retro_layout.json` with every rect as a fraction of the image.
 - `tools/retro/build_assets.py <design-dir> Apps/iOS/Resources/Retro` regenerates all of it from the 4K render and its manifest (Python with OpenCV, NumPy and Pillow). Do not hand-edit the PNGs.
-- `RetroDeckView.swift` lays the live parts over the plate: keycaps with the key's own symbol and name, LCD text (bundled VT323), dial pointer, fader fill and knob, meter needle, link lamp, page chips. `PadView.swift` picks the screen: cover is pocket, tabletop is desk, open landscape is full, open portrait is desk.
+- `RetroDeckView.swift` lays the live parts over the plate: keycaps with the key's own symbol and name, LCD text (bundled VT323), dial pointer, fader fill and knob, meter needle, link lamp, page chips. `PadView.swift` picks the screen: cover on its side is pocket, tabletop is desk, open landscape is full, and any upright screen (cover or open) is desk.
 - The meter needle and LCD bars are decoration driven by the volume setting and play state. The Mac sends no audio level. The BRT fader changes this phone's own brightness only.
 - The wordmark is the way into settings.

@@ -87,8 +87,15 @@ struct RetroDeckView: View {
                 HStack(spacing: (leadingCut > 0 ? 16 : 26) * u) {
                     RetroClock(size: 104 * u)
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(playingLabel).font(Retro.lcdFont(30 * u)).lineLimit(1).minimumScaleFactor(0.5)
-                        Text(model.songTitle.uppercased()).font(Retro.lcdFont(44 * u)).lineLimit(1).minimumScaleFactor(0.6)
+                        if model.timerIsActive && !showTip {
+                            // The small LCD has one spare line, so the
+                            // timer takes it over while it is in use.
+                            Text("TIMER").font(Retro.lcdFont(30 * u)).lineLimit(1)
+                            RetroTimer(size: 44 * u)
+                        } else {
+                            Text(playingLabel).font(Retro.lcdFont(30 * u)).lineLimit(1).minimumScaleFactor(0.5)
+                            Text(model.songTitle.uppercased()).font(Retro.lcdFont(44 * u)).lineLimit(1).minimumScaleFactor(0.6)
+                        }
                     }
                     Spacer(minLength: 0)
                     if deck.stepCount > 1 {

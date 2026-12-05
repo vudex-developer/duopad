@@ -44,12 +44,13 @@ struct PadView: View {
         .sheet(isPresented: $showPro) { ProSheet() }
     }
 
-    /// Pocket is the folded cover screen. Desk is the half-open device
-    /// standing like a laptop, and also the open device held upright, since
-    /// both are tall. Full is the open device on its side.
+    /// Pocket is the folded cover screen on its side. Desk is the half-open
+    /// device standing like a laptop, and also any upright screen (the
+    /// folded cover held upright, the open device held upright), because
+    /// it is the one tall render. Full is the open device on its side.
     static func screen(for posture: Posture, landscape: Bool) -> RetroScreenKind {
         switch posture {
-        case .cover: return .pocket
+        case .cover: return landscape ? .pocket : .desk
         case .tabletop: return .desk
         case .flat: return landscape ? .full : .desk
         }
@@ -142,5 +143,6 @@ extension AppModel {
 
     var songTitle: String { tiles.nowPlaying?.title ?? "--" }
     var songIsPlaying: Bool { tiles.nowPlaying?.isPlaying == true }
+    var timerIsActive: Bool { tiles.timer.isRunning || tiles.timer.elapsed > 0 }
     var frontAppName: String { (tiles.frontApp?.name ?? "--").uppercased() }
 }
