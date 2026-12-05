@@ -33,8 +33,8 @@ ROWS = [
      "このまま見て回れます。これまでの設定は何も変わりません。"),
     # Pro sheet: what Pro adds
     ("LCD widgets", "LCD 위젯", "LCDウィジェット"),
-    ("Calendar, system monitor, focus timer, render monitor and more",
-     "캘린더, 시스템 모니터, 집중 타이머, 렌더 모니터 등", "カレンダー、システムモニタ、集中タイマー、レンダーモニタなど"),
+    ("Focus timer, world clock, volume and battery gauges",
+     "집중 타이머, 세계 시계, 볼륨 및 배터리 게이지", "集中タイマー、世界時計、音量とバッテリーのゲージ"),
     ("Unlimited keys of your own", "직접 만든 키 무제한", "自分で作るキーが無制限"),
     ("No limit on the shortcuts you set up", "직접 설정하는 단축키에 개수 제한이 없습니다", "自分で設定するショートカットの数に制限がありません"),
     ("Profiles and pages", "프로필과 페이지", "プロファイルとページ"),

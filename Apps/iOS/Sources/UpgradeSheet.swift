@@ -52,14 +52,21 @@ private struct UpgradeSheetContent: View {
     @State private var confirmTest = false
     @State private var note: String?
 
-    private let features: [(String, LocalizedStringKey, LocalizedStringKey)] = [
-        ("rectangle.3.group", "LCD widgets", "Calendar, system monitor, focus timer, render monitor and more"),
-        ("keyboard", "Unlimited keys of your own", "No limit on the shortcuts you set up"),
-        ("square.stack.3d.up", "Profiles and pages", "Separate sets for each kind of work"),
-        ("bolt", "Macros", "Several steps on one key"),
-        ("arrow.triangle.2.circlepath", "Automatic switching", "Follows the app in front on your Mac"),
-        ("paintpalette", "Premium designs", "The themes and display styles that come with Pro"),
+    /// What Pro adds. Only what works in this build is listed: the store
+    /// listing and this sheet must not offer a feature that is not there.
+    /// Rows marked false are planned; flip them when the feature ships.
+    private static let planned: [(String, LocalizedStringKey, LocalizedStringKey, Bool)] = [
+        ("rectangle.3.group", "LCD widgets", "Focus timer, world clock, volume and battery gauges", true),
+        ("keyboard", "Unlimited keys of your own", "No limit on the shortcuts you set up", true),
+        ("arrow.triangle.2.circlepath", "Automatic switching", "Follows the app in front on your Mac", true),
+        ("paintpalette", "Premium designs", "The themes and display styles that come with Pro", true),
+        ("square.stack.3d.up", "Profiles and pages", "Separate sets for each kind of work", false),
+        ("bolt", "Macros", "Several steps on one key", false),
     ]
+
+    private var features: [(String, LocalizedStringKey, LocalizedStringKey)] {
+        Self.planned.filter(\.3).map { ($0.0, $0.1, $0.2) }
+    }
 
     /// What the launch period means for this buyer, in their own currency
     /// and date format. It names the price that applies afterwards. It is
