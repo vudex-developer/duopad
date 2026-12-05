@@ -8,6 +8,8 @@ final class CompanionModel: ObservableObject {
     @Published private(set) var connectedDevices: [String] = []
     @Published private(set) var pairing: PairingInfo?
     @Published private(set) var accessibilityGranted = AXIsProcessTrusted()
+    /// Whether the audio meter is measuring, for the pairing window.
+    @Published private(set) var meterState = AudioMeter.State.off
     @Published var deck: BoundDeck {
         didSet {
             guard deck != oldValue else { return }
@@ -19,13 +21,27 @@ final class CompanionModel: ObservableObject {
     private let server: PadServer
     private let runner = ActionRunner()
     private let status = StatusMonitor()
+    private let meter = AudioMeter()
+    /// When the level was last above zero, to stop sending during silence.
+    private var lastSound = Date.distantPast
+    private var sendingLevels = false
+    #if DEBUG
+    private var levelLogCount = 0
+    #endif
     private var permissionTimer: Timer?
 
     init() {
         deck = DeckStore.load()
         server = PadServer(secret: SecretStore.loadOrCreate())
 
-        server.onDevicesChanged = { [weak self] names in self?.connectedDevices = names }
+        server.onDevicesChanged = { [weak self] names in
+            guard let self else { return }
+            self.connectedDevices = names
+            // Sound is measured only while a phone is there to show it.
+            if names.isEmpty { self.meter.stop() } else { self.meter.start() }
+        }
+        meter.onState = { [weak self] state in self?.meterState = state }
+        meter.onLevels = { [weak self] levels in self?.relay(levels) }
         server.onReady = { [weak self] port in self?.updatePairing(port: port) }
         server.onAuthenticated = { [weak self] session in
             guard let self else { return }
@@ -43,6 +59,39 @@ final class CompanionModel: ObservableObject {
 
         permissionTimer = Timer.scheduledTimer(withTimeInterval: 2, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.accessibilityGranted = AXIsProcessTrusted() }
+        }
+    }
+
+    /// Sends levels while there is sound. After about a second of silence
+    /// it sends one silent message and then nothing until sound returns.
+    private func relay(_ levels: AudioLevels) {
+        let now = Date()
+        if levels.level > 0 {
+            lastSound = now
+            sendingLevels = true
+        } else if sendingLevels, now.timeIntervalSince(lastSound) > 1 {
+            sendingLevels = false
+            server.broadcast(.levels(AudioLevels(level: 0, bands: levels.bands.map { _ in 0 })))
+            #if DEBUG
+            debugLog("[DuoPad] levels: silence, paused")
+            #endif
+            return
+        }
+        guard sendingLevels else { return }
+        server.broadcast(.levels(levels))
+        #if DEBUG
+        levelLogCount += 1
+        if levelLogCount % 10 == 0 {
+            let peak = levels.bands.indices.max { levels.bands[$0] < levels.bands[$1] } ?? 0
+            let hz = Int(SpectrumAnalyzer.centers(bandCount: max(1, levels.bands.count))[peak])
+            debugLog(String(format: "[DuoPad] levels: %.2f peak band %d (%d Hz)", levels.level, peak, hz))
+        }
+        #endif
+    }
+
+    func openAudioSettings() {
+        if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AudioCapture") {
+            NSWorkspace.shared.open(url)
         }
     }
 

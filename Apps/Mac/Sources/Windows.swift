@@ -37,6 +37,18 @@ struct PairingWindow: View {
                     Button("Open Settings") { model.requestAccessibility() }
                 }
             }
+            if model.meterState == .failed || model.meterState == .waiting {
+                Divider()
+                VStack(spacing: 8) {
+                    Label(model.meterState == .failed
+                          ? "The sound meter could not start. Allow System Audio Recording for DuoPad."
+                          : "No sound measured yet. If the meter on your phone stays still while your Mac plays, allow System Audio Recording for DuoPad.",
+                          systemImage: "waveform")
+                        .font(.footnote)
+                        .foregroundStyle(.secondary)
+                    Button("Open Settings") { model.openAudioSettings() }
+                }
+            }
         }
         .padding(24)
         .frame(width: 380)

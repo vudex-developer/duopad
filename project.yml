@@ -81,3 +81,4 @@ targets:
         NSBonjourServices:
           - _duopad._tcp
         NSAppleEventsUsageDescription: DuoPad asks your music app for the current song to show it on the pad.
+        NSAudioCaptureUsageDescription: DuoPad measures how loud your Mac's sound is to move the meter on your phone. Audio is not recorded or sent.
