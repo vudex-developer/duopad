@@ -12,8 +12,6 @@ import DuoPadKit
 @MainActor
 final class ThemeStore: ObservableObject {
     static let shared = ThemeStore()
-    static let storageKey = "activeThemeID"
-
     /// Every known theme in store order, including ones whose artwork is
     /// not in this build.
     @Published private(set) var registry: ThemeRegistry
@@ -40,22 +38,24 @@ final class ThemeStore: ObservableObject {
             }
         }
         self.registry = registry
-        let stored = UserDefaults.standard.string(forKey: Self.storageKey)
-        let usable = stored.flatMap { id in Self.folder(for: id) != nil ? id : nil }
-        active = registry.resolve(usable)
+        // Starts on the fallback. AppModel selects the user's theme right
+        // away, from the design selection the entitlement manager keeps.
+        active = registry.resolve(nil)
             ?? ThemeManifest(themeId: ThemeID.fallback, themeName: "Retro Original")
         images.countLimit = 40
     }
 
-    /// Makes a theme the active one and remembers it. Does nothing for a
-    /// theme that is unknown or has no artwork in this build.
+    /// Makes a theme the one that is drawn. Does nothing for a theme that
+    /// is unknown or has no artwork in this build. The choice itself is
+    /// stored by the entitlement manager (`DesignSelection`), which also
+    /// decides whether the user may use the theme; to change the user's
+    /// theme call `model.entitlements.apply(item)`, not this.
     func select(_ themeID: String) {
         guard themeID != active.themeId, let theme = registry.theme(themeID),
               Self.folder(for: themeID) != nil else { return }
         // The outgoing theme's pictures are large; let them go.
         images.removeAllObjects()
         active = theme
-        UserDefaults.standard.set(themeID, forKey: Self.storageKey)
         FeedbackEngine.shared.use(soundPack: theme.soundPack)
     }
 

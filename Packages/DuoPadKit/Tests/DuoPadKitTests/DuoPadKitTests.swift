@@ -205,22 +205,183 @@ final class PairingTests: XCTestCase {
 }
 
 final class PlanTests: XCTestCase {
-    func testFreePlan() {
+    func testFreeShowsEveryScreenAndPage() {
         let free = PlanLimits(isPro: false)
-        let pages = free.visiblePages(DefaultDeck.mac.face)
-        XCTAssertEqual(pages.count, 1)
-        XCTAssertEqual(pages[0].keys.count, 6)
-        XCTAssertEqual(free.effectivePosture(.tabletop), .cover)
-        XCTAssertEqual(free.effectivePosture(.flat), .cover)
-        XCTAssertFalse(free.showsTiles)
-        XCTAssertEqual(free.visiblePages(.empty).count, 0)
+        XCTAssertEqual(free.visiblePages(DefaultDeck.mac.face), DefaultDeck.mac.face.pages)
+        XCTAssertEqual(free.effectivePosture(.tabletop), .tabletop)
+        XCTAssertEqual(free.effectivePosture(.flat), .flat)
+        XCTAssertTrue(free.showsTiles)
+        XCTAssertEqual(free.customKeyLimit, 6)
+        XCTAssertNil(PlanLimits(isPro: true).customKeyLimit)
     }
 
-    func testProPlan() {
-        let pro = PlanLimits(isPro: true)
-        XCTAssertEqual(pro.visiblePages(DefaultDeck.mac.face), DefaultDeck.mac.face.pages)
-        XCTAssertEqual(pro.effectivePosture(.tabletop), .tabletop)
-        XCTAssertTrue(pro.showsTiles)
+    private func custom(_ n: Int) -> KeyBinding {
+        KeyBinding(key: PadKey(id: "u.\(n)", title: "Mine \(n)", symbol: "star"), action: .openURL("https://example.com/\(n)"))
+    }
+
+    func testBuiltInKeysAreNotCustom() {
+        var deck = DefaultDeck.mac
+        XCTAssertEqual(CustomKeys.count(in: deck), 0)
+        // Renaming, moving and deleting built-in keys uses no slot.
+        deck.pages[0].bindings[0].key.title = "Go"
+        deck.pages[0].bindings.swapAt(1, 2)
+        deck.pages[0].bindings.removeLast()
+        XCTAssertEqual(CustomKeys.count(in: deck), 0)
+        // Changing what a built-in key does makes it the user's own.
+        deck.pages[0].bindings[0].action = .openURL("https://example.com")
+        XCTAssertEqual(CustomKeys.ids(in: deck), [deck.pages[0].bindings[0].id])
+    }
+
+    func testFreeLimitOnCustomKeys() {
+        var deck = DefaultDeck.mac
+        for n in 1...6 { deck.pages[0].bindings.append(custom(n)) }
+        XCTAssertFalse(CustomKeys.canAdd(to: deck, limit: 6))
+        XCTAssertTrue(CustomKeys.canAdd(to: deck, limit: nil))
+        XCTAssertTrue(CustomKeys.lockedIDs(in: deck, limit: 6).isEmpty)
+
+        var over = deck
+        over.pages[1].bindings.append(custom(7))
+        over.pages[1].bindings.append(custom(8))
+        XCTAssertFalse(CustomKeys.permits(over, replacing: deck, limit: 6))
+        XCTAssertTrue(CustomKeys.permits(over, replacing: deck, limit: nil))
+        XCTAssertEqual(CustomKeys.lockedIDs(in: over, limit: 6), ["u.7", "u.8"])
+        XCTAssertTrue(CustomKeys.lockedIDs(in: over, limit: nil).isEmpty)
+
+        // A deck already over the limit can be edited as long as it does not grow.
+        var tidied = over
+        tidied.pages[1].bindings.removeLast()
+        tidied.pages[0].bindings[0].key.title = "Renamed"
+        XCTAssertTrue(CustomKeys.permits(tidied, replacing: over, limit: 6))
+
+        let face = over.face(locking: CustomKeys.lockedIDs(in: over, limit: 6))
+        let locked = face.pages.flatMap(\.keys).filter { $0.locked == true }.map(\.id)
+        XCTAssertEqual(locked, ["u.7", "u.8"])
+        XCTAssertNil(over.face.pages[0].keys[0].locked)
+    }
+
+    func testLockedFieldIsOptionalOnTheWire() throws {
+        let old = ##"{"id":"k","title":"T","symbol":"s","tint":"#000000"}"##
+        let key = try JSONDecoder().decode(PadKey.self, from: Data(old.utf8))
+        XCTAssertNil(key.locked)
+        let text = try PadCodec.encode(.plan(.init(isPro: true)))
+        XCTAssertEqual(try PadCodec.decode(text), .plan(.init(isPro: true)))
+    }
+}
+
+final class EntitlementTests: XCTestCase {
+    func testRequirementStrings() throws {
+        let all: [Requirement] = [.free, .pro, .pack("theme.minimal"), .proOrPack("lcd.oled")]
+        XCTAssertEqual(all.map(\.string), ["free", "pro", "pack:theme.minimal", "pro|pack:lcd.oled"])
+        for requirement in all {
+            XCTAssertEqual(Requirement(string: requirement.string), requirement)
+        }
+        XCTAssertNil(Requirement(string: "gold"))
+        XCTAssertNil(Requirement(string: "pack:"))
+        let decoded = try JSONDecoder().decode([Requirement].self, from: Data(#"["pro","pack:x"]"#.utf8))
+        XCTAssertEqual(decoded, [.pro, .pack("x")])
+    }
+
+    func testLicenceAndOwnershipAreSeparate() {
+        let pro = EntitlementSet(isPro: true)
+        let collector = EntitlementSet(isPro: false, ownedPacks: ["keycap.ceramic"])
+
+        // Pro does not hand over a pack sold on its own.
+        XCTAssertEqual(pro.access(.pack("keycap.ceramic")), .needsPack("keycap.ceramic"))
+        // A pack does not unlock a Pro feature.
+        XCTAssertFalse(collector.allows(.widgetSelection))
+        XCTAssertEqual(collector.access(.pro), .needsPro)
+        XCTAssertTrue(collector.allows(.pack("keycap.ceramic")))
+
+        XCTAssertTrue(pro.allows(.proOrPack("theme.minimal")))
+        XCTAssertEqual(EntitlementSet.free.access(.proOrPack("theme.minimal")), .needsProOrPack("theme.minimal"))
+        XCTAssertTrue(EntitlementSet.free.allows(.free))
+        for feature in ProFeature.allCases {
+            XCTAssertTrue(pro.allows(feature))
+            XCTAssertFalse(EntitlementSet.free.allows(feature))
+        }
+    }
+
+    func testResolverKeepsTestValuesOutOfShippingBuilds() {
+        let verified = EntitlementSet.free
+        let simulated = EntitlementSet(isPro: true, ownedPacks: ["dial.matte-black"])
+        XCTAssertEqual(EntitlementResolver.resolve(verified: verified, simulated: nil), .free)
+        XCTAssertEqual(EntitlementResolver.resolve(verified: verified, simulated: simulated), simulated)
+        // The plan preview is a view of the app, not a purchase.
+        XCTAssertEqual(EntitlementResolver.resolve(verified: simulated, simulated: nil, preview: .free), .free)
+        let previewPro = EntitlementResolver.resolve(verified: verified, simulated: nil, preview: .pro)
+        XCTAssertTrue(previewPro.isPro)
+        XCTAssertTrue(previewPro.ownedPacks.isEmpty)
+    }
+
+    func testSimulatedRestore() {
+        var ledger = SimulatedLedger()
+        ledger.buyPro()
+        ledger.buy(pack: "sound.soft-pop")
+        XCTAssertTrue(ledger.device.isPro)
+        ledger.forgetDevice()
+        XCTAssertEqual(ledger.device, .free)
+        XCTAssertTrue(ledger.restore())
+        XCTAssertEqual(ledger.device, EntitlementSet(isPro: true, ownedPacks: ["sound.soft-pop"]))
+        XCTAssertFalse(ledger.restore())
+        ledger.reset()
+        XCTAssertFalse(ledger.restore())
+    }
+
+    func testPromptPolicy() {
+        var policy = UpgradePromptPolicy()
+        XCTAssertTrue(policy.shouldPresent(.keyLimit, intent: .passive))
+        XCTAssertFalse(policy.shouldPresent(.keyLimit, intent: .passive))
+        XCTAssertFalse(policy.shouldPresent(.proWidget, intent: .passive))
+        XCTAssertTrue(policy.shouldPresent(.proWidget, intent: .explicit))
+        XCTAssertTrue(policy.shouldPresent(.proWidget, intent: .explicit))
+    }
+}
+
+final class StoreCatalogTests: XCTestCase {
+    func testCatalogIsWellFormed() {
+        let catalog = StoreCatalog.standard
+        XCTAssertEqual(Set(catalog.items.map(\.id)).count, catalog.items.count)
+        XCTAssertEqual(catalog.items(of: .theme).map(\.contentID),
+                       ["retro-original", "minimal", "dark-soft-touch", "color-pop-pearl-pink"])
+        XCTAssertEqual(catalog.items(of: .keycap).count, 6)
+        XCTAssertEqual(catalog.items(of: .lcd).count, 6)
+        XCTAssertEqual(catalog.items(of: .dial).count, 4)
+        XCTAssertEqual(catalog.items(of: .sound).count, 4)
+        for item in catalog.items {
+            XCTAssertTrue(item.id.hasPrefix(item.kind.rawValue + "."), item.id)
+            if item.availability == .purchase {
+                XCTAssertTrue(Pricing.packRangeKRW.contains(item.priceKRW ?? 0), item.id)
+                XCTAssertEqual(item.requirement, .pack(item.id))
+            } else {
+                XCTAssertNil(item.priceKRW, item.id)
+            }
+        }
+        for (kind, id) in DesignSelection.defaults {
+            XCTAssertEqual(catalog.item(id: id)?.kind, kind)
+            XCTAssertEqual(catalog.item(id: id)?.availability, .included)
+        }
+        XCTAssertEqual(catalog.requirement(forTheme: "retro-original"), .free)
+        XCTAssertEqual(catalog.requirement(forTheme: "not-listed"), .pro)
+        XCTAssertEqual(Pricing.won(24_900), "₩24,900")
+        XCTAssertEqual(Pricing.won(900), "₩900")
+    }
+
+    func testSelectionFallsBackWithoutLosingTheChoice() throws {
+        var selection = DesignSelection()
+        XCTAssertEqual(selection.themeID, "retro-original")
+        selection.themeID = "minimal"
+        selection.chosen[.dial] = "dial.matte-black"
+
+        XCTAssertEqual(selection.effectiveThemeID(checker: EntitlementSet.free), "retro-original")
+        XCTAssertEqual(selection.effectiveThemeID(checker: EntitlementSet(isPro: true)), "minimal")
+        // Pro alone does not apply a pack sold on its own.
+        XCTAssertEqual(selection.effectiveItem(.dial, checker: EntitlementSet(isPro: true))?.id, "dial.brushed-metal")
+        XCTAssertEqual(selection.effectiveItem(.dial, checker: EntitlementSet(ownedPacks: ["dial.matte-black"]))?.id,
+                       "dial.matte-black")
+        XCTAssertEqual(selection.chosenItemID(.dial), "dial.matte-black")
+
+        let copy = try JSONDecoder().decode(DesignSelection.self, from: JSONEncoder().encode(selection))
+        XCTAssertEqual(copy, selection)
     }
 }
 

@@ -10,7 +10,6 @@ struct PadView: View {
     @State private var hinge: HingeStatus?
     @State private var screenIndex = 0
     @State private var showSettings = false
-    @State private var showPro = false
     /// Debug aid for the simulator and for non-foldable devices.
     @AppStorage("postureOverride") private var postureOverride = ""
 
@@ -22,7 +21,7 @@ struct PadView: View {
                 let size = geo.size
                 let detected = PostureResolver.resolve(hinge: hinge, width: size.width, height: size.height)
                 let posture = model.plan.effectivePosture(Posture(rawValue: postureOverride) ?? detected)
-                let kind = Self.screen(for: posture, landscape: size.width > size.height, isPro: model.plan.isPro)
+                let kind = Self.screen(for: posture, landscape: size.width > size.height)
                 let capacity = RetroLayout.screen(kind)?.capacity ?? 8
                 let deck = DeckContext(
                     pages: pages, pageID: currentPage?.id,
@@ -31,7 +30,7 @@ struct PadView: View {
                     setScreen: { screenIndex = $0 },
                     selectPage: { model.prefs.currentPageID = $0; screenIndex = 0 },
                     openSettings: { showSettings = true },
-                    openPro: { showPro = true })
+                    openPro: { model.entitlements.requestUpgrade(.browse) })
 
                 RetroDeckView(kind: kind, deck: deck, leadingInset: safe.safeAreaInsets.leading,
                               topInset: Self.cameraBand(posture: posture, size: size, insets: safe.safeAreaInsets))
@@ -48,7 +47,10 @@ struct PadView: View {
         .statusBarHidden()
         .readHinge(into: $hinge)
         .sheet(isPresented: $showSettings) { SettingsView(postureOverride: $postureOverride) }
-        .sheet(isPresented: $showPro) { ProSheet() }
+        .sheet(item: Binding(get: { model.entitlements.upgradePrompt },
+                             set: { model.entitlements.upgradePrompt = $0 })) { trigger in
+            UpgradeSheet(trigger: trigger)
+        }
     }
 
     /// On the folded cover held upright the camera sits in a top corner, and
@@ -65,9 +67,8 @@ struct PadView: View {
     /// folded cover held upright, the open device held upright), because
     /// it is the one tall render. Full is the open device on its side.
     ///
-    /// The free plan is the pocket screen only. Desk and Full are Pro.
-    static func screen(for posture: Posture, landscape: Bool, isPro: Bool) -> RetroScreenKind {
-        guard isPro else { return .pocket }
+    /// All three screens are part of the free plan.
+    static func screen(for posture: Posture, landscape: Bool) -> RetroScreenKind {
         switch posture {
         case .cover: return landscape ? .pocket : .desk
         case .tabletop: return .desk

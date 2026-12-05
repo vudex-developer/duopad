@@ -309,21 +309,16 @@ struct RetroKeys: View {
                              // A hold resets a timer key today. The plan gives the
                              // hold to key editing, which does not exist yet.
                              onLongPress: { model.hold(key) }) {
-                    RetroCapLegend(title: key.title, symbol: key.symbol,
-                                   colour: Retro.capLegend(art), size: rect.size)
+                    // A user-defined key past the free limit keeps its place
+                    // and name, with a quiet lock in place of its symbol.
+                    RetroCapLegend(title: key.title, symbol: key.locked == true ? "lock" : key.symbol,
+                                   colour: Retro.capLegend(art).opacity(key.locked == true ? 0.4 : 1),
+                                   size: rect.size)
                 }
-                .accessibilityLabel(key.title)
+                .accessibilityLabel(key.locked == true ? "\(key.title), needs Pro" : key.title)
                 .accessibilityValue(state.accessibilityValue)
                 // A different key in this position starts with its cap up.
                 .id(key.id)
-                .place(rect)
-            } else if !model.plan.isPro {
-                KeycapButton(art: Retro.image(Retro.capArt(kind, slotTone: slot.tone, emphasis: nil)), size: rect.size, gap: gap,
-                             onFire: deck.openPro) {
-                    RetroCapLegend(title: "Pro", symbol: "lock.fill",
-                                   colour: Retro.legend.opacity(0.45), size: rect.size)
-                }
-                .accessibilityLabel("Key unlocked with Pro")
                 .place(rect)
             } else {
                 // An unused position keeps a blank cap, as on the device.

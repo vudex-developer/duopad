@@ -13,10 +13,28 @@ final class CompanionModel: ObservableObject {
     @Published var deck: BoundDeck {
         didSet {
             guard deck != oldValue else { return }
+            // The free plan covers a set number of user-defined keys. An
+            // edit that would add one more is undone and explained.
+            guard CustomKeys.permits(deck, replacing: oldValue, limit: customKeyLimit) else {
+                deck = oldValue
+                keyLimitReached = true
+                return
+            }
             DeckStore.save(deck)
-            server.broadcast(.deck(deck.face))
+            server.broadcast(.deck(deck.face(locking: lockedKeyIDs)))
         }
     }
+    /// What the phone last reported. The licence is bought and checked on
+    /// the phone; the Mac only applies the key limit that goes with it.
+    @Published private(set) var phoneIsPro = UserDefaults.standard.bool(forKey: "phoneIsPro")
+    /// Set when an edit was refused because of the free plan's key limit.
+    @Published var keyLimitReached = false
+
+    /// nil means no limit.
+    var customKeyLimit: Int? { phoneIsPro ? nil : FreeLimits.customKeys }
+    var customKeyCount: Int { CustomKeys.count(in: deck) }
+    var canAddCustomKey: Bool { CustomKeys.canAdd(to: deck, limit: customKeyLimit) }
+    private var lockedKeyIDs: Set<String> { CustomKeys.lockedIDs(in: deck, limit: customKeyLimit) }
 
     private let server: PadServer
     private let runner = ActionRunner()
@@ -107,7 +125,7 @@ final class CompanionModel: ObservableObject {
     }
 
     private func currentDeckFace() -> PadDeck {
-        var face = deck.face
+        var face = deck.face(locking: lockedKeyIDs)
         if let index = face.dials.firstIndex(where: { $0.id == DefaultDeck.volumeDialID }),
            let volume = runner.currentVolume() {
             face.dials[index].value = volume
@@ -121,7 +139,8 @@ final class CompanionModel: ObservableObject {
             #if DEBUG
             debugLog("[DuoPad] key press: \(press.keyID)")
             #endif
-            guard let action = deck.action(forKey: press.keyID) else {
+            guard !lockedKeyIDs.contains(press.keyID),
+                  let action = deck.action(forKey: press.keyID) else {
                 server.broadcast(.keyResult(.init(keyID: press.keyID, ok: false)))
                 return
             }
@@ -138,6 +157,13 @@ final class CompanionModel: ObservableObject {
             if change.dialID == DefaultDeck.volumeDialID { runner.setVolume(change.value) }
         case .tileAction(let action):
             status.timer(action.timer)
+        case .plan(let report):
+            guard report.isPro != phoneIsPro else { return }
+            phoneIsPro = report.isPro
+            UserDefaults.standard.set(report.isPro, forKey: "phoneIsPro")
+            if report.isPro { keyLimitReached = false }
+            // Locked keys change with the plan.
+            server.broadcast(.deck(currentDeckFace()))
         default:
             break
         }

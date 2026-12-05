@@ -175,7 +175,7 @@ final class PadSession {
             isAuthenticated = true
             send(.welcome(.init(desktopName: Host.current().localizedName ?? "Mac", platform: "macOS")))
             onAuthenticated?()
-        case .keyPress, .dialChange, .tileAction:
+        case .keyPress, .dialChange, .tileAction, .plan:
             guard isAuthenticated else {
                 close()
                 return

@@ -36,14 +36,14 @@ Then run it: start `DuoPadMac`, open 페어링… from the menu bar icon, copy t
 Adds things that could not be compiled or run where they were written. Verify each on the Mac:
 
 - `Packages/DuoPadKit/Sources/DuoPadKit/Transport.swift`: WebSocket over TLS 1.2 with a pre-shared key derived from the pairing secret. Both apps now use it. Confirm a phone and Mac actually connect. If the TLS-PSK handshake fails, fix it here rather than falling back to plain TCP.
-- `Apps/iOS/Sources/ProStore.swift`: StoreKit 2 non-consumable `app.duopad.ios.pro`. Add a StoreKit configuration file with that product to the scheme for local testing. Free users get the cover layout with six keys; demo mode shows everything.
+- `Apps/iOS/Sources/ProStore.swift`: StoreKit 2 non-consumable `app.duopad.ios.pro`. Add a StoreKit configuration file with that product to the scheme for local testing. See the entitlements section below for what is free.
 - `Assets.xcassets` app icons for both apps.
 - `docs/`: store listing, privacy policy, submission checklist.
 
 ## Themes and screens (VU:DECK look, plan v0.4)
 
 - The pad screens are the design renders themselves, not drawn shapes. Each theme is one folder, `Apps/iOS/Resources/Themes/<themeId>/` (a folder reference in the app, so themes share file names): `theme.json` (the `ThemeManifest` in DuoPadKit), `layout.json` (every rect as a fraction of that screen's image), one clean plate per screen (`pocket`, `desk`, `full`), and keycap, chip, fader and lamp sprites named `<mode>_<part>.png`. Adding a theme is adding a folder.
-- Theme ids: `retro-original`, `minimal`, `dark-soft-touch`, `color-pop-pearl-pink`. `ThemeStore.shared` (iOS) loads them; `activeThemeID` is the one place to read the theme and `select(_:)` the one place to change it. It does not gate: check entitlement before calling `select`.
+- Theme ids: `retro-original`, `minimal`, `dark-soft-touch`, `color-pop-pearl-pink`. `ThemeStore.shared` (iOS) loads and draws them. The user's choice is stored in `model.entitlements.selection`; change it with `model.entitlements.apply(item)`, which checks ownership. AppModel forwards `entitlements.activeThemeID` to `ThemeStore.shared.select(_:)`.
 - `enum Retro` in `RetroTheme.swift` is a facade over the active theme (the name is historical). Use `Retro.ink`, `Retro.legend`, `Retro.image("desk_plate")`, `Retro.capArt(...)` instead of hardcoded colours or file names.
 - Keycap colour: a theme without `capTones` colours a key by its `emphasis` (plain, accent, go). A theme with `capTones` (Color Pop) colours by position, from the `tone` each key position has in `layout.json`.
 - Color Pop adds no light: every glow flag in its `lightingPolicy` is false. Never add glow, bloom or press light unless the active theme's flag is true.
@@ -67,3 +67,13 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - Click sounds are synthesized from each theme's `InteractionProfile` (found by the theme's sound pack name), so there are no audio files. `FeedbackEngine` plays them (ambient audio session) with Core Haptics. Route new feedback through `FeedbackEngine.shared.play(_:)` rather than a UIKit feedback generator.
 - Only the dial's pointer turns. The knob and its lighting are part of the plate.
 - None of the iOS side has been compiled yet. On the phone, check: tap, slide off and back, hold, two keys at once, the dial at both ends, both faders, sound with the silent switch on and off.
+
+## Entitlements, Pro and the Design Store
+
+- Rules (Master Plan v0.4): all three screens and every built-in key are free. Free limits user-defined keys to six (`FreeLimits`, `CustomKeys` in `Plan.swift`). Pro adds widgets, profiles, pages, macros and automatic switching. Design packs are owned separately from Pro: Pro does not include packs, and a pack unlocks no Pro feature.
+- `DuoPadKit/Entitlements.swift` is the model: `EntitlementSet`, `Requirement` (in manifests the string `"free"`, `"pro"`, `"pack:<item id>"` or `"pro|pack:<item id>"`), `ProFeature`, `UpgradeTrigger`, and the protocol `EntitlementChecking`.
+- `DuoPadKit/StoreCatalog.swift` is the shelf. Which launch theme is free, with Pro, or sold alone is the table `StoreCatalog.themeAvailability`. It is not decided yet: change it there and nowhere else. Pack prices are placeholders.
+- On the phone ask `model.entitlements` (`EntitlementManager`): `allows(_:)`, `access(_:)`, `gate(_:trigger:)`, `requestUpgrade(_:intent:)`, `activeThemeID`, `apply(_:)`. Do not read `ProStore.isPro` or keep a purchase flag of your own.
+- The Pro offer opens only from an `UpgradeTrigger`. Anything that fires during ordinary key use must pass `intent: .passive` (shown once per launch). No Pro badges or offers on the main controller.
+- Test purchases (`SimulatedLedger`), the plan preview and design review exist in DEBUG builds only and every control says it is a simulation. A release build trusts StoreKit alone. Do not weaken that.
+- The Mac applies the key limit. The phone reports its plan with the `plan` message; keys past the limit go out with `locked: true` and the Mac does not run them.
