@@ -21,4 +21,10 @@ final class AppPresetTests: XCTestCase {
         let titles = AppPresets.groups.flatMap(\.presets).map(\.title)
         XCTAssertEqual(Set(titles).count, titles.count)
     }
+
+    func testAppFoundUnderAnOlderBundleIDOpensThatOne() {
+        let groups = AppPresets.available { $0 == "com.openai.chat" }
+        let chat = groups.flatMap(\.presets).first { $0.title == "ChatGPT" }
+        XCTAssertEqual(chat?.action, .launchApp(bundleID: "com.openai.chat"))
+    }
 }

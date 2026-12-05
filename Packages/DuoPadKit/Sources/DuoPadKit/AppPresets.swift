@@ -9,6 +9,9 @@ public struct AppPreset: Hashable, Sendable, Identifiable {
     public let title: String
     public let symbol: String
     public let action: KeyAction
+    /// Other bundle IDs the same app has shipped under, tried in order
+    /// when the first is not installed.
+    public var alternates: [String] = []
 
     public var id: String { title }
 
@@ -32,13 +35,16 @@ public struct AppPresetGroup: Hashable, Sendable, Identifiable {
 }
 
 public enum AppPresets {
-    private static func app(_ title: String, _ symbol: String, _ bundleID: String) -> AppPreset {
-        AppPreset(title: title, symbol: symbol, action: .launchApp(bundleID: bundleID))
+    private static func app(_ title: String, _ symbol: String, _ bundleIDs: String...) -> AppPreset {
+        AppPreset(title: title, symbol: symbol, action: .launchApp(bundleID: bundleIDs[0]),
+                  alternates: Array(bundleIDs.dropFirst()))
     }
 
     public static let groups: [AppPresetGroup] = [
         AppPresetGroup(name: "AI", presets: [
-            app("ChatGPT", "text.bubble", "com.openai.chat"),
+            // The current ChatGPT app is com.openai.codex; the older one,
+            // now "ChatGPT (Classic)", is com.openai.chat.
+            app("ChatGPT", "text.bubble", "com.openai.codex", "com.openai.chat"),
             app("Claude", "sparkles", "com.anthropic.claudefordesktop"),
         ]),
         AppPresetGroup(name: "Music", presets: [
@@ -70,7 +76,11 @@ public enum AppPresets {
     /// answers for a bundle ID; web presets always stay.
     public static func available(isInstalled: (String) -> Bool) -> [AppPresetGroup] {
         groups.compactMap { group in
-            let presets = group.presets.filter { $0.bundleID.map(isInstalled) ?? true }
+            let presets = group.presets.compactMap { preset -> AppPreset? in
+                guard let first = preset.bundleID else { return preset }
+                guard let id = ([first] + preset.alternates).first(where: isInstalled) else { return nil }
+                return AppPreset(title: preset.title, symbol: preset.symbol, action: .launchApp(bundleID: id))
+            }
             return presets.isEmpty ? nil : AppPresetGroup(name: group.name, presets: presets)
         }
     }
