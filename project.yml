@@ -24,6 +24,7 @@ targets:
     # an archive.
     scheme:
       storeKitConfiguration: Apps/iOS/DuoPad.storekit
+      testTargets: [DuoPadStoreTests]
     sources:
       - Apps/iOS/Sources
       - path: Apps/iOS/DuoPad.storekit
@@ -69,6 +70,22 @@ targets:
           - CFBundleURLName: app.duopad.pair
             CFBundleURLSchemes: [duopad]
         ITSAppUsesNonExemptEncryption: false
+  # Local StoreKit tests (StoreKit Test plays the App Store, nothing is
+  # charged): xcodebuild test -scheme DuoPad -only-testing:DuoPadStoreTests
+  DuoPadStoreTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - Apps/iOS/Tests
+      - path: Apps/iOS/DuoPad.storekit
+        buildPhase: resources
+    dependencies:
+      - target: DuoPad
+      - package: DuoPadKit
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.duopad.ios.storetests
+        GENERATE_INFOPLIST_FILE: YES
   DuoPadMac:
     type: application
     platform: macOS
