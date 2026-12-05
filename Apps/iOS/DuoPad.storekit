@@ -8,13 +8,13 @@
       "internalID": "EB874B23",
       "localizations": [
         {
-          "description": "Widgets, profiles, pages, macros and automatic switching. Bought once and kept.",
-          "displayName": "DuoPad Pro",
+          "description": "Premium themes, LCD widgets and unlimited keys of your own. One-time purchase, yours to keep.",
+          "displayName": "VU:DECK Pro",
           "locale": "en_US"
         }
       ],
       "productID": "app.duopad.ios.pro",
-      "referenceName": "DuoPad Pro",
+      "referenceName": "VU:DECK Pro",
       "type": "NonConsumable"
     },
     {
