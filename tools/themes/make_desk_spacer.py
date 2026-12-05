@@ -31,7 +31,11 @@ def desk_top(im):
     diff = np.abs(f[:R] - bg).sum(axis=2) > 60
     top = np.where(diff.any(axis=0), diff.argmax(axis=0), R)
     mid = int(np.median(top[w // 4: 3 * w // 4]))
-    split = np.clip(np.maximum(e, top + (e - mid)), e, R - 8)
+    split = np.clip(np.maximum(e, top + (e - mid)), e, R - 8).astype(np.float32)
+    # Smooth: a jump of a pixel between neighbouring columns shows as a
+    # step in the rim's highlight.
+    split = cv2.GaussianBlur(cv2.medianBlur(split.astype(np.uint8)[None, :], 9).astype(np.float32), (0, 0), sigmaX=3, sigmaY=0.1)[0]
+    split = np.maximum(e, np.round(split)).astype(int)
     # The panel colour just below each column's split.
     prof = np.stack([f[split[x]:split[x] + 6, x].mean(axis=0) for x in range(w)])
     wide = np.stack([cv2.medianBlur(np.clip(prof[:, c], 0, 255).astype(np.uint8)[None, :], 81)[0]
@@ -39,20 +43,17 @@ def desk_top(im):
     x = np.arange(w)
     a = np.clip((np.minimum(x, w - 1 - x) - 0.08 * w) / (0.03 * w), 0, 1)[:, None]
     p = prof * (1 - a) + wide * a
-    # Grain from clean panel, mirrored to hide the repeats.
+    # Grain: noise as strong as the clean panel's own fine grain. Copies of
+    # a real patch, tiled, showed as faint stripes.
     g0, g1 = int(GRAIN_ROWS[0] * h), int(GRAIN_ROWS[1] * h)
-    hp = f[g0:g1] - cv2.GaussianBlur(f[g0:g1], (0, 0), 3)
-    # Only from the left part of the panel: on the right the LED's glow
-    # reaches down into these rows. Tiled across, every other copy mirrored.
-    cell = hp[:, int(0.12 * w):int(0.45 * w)]
-    row, j = [], 0
-    while sum(c.shape[1] for c in row) < w:
-        row.append(cell if j % 2 == 0 else cell[:, ::-1]); j += 1
-    hp = np.hstack(row)[:, :w]
-    reps, i = [], 0
-    while sum(r.shape[0] for r in reps) < S:
-        reps.append(hp if i % 2 == 0 else hp[::-1]); i += 1
-    grain = np.vstack(reps)[:S] * a[None]
+    hp = f[g0:g1, int(0.12 * w):int(0.45 * w)]
+    hp = hp - cv2.GaussianBlur(hp, (0, 0), 3)
+    sd = hp.reshape(-1, 3).std(axis=0)
+    rng = np.random.default_rng(7)
+    noise = rng.standard_normal((S, w, 1)).astype(np.float32)
+    noise = cv2.GaussianBlur(noise, (0, 0), 0.6)[..., None]
+    noise /= max(1e-3, float(noise.std()))
+    grain = noise * sd[None, None, :] * a[None]
     spacer = p[None] + grain
     out = np.zeros((R + S, w, 3), np.float32)
     for c in range(w):
