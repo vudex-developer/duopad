@@ -39,6 +39,14 @@ final class AppModel: ObservableObject {
     }
     #endif
 
+    /// Pending, Success and Error by key id, while they are on show.
+    @Published private(set) var keyResults: [String: KeyFunctionState] = [:]
+    private var resultTimers: [String: Task<Void, Never>] = [:]
+    /// Whether this desktop reports the outcome of each key. An older
+    /// companion does not, and its keys must not wait for an answer.
+    private var desktopSendsResults = false
+    @Published private var demoMuted = false
+
     private var client: PadClient?
     private var pendingDial: (String, Double)?
     private var dialFlush: Task<Void, Never>?
@@ -100,6 +108,7 @@ final class AppModel: ObservableObject {
 
     private func connect(_ info: PairingInfo) {
         client?.stop()
+        desktopSendsResults = false
         let client = PadClient(info: info, deviceID: DeviceIdentity.id, deviceName: UIDevice.current.name)
         client.onState = { [weak self] state in
             #if DEBUG
@@ -131,22 +140,31 @@ final class AppModel: ObservableObject {
 
     // MARK: Input
 
+    /// A key was released on the pad. Sound and touch feedback are the
+    /// keycap's own business (`KeycapButton`); this only runs the command.
     func press(_ key: PadKey) {
-        UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         lastPressedKeyID = key.id
         if mode == .demo {
-            if let action = DefaultDeck.mac.action(forKey: key.id), case .timer(let command) = action {
-                demoTimer(command)
+            switch DefaultDeck.mac.action(forKey: key.id) {
+            case .timer(let command): demoTimer(command)
+            case .media(.mute): demoMuted.toggle()
+            case .media(.playPause): tiles.nowPlaying?.isPlaying.toggle()
+            default: break
             }
             return
         }
-        client?.send(.keyPress(.init(keyID: key.id)))
+        guard isLinked, let client else {
+            // Nothing to send it to. Say so on the key instead of doing nothing.
+            showResult(.error, on: key.id)
+            return
+        }
+        client.send(.keyPress(.init(keyID: key.id)))
+        if desktopSendsResults { awaitResult(on: key.id) }
     }
 
     /// A key held down. Timer keys reset on a hold; the Mac decides, as
     /// with every key. Other keys act as if tapped.
     func hold(_ key: PadKey) {
-        UINotificationFeedbackGenerator().notificationOccurred(.success)
         lastPressedKeyID = key.id
         if mode == .demo {
             if let action = DefaultDeck.mac.action(forKey: key.id), case .timer = action {
@@ -154,7 +172,60 @@ final class AppModel: ObservableObject {
             }
             return
         }
-        client?.send(.keyPress(.init(keyID: key.id, held: true)))
+        guard isLinked, let client else {
+            showResult(.error, on: key.id)
+            return
+        }
+        client.send(.keyPress(.init(keyID: key.id, held: true)))
+    }
+
+    // MARK: Key state
+
+    /// What a key's cap should show: a running command or its outcome if
+    /// there is one, otherwise whether the key's function is on.
+    func keyState(for key: PadKey) -> KeyFunctionState {
+        if let result = keyResults[key.id] { return result }
+        // TODO(core): outside the demo, take the action id from
+        // `deck.actionIDs` and the on/off values from the controller state.
+        guard mode == .demo else { return .idle }
+        let actionID: String?
+        switch DefaultDeck.mac.action(forKey: key.id) {
+        case .media(.mute): actionID = "system.mute"
+        case .media(.playPause): actionID = "media.playPause"
+        case .timer(.toggle): actionID = "timer.toggle"
+        default: actionID = nil
+        }
+        return KeyFunctionState.derive(actionID: actionID, playing: tiles.nowPlaying?.isPlaying,
+                                       muted: demoMuted, timerRunning: tiles.timer.isRunning)
+    }
+
+    /// The desktop ran a key's command, or could not.
+    func noteKeyResult(keyID: String, ok: Bool) {
+        desktopSendsResults = true
+        showResult(ok ? .success : .error, on: keyID)
+    }
+
+    /// Pending until the desktop answers. No answer in time is a failure.
+    private func awaitResult(on keyID: String) {
+        keyResults[keyID] = .pending
+        resultTimers[keyID]?.cancel()
+        resultTimers[keyID] = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(InteractionTiming.pendingTimeout * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            self?.showResult(.error, on: keyID)
+        }
+    }
+
+    private func showResult(_ state: KeyFunctionState, on keyID: String) {
+        if state == .error { FeedbackEngine.shared.play(.error) }
+        keyResults[keyID] = state
+        resultTimers[keyID]?.cancel()
+        resultTimers[keyID] = Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: UInt64(InteractionTiming.resultFlash * 1_000_000_000))
+            guard !Task.isCancelled else { return }
+            self?.keyResults[keyID] = nil
+            self?.resultTimers[keyID] = nil
+        }
     }
 
     func setDial(_ dial: PadDial, to value: Double) {
