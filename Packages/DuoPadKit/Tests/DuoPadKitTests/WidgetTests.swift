@@ -164,6 +164,26 @@ final class WidgetTests: XCTestCase {
         XCTAssertEqual(timer.snapshot(at: 70), FocusTimer().snapshot(at: 70))
     }
 
+    // MARK: Main clock
+
+    func testMainClockListsMacLinkAppAndTimers() throws {
+        let clock = try XCTUnwrap(WidgetRegistry.widget(WidgetID.mainClock))
+        let now = Date(timeIntervalSinceReferenceDate: 1_000)
+        var c = WidgetContext()
+        c.linked = true
+        c.frontAppName = "Figma"
+        c.timerSeconds = 75
+        var data = WidgetProviders.data(for: clock, context: c, now: now)
+        XCTAssertEqual(data.status, .connected)
+        XCTAssertEqual(data.metadata.map(\.label), ["MAC", "APP", "TIMER"])
+        XCTAssertEqual(data.metadata.map(\.value), ["LINKED", "FIGMA", ClockFormat.string(seconds: 75)])
+
+        c.linked = false
+        data = WidgetProviders.data(for: clock, context: c, now: now)
+        XCTAssertEqual(data.metadata.map(\.value).prefix(2), ["NO LINK", "--"])
+        XCTAssertEqual(data.status, .connected, "the time itself is always live")
+    }
+
     // MARK: World clock
 
     func testWorldClockReadsCityTimeAndOffset() throws {

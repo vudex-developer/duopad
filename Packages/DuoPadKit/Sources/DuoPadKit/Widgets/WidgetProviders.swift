@@ -41,7 +41,7 @@ public enum WidgetProviders {
     public static func data(provider: String, context c: WidgetContext, now: Date) -> WidgetData {
         switch provider {
         case "daily": return daily(c, now)
-        case "clock": return WidgetData(source: phoneSource, status: .connected, updatedAt: now, title: "DESK CLOCK")
+        case "clock": return clock(c, now)
         case "focus": return focus(c, now)
         case "worldclock": return worldClock(c, now)
         case "calendar": return calendar(now)
@@ -69,6 +69,25 @@ public enum WidgetProviders {
     /// are the demo's own, and say so. With no link nothing old is kept.
     private static func macStatus(_ c: WidgetContext) -> WidgetDataStatus {
         c.demoMode ? .demo : (c.linked ? .connected : .disconnected)
+    }
+
+    /// The main clock. The time is the phone's own; beside it the clock
+    /// lists what the app already knows, so the largest LCD is not just a
+    /// time: the Mac link, its front app, the Mac timer and, while it runs,
+    /// the focus timer. Each line says plainly when the Mac is not there.
+    private static func clock(_ c: WidgetContext, _ now: Date) -> WidgetData {
+        let status = macStatus(c)
+        var fields = [
+            WidgetField("MAC", status == .connected ? "LINKED" : (c.demoMode ? "DEMO" : "NO LINK")),
+            WidgetField("APP", status == .disconnected ? "--" : (c.frontAppName ?? "--").uppercased()),
+            WidgetField("TIMER", ClockFormat.string(seconds: c.timerSeconds)),
+        ]
+        let focus = c.focus.snapshot(at: now.timeIntervalSinceReferenceDate)
+        if focus.isRunning {
+            fields.append(WidgetField(focus.phase.label, ClockFormat.string(seconds: focus.remaining.rounded(.up))))
+        }
+        return WidgetData(source: phoneSource, status: .connected, updatedAt: now, title: "DESK CLOCK",
+                          metadata: fields)
     }
 
     private static func daily(_ c: WidgetContext, _ now: Date) -> WidgetData {

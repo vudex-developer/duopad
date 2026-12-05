@@ -278,10 +278,25 @@ private struct MainFace: View {
         let u = unit
         switch shown.widget.rendererId {
         case "clock":
-            if look.style.treatment == .analog {
-                AnalogClock(now: now).frame(width: 300 * u, height: 300 * u).frame(maxWidth: .infinity)
-            } else {
-                LCDBig(text: LCDTime.clock(now), size: 236 * u).padding(.leading, 22 * u)
+            // The time on the left, what the app knows on the right.
+            HStack(alignment: .center, spacing: 20 * u) {
+                if look.style.treatment == .analog {
+                    AnalogClock(now: now).frame(width: 300 * u, height: 300 * u)
+                } else {
+                    LCDBig(text: LCDTime.clock(now), size: 200 * u)
+                }
+                Spacer(minLength: 0)
+                VStack(alignment: .leading, spacing: 10 * u) {
+                    ForEach(data.metadata, id: \.self) { field in
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(field.label).font(look.font(24 * u)).opacity(0.7)
+                            Text(field.value).font(look.font(34 * u))
+                        }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.5)
+                    }
+                }
+                .frame(width: 166 * u, alignment: .leading)
             }
         case "focus":
             VStack(alignment: .leading, spacing: 6 * u) {
