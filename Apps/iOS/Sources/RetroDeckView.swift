@@ -352,17 +352,20 @@ struct RetroCapFace: View {
     var body: some View {
         ZStack {
             Image(uiImage: Retro.image(art)).resizable().interpolation(.high)
-            VStack(spacing: size.height * 0.06) {
+            // Sizes measured on the design render: the symbol is about a
+            // fifth of the cap, drawn in outline, and the name sits under it
+            // in bold capitals a little over a tenth of the cap.
+            VStack(spacing: size.height * 0.07) {
                 if !symbol.isEmpty {
-                    Image(systemName: symbol)
-                        .font(.system(size: min(size.width, size.height) * 0.27, weight: .semibold))
-                        .frame(height: size.height * 0.3)
+                    Image(systemName: Self.outline(symbol))
+                        .font(.system(size: min(size.width, size.height) * 0.2, weight: .medium))
+                        .frame(height: size.height * 0.24)
                 }
                 if !title.isEmpty {
                     Text(title.uppercased())
-                        .font(Retro.legendFont(min(size.width, size.height) * 0.15))
+                        .font(.system(size: min(size.width, size.height) * 0.115, weight: .bold))
                         .lineLimit(1)
-                        .minimumScaleFactor(0.55)
+                        .minimumScaleFactor(0.6)
                 }
             }
             .foregroundStyle(colour)
@@ -372,6 +375,14 @@ struct RetroCapFace: View {
             .padding(.bottom, size.height * 0.1)
         }
         .frame(width: size.width, height: size.height)
+    }
+
+    /// The render uses outlined symbols. A deck may name a filled one, so
+    /// the outlined twin is used where the system has it.
+    static func outline(_ symbol: String) -> String {
+        guard symbol.hasSuffix(".fill") else { return symbol }
+        let plain = String(symbol.dropLast(5))
+        return UIImage(systemName: plain) == nil ? symbol : plain
     }
 }
 
