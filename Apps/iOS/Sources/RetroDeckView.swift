@@ -19,6 +19,30 @@ struct RetroDeckView: View {
     @State private var showTip = true
     @State private var showWidgets = false
 
+    /// The plate's top rows, in `desk_top.png`, cover the top
+    /// `deskTopRows` of the plate; `tools/themes/make_desk_spacer.py` makes
+    /// them with a strip of empty panel let in below the rim.
+    static let deskTopRows: CGFloat = 0.075
+
+    /// Fills the band left above the Desk plate on the folded cover held
+    /// upright with more of the panel, instead of black. It is drawn from
+    /// the band's top down over the plate's own top rows, so everything
+    /// below (the header, the link lamp, the LCDs) keeps its place.
+    @ViewBuilder
+    private func deskTop(fit: RetroFit, band: CGFloat) -> some View {
+        let image = kind == .desk ? Retro.image("desk_top") : UIImage()
+        if image.size.width > 0 {
+            let height = band + fit.size.height * Self.deskTopRows
+            Image(uiImage: image)
+                .resizable()
+                .interpolation(.high)
+                .accessibilityHidden(true)
+                .allowsHitTesting(false)
+                .frame(width: fit.size.width, height: height)
+                .position(x: fit.size.width / 2, y: height / 2 - band)
+        }
+    }
+
     var body: some View {
         GeometryReader { geo in
             if let screen = RetroLayout.screen(kind) {
@@ -30,6 +54,9 @@ struct RetroDeckView: View {
                         .resizable()
                         .interpolation(.high)
                         .accessibilityHidden(true)
+                    if band > 0.5 {
+                        deskTop(fit: fit, band: band)
+                    }
                     RetroKeys(kind: kind, screen: screen, fit: fit, deck: deck)
                     LCDLayer(engine: model.widgets, kind: kind, screen: screen, fit: fit, deck: deck,
                              leadingCut: max(0, leadingInset - (geo.size.width - fit.size.width) / 2),
