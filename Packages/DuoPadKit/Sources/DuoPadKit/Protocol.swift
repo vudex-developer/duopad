@@ -21,6 +21,7 @@ public enum PadMessage: Equatable, Sendable {
     case keyPress(KeyPress)           // phone -> desktop
     case dialChange(DialChange)       // phone -> desktop
     case tileAction(TileAction)       // phone -> desktop
+    case plan(PlanReport)             // phone -> desktop, after welcome and on change
     // State
     case tiles(TileState)             // desktop -> phone
     case levels(AudioLevels)          // desktop -> phone, many times a second
@@ -86,6 +87,13 @@ public enum PadMessage: Equatable, Sendable {
         }
     }
 
+    /// What the phone's licence allows, so the desktop editor can apply the
+    /// free plan's limit on user-defined keys. Older desktops ignore it.
+    public struct PlanReport: Codable, Equatable, Sendable {
+        public var isPro: Bool
+        public init(isPro: Bool) { self.isPro = isPro }
+    }
+
     public struct TileAction: Codable, Equatable, Sendable {
         public var timer: TimerCommand
         public init(timer: TimerCommand) { self.timer = timer }
@@ -96,7 +104,7 @@ extension PadMessage: Codable {
     private enum Keys: String, CodingKey { case v, type, payload }
 
     private enum Kind: String, Codable {
-        case hello, challenge, auth, welcome, reject, deck, keyPress, dialChange, tileAction, tiles, levels
+        case hello, challenge, auth, welcome, reject, deck, keyPress, dialChange, tileAction, tiles, levels, plan
     }
 
     public init(from decoder: Decoder) throws {
@@ -117,6 +125,7 @@ extension PadMessage: Codable {
         case .tileAction: self = .tileAction(try c.decode(TileAction.self, forKey: .payload))
         case .tiles: self = .tiles(try c.decode(TileState.self, forKey: .payload))
         case .levels: self = .levels(try c.decode(AudioLevels.self, forKey: .payload))
+        case .plan: self = .plan(try c.decode(PlanReport.self, forKey: .payload))
         }
     }
 
@@ -135,6 +144,7 @@ extension PadMessage: Codable {
         case .tileAction(let p): try c.encode(Kind.tileAction, forKey: .type); try c.encode(p, forKey: .payload)
         case .tiles(let p): try c.encode(Kind.tiles, forKey: .type); try c.encode(p, forKey: .payload)
         case .levels(let p): try c.encode(Kind.levels, forKey: .type); try c.encode(p, forKey: .payload)
+        case .plan(let p): try c.encode(Kind.plan, forKey: .type); try c.encode(p, forKey: .payload)
         }
     }
 }

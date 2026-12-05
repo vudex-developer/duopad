@@ -11,9 +11,13 @@ public struct PadKey: Codable, Hashable, Identifiable, Sendable {
     public var tint: String
     /// How a skeuomorphic theme should colour the keycap. nil means a plain cap.
     public var emphasis: KeyEmphasis?
+    /// true for a user-defined key beyond what the plan includes. The phone
+    /// draws it dimmed and the desktop does not run it. Absent otherwise.
+    public var locked: Bool?
 
     public init(id: String = UUID().uuidString, title: String, symbol: String, tint: String = "#3A3A3C",
-                emphasis: KeyEmphasis? = nil) {
+                emphasis: KeyEmphasis? = nil, locked: Bool? = nil) {
+        self.locked = locked
         self.id = id
         self.title = title
         self.symbol = symbol
@@ -150,6 +154,18 @@ public struct BoundDeck: Codable, Hashable, Sendable {
             pages: pages.map { PadPage(id: $0.id, title: $0.title, keys: $0.bindings.map(\.key)) },
             dials: dials
         )
+    }
+
+    /// The face with the given keys marked as locked.
+    public func face(locking locked: Set<String>) -> PadDeck {
+        var deck = face
+        guard !locked.isEmpty else { return deck }
+        for p in deck.pages.indices {
+            for k in deck.pages[p].keys.indices where locked.contains(deck.pages[p].keys[k].id) {
+                deck.pages[p].keys[k].locked = true
+            }
+        }
+        return deck
     }
 
     public func action(forKey id: String) -> KeyAction? {

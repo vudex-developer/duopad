@@ -8,7 +8,8 @@ public enum DefaultDeck {
 
     public static let volumeDialID = "dial.volume"
 
-    /// Ordered so the first six work as the free cover-screen set.
+    /// The built-in keys, most used first. They are free and do not count
+    /// toward the free plan's limit on user-defined keys.
     public static let mac = BoundDeck(
         name: "Main",
         pages: [
