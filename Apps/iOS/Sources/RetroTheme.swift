@@ -109,6 +109,13 @@ struct RetroScreen: Decodable {
         let length: Double
         let minAngle: Double
         let maxAngle: Double
+        /// Where the plate prints the meter's name ("VU"), for themes that
+        /// print it somewhere other than left of the hub, or more than
+        /// once. Another gauge writes its name on the first and blanks
+        /// the rest.
+        let labels: [[Double]]?
+        /// The colour of the meter face, for those patches.
+        let face: String?
     }
 
     let size: [Double]

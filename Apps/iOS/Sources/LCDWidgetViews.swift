@@ -539,16 +539,23 @@ struct GaugeLayer: View {
                     let data = engine.data(for: shown, model: model, now: timeline.date)
                     ZStack {
                         // The plate has "VU" printed on it. Cover it with
-                        // this gauge's own name.
-                        Text(data.title)
-                            .font(Retro.legendFont(length * 0.2))
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
-                            .foregroundStyle(Retro.legend)
-                            .frame(width: length * 0.62, height: length * 0.3)
-                            .background(RoundedRectangle(cornerRadius: length * 0.06)
-                                .fill(Retro.body).blur(radius: max(1, length * 0.025)))
-                            .position(x: hub.x - length * 0.58, y: hub.y - length * 0.06)
+                        // this gauge's own name. Most themes print it left
+                        // of the hub; a theme that differs lists the places.
+                        let spots = meter.labels.map { $0.map { fit.rect($0) } }
+                            ?? [CGRect(x: hub.x - length * 0.89, y: hub.y - length * 0.21,
+                                       width: length * 0.62, height: length * 0.3)]
+                        ForEach(Array(spots.enumerated()), id: \.offset) { index, spot in
+                            Text(index == 0 ? data.title : "")
+                                .font(Retro.legendFont(min(length * 0.2, spot.height * 0.7)))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.5)
+                                .foregroundStyle(Retro.legend)
+                                .frame(width: spot.width, height: spot.height)
+                                .background(RoundedRectangle(cornerRadius: spot.height * 0.2)
+                                    .fill(meter.face.map { Color(hex: $0) } ?? Retro.body)
+                                    .blur(radius: max(1, spot.height * 0.08)))
+                                .position(x: spot.midX, y: spot.midY)
+                        }
                         if let tag = shown.isPreview ? "PREVIEW" : data.statusLabel {
                             note(tag, hub: hub, length: length)
                         }
