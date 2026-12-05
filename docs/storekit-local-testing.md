@@ -13,6 +13,10 @@ xcodegen
 xcodebuild test -scheme DuoPad -destination 'platform=iOS Simulator,name=<기기 이름>' -only-testing:DuoPadStoreTests
 ```
 
+주의: `CODE_SIGNING_ALLOWED=NO`를 붙이면 StoreKit 설정 파일이 테스트에 연결되지 않아 8개가 "Pro did not load from DuoPad.storekit"로 실패하고 구매 복원 테스트가 멈춥니다. 이 테스트는 서명 옵션을 빼고 실행합니다(시뮬레이터는 기본 임시 서명으로 충분). 맥미니 첫 실행(bda1f50, iPhone Duo 시뮬레이터): 10개 모두 통과.
+
+앱을 Xcode 스킴 없이(예: `simctl launch`) 실행하면 로컬 설정 파일 대신 Apple의 Sandbox 스토어에 연결되므로, 시뮬레이터에 Apple 계정이 없을 때 시스템 로그인 창이 한 번 뜰 수 있습니다. 앱 코드에서 로그인을 요청하는 호출(`AppStore.sync`)은 Restore Purchases 버튼에만 있습니다.
+
 `Apps/iOS/Tests/StoreKitLocalTests.swift`가 확인하는 것:
 
 | 테스트 | 확인 내용 |
