@@ -200,7 +200,7 @@ extension EntitlementManager {
             return isPro ? "Included with Pro" : "Comes with Pro"
         case .purchase:
             if entitlements.ownedPacks.contains(item.id) { return "Owned" }
-            return item.priceKRW.map(Pricing.won) ?? ""
+            return item.priceUSDCents.map { Pricing.usd(cents: $0) } ?? ""
         }
     }
 }
@@ -315,7 +315,7 @@ private struct StoreItemSheet: View {
                     Button {
                         confirmTest = true
                     } label: {
-                        Text("Test Purchase \(item.priceKRW.map(Pricing.won) ?? "")")
+                        Text("Test Purchase \(item.priceUSDCents.map { Pricing.usd(cents: $0) } ?? "")")
                             .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
                     }
                     .buttonStyle(.borderedProminent)

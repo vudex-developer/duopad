@@ -350,10 +350,10 @@ final class StoreCatalogTests: XCTestCase {
         for item in catalog.items {
             XCTAssertTrue(item.id.hasPrefix(item.kind.rawValue + "."), item.id)
             if item.availability == .purchase {
-                XCTAssertTrue(Pricing.packRangeKRW.contains(item.priceKRW ?? 0), item.id)
+                XCTAssertTrue(Pricing.packRangeUSDCents.contains(item.priceUSDCents ?? 0), item.id)
                 XCTAssertEqual(item.requirement, .pack(item.id))
             } else {
-                XCTAssertNil(item.priceKRW, item.id)
+                XCTAssertNil(item.priceUSDCents, item.id)
             }
         }
         for (kind, id) in DesignSelection.defaults {
@@ -362,8 +362,10 @@ final class StoreCatalogTests: XCTestCase {
         }
         XCTAssertEqual(catalog.requirement(forTheme: "retro-original"), .free)
         XCTAssertEqual(catalog.requirement(forTheme: "not-listed"), .pro)
-        XCTAssertEqual(Pricing.won(24_900), "₩24,900")
-        XCTAssertEqual(Pricing.won(900), "₩900")
+        XCTAssertEqual(Pricing.usd(cents: 499), "$4.99")
+        XCTAssertEqual(Pricing.usd(cents: 205), "$2.05")
+        XCTAssertEqual(StoreCatalog.standard.item(id: "lcd.oled")?.priceUSDCents, 299)
+        XCTAssertEqual(StoreCatalog.standard.item(id: "dial.matte-black")?.priceUSDCents, 199)
     }
 
     func testSelectionFallsBackWithoutLosingTheChoice() throws {

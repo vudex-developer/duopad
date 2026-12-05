@@ -17,17 +17,12 @@ public enum Pricing {
     /// App Store product is loaded.
     public static let proUSD = "19.99"
     public static let proDisplay = "$19.99"
-    /// Design packs. Still the plan's won figures; not yet set as global tiers.
-    public static let packRangeKRW = 3_900...9_900
+    /// Design packs are priced in US cents, between 1.99 and 4.99 dollars.
+    public static let packRangeUSDCents = 199...499
 
-    public static func won(_ amount: Int) -> String {
-        let digits = String(amount)
-        var out = ""
-        for (offset, character) in digits.enumerated() {
-            if offset > 0, (digits.count - offset) % 3 == 0 { out.append(",") }
-            out.append(character)
-        }
-        return "₩" + out
+    public static func usd(cents: Int) -> String {
+        let rest = cents % 100
+        return "$\(cents / 100)." + (rest < 10 ? "0\(rest)" : "\(rest)")
     }
 }
 
@@ -43,19 +38,19 @@ public struct StoreItem: Codable, Hashable, Identifiable, Sendable {
     public var tagline: String
     public var availability: Availability
     /// Only for items bought on their own.
-    public var priceKRW: Int?
+    public var priceUSDCents: Int?
     /// A few "#RRGGBB" colours that stand for the item where there is no picture yet.
     public var swatch: [String]
 
     public init(id: String, kind: PackKind, contentID: String, name: String, tagline: String,
-                availability: Availability, priceKRW: Int? = nil, swatch: [String] = []) {
+                availability: Availability, priceUSDCents: Int? = nil, swatch: [String] = []) {
         self.id = id
         self.kind = kind
         self.contentID = contentID
         self.name = name
         self.tagline = tagline
         self.availability = availability
-        self.priceKRW = availability == .purchase ? priceKRW : nil
+        self.priceUSDCents = availability == .purchase ? priceUSDCents : nil
         self.swatch = swatch
     }
 
@@ -93,10 +88,8 @@ public struct StoreCatalog: Codable, Equatable, Sendable {
 
 public extension StoreCatalog {
     /// Which of the four launch themes is free, part of Pro, or sold on its
-    /// own. NOT DECIDED YET: change a line here and nothing else.
-    ///
-    /// The values below follow the last decision on record (Retro free, the
-    /// other three with Pro).
+    /// own (decided 2026-12-05: Retro free, the other three with Pro). To
+    /// change it, change a line here and nothing else.
     static let themeAvailability: [String: Availability] = [
         "retro-original": .included,
         "minimal": .pro,
@@ -104,22 +97,22 @@ public extension StoreCatalog {
         "color-pop-pearl-pink": .pro,
     ]
 
-    /// Prototype prices by kind, inside the 3,900 to 9,900 won range.
-    /// Placeholders until prices are set.
-    static let packPriceKRW: [PackKind: Int] = [
-        .theme: 9_900, .keycap: 4_900, .lcd: 5_900, .dial: 3_900, .sound: 3_900, .preset: 6_900,
+    /// Pack prices by kind, in US cents (decided 2026-12-05). A theme's
+    /// price applies only if `themeAvailability` sells it on its own.
+    static let packPriceUSDCents: [PackKind: Int] = [
+        .theme: 499, .keycap: 299, .lcd: 299, .dial: 199, .sound: 199, .preset: 199,
     ]
 
     private static func theme(_ id: String, _ name: String, _ tagline: String, _ swatch: [String]) -> StoreItem {
         StoreItem(id: "theme.\(id)", kind: .theme, contentID: id, name: name, tagline: tagline,
-                  availability: themeAvailability[id] ?? .pro, priceKRW: packPriceKRW[.theme], swatch: swatch)
+                  availability: themeAvailability[id] ?? .pro, priceUSDCents: packPriceUSDCents[.theme], swatch: swatch)
     }
 
     private static func pack(_ kind: PackKind, _ slug: String, _ name: String, _ tagline: String,
                              _ swatch: [String], included: Bool = false, contentID: String? = nil) -> StoreItem {
         StoreItem(id: "\(kind.rawValue).\(slug)", kind: kind, contentID: contentID ?? slug, name: name,
                   tagline: tagline, availability: included ? .included : .purchase,
-                  priceKRW: packPriceKRW[kind], swatch: swatch)
+                  priceUSDCents: packPriceUSDCents[kind], swatch: swatch)
     }
 
     static let standard = StoreCatalog(items: [
