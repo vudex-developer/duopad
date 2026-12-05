@@ -11,13 +11,19 @@ struct RetroDeckView: View {
     /// The screen's leading safe-area inset. This view fills the screen, so
     /// it cannot read the inset itself.
     var leadingInset: CGFloat = 0
+    /// Space that may be left free at the top, for the cover camera when the
+    /// folded phone is upright. The whole screen image moves down, but only
+    /// by the height it does not need at its own proportions.
+    var topInset: CGFloat = 0
     /// The wordmark opens settings. Say so on the LCD for the first seconds.
     @State private var showTip = true
 
     var body: some View {
         GeometryReader { geo in
             if let screen = RetroLayout.screen(kind) {
-                let fit = RetroFit(screen: screen, in: geo.size)
+                let natural = geo.size.width * CGFloat(screen.size[1]) / CGFloat(max(screen.size[0], 1))
+                let band = min(topInset, max(0, geo.size.height - natural))
+                let fit = RetroFit(screen: screen, in: CGSize(width: geo.size.width, height: geo.size.height - band))
                 ZStack {
                     Image(uiImage: Retro.image("\(kind.rawValue)_plate"))
                         .resizable()
@@ -49,7 +55,7 @@ struct RetroDeckView: View {
                 }
                 .frame(width: fit.size.width, height: fit.size.height)
                 .coordinateSpace(name: RetroSpace.name)
-                .position(x: geo.size.width / 2, y: geo.size.height / 2)
+                .position(x: geo.size.width / 2, y: band + (geo.size.height - band) / 2)
             } else {
                 // The artwork is part of the app, so this only shows if a
                 // build left the Retro resources out.

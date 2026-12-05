@@ -32,7 +32,8 @@ struct PadView: View {
                     openSettings: { showSettings = true },
                     openPro: { showPro = true })
 
-                RetroDeckView(kind: kind, deck: deck, leadingInset: safe.safeAreaInsets.leading)
+                RetroDeckView(kind: kind, deck: deck, leadingInset: safe.safeAreaInsets.leading,
+                              topInset: Self.cameraBand(posture: posture, size: size, insets: safe.safeAreaInsets))
                     .id(kind)
             }
             .ignoresSafeArea()
@@ -42,6 +43,15 @@ struct PadView: View {
         .readHinge(into: $hinge)
         .sheet(isPresented: $showSettings) { SettingsView(postureOverride: $postureOverride) }
         .sheet(isPresented: $showPro) { ProSheet() }
+    }
+
+    /// On the folded cover held upright the camera sits in a top corner, and
+    /// the system reports it as an inset on that side only. The screen image
+    /// is moved below a band of the same size instead of being squeezed
+    /// sideways.
+    static func cameraBand(posture: Posture, size: CGSize, insets: EdgeInsets) -> CGFloat {
+        guard posture == .cover, size.height > size.width else { return 0 }
+        return max(insets.top, insets.leading, insets.trailing)
     }
 
     /// Pocket is the folded cover screen on its side. Desk is the half-open
