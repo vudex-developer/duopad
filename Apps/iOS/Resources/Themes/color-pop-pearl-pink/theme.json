@@ -27,12 +27,12 @@
   "palette": {
     "lcdInk": "#F7DEF1",
     "lcdBackground": "#321C31",
-    "accentLight": "#FB63CF",
+    "accentLight": "#FD61CE",
     "body": "#F4DDE7",
-    "legend": "#080E17",
-    "legendOnGo": "#2C1723",
-    "accent": "#FDB9D9",
-    "go": "#C8ECE9",
+    "legend": "#090F18",
+    "legendOnGo": "#2C1924",
+    "accent": "#FDB4D5",
+    "go": "#C5EAE6",
     "capPlain": "#FEF2F8"
   },
   "materialStyle": "satin",
