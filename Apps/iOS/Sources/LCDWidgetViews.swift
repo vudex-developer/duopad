@@ -174,7 +174,7 @@ struct LCDLayer: View {
             LCDGlass(unit: u).place(fit.rect(rect))
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12 * u) {
-                    Text(shown.widget.rendererId == "clock" ? look.style.headline : shown.widget.widgetName.uppercased())
+                    Text(shown.widget.rendererId == "clock" ? look.headline : shown.widget.widgetName.uppercased())
                         .lineLimit(1)
                     if let tag = engine.tag(for: shown, data: data) { LCDTag(text: tag, size: 26 * u) }
                     Spacer()
@@ -704,7 +704,10 @@ struct LCDTag: View {
             .fixedSize()
             .foregroundStyle(look.paper)
             .padding(.horizontal, size * 0.25)
-            .background(look.ink)
+            // A shape, not a bare colour: a colour background spreads into
+            // the safe area next to it, which on the cover screen is the
+            // strip beside the camera.
+            .background(Rectangle().fill(look.ink))
     }
 }
 
