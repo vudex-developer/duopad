@@ -353,13 +353,13 @@ struct RetroCapFace: View {
         ZStack {
             Image(uiImage: Retro.image(art)).resizable().interpolation(.high)
             // Sizes measured on the design render: the symbol is about a
-            // fifth of the cap, drawn in outline, and the name sits under it
+            // quarter of the cap, drawn in outline, and the name sits under it
             // in bold capitals a little over a tenth of the cap.
-            VStack(spacing: size.height * 0.07) {
+            VStack(spacing: size.height * 0.065) {
                 if !symbol.isEmpty {
                     Image(systemName: Self.outline(symbol))
-                        .font(.system(size: min(size.width, size.height) * 0.2, weight: .medium))
-                        .frame(height: size.height * 0.24)
+                        .font(.system(size: min(size.width, size.height) * 0.25, weight: .regular))
+                        .frame(height: size.height * 0.26)
                 }
                 if !title.isEmpty {
                     Text(title.uppercased())
