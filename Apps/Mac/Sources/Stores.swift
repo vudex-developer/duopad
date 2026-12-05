@@ -61,6 +61,15 @@ enum SecretStore {
     }
 
     static func loadOrCreate() -> String {
+        #if DEBUG
+        // An unsigned build is a new program to the keychain every time it
+        // is rebuilt, and the keychain's question stops it starting. For a
+        // test run, DUOPAD_EPHEMERAL_SECRET=1 uses a secret that lives only
+        // in memory and leaves the keychain alone.
+        if ProcessInfo.processInfo.environment["DUOPAD_EPHEMERAL_SECRET"] == "1" {
+            return Handshake.randomHex(bytes: 32)
+        }
+        #endif
         var q = query
         q[kSecReturnData as String] = true
         q[kSecMatchLimit as String] = kSecMatchLimitOne

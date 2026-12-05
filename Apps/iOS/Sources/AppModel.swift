@@ -235,6 +235,7 @@ final class AppModel: ObservableObject {
             return
         }
         client.send(.keyPress(.init(keyID: key.id, held: true)))
+        if desktopSendsResults { awaitResult(on: key.id) }
     }
 
     // MARK: Key state
@@ -244,11 +245,11 @@ final class AppModel: ObservableObject {
     func keyState(for key: PadKey) -> KeyFunctionState {
         if let result = keyResults[key.id] { return result }
         // The deck names each key's action. Values the Mac does not report
-        // (mute outside the demo, recording, camera, focus) stay unknown,
+        // (recording, camera, focus) stay unknown,
         // and an unknown value never shows a key as on.
         return KeyFunctionState.derive(actionID: deck.actionIDs?[key.id],
                                        playing: tiles.nowPlaying?.isPlaying,
-                                       muted: mode == .demo ? demoMuted : nil,
+                                       muted: mode == .demo ? demoMuted : tiles.muted,
                                        timerRunning: tiles.timer.isRunning)
     }
 
@@ -345,6 +346,7 @@ extension AppModel {
         state.volume = volumeDial?.value ?? 0
         state.brightness = Double(UIScreen.main.brightness)
         state.playing = tiles.nowPlaying?.isPlaying == true
+        state.muted = mode == .demo ? demoMuted : tiles.muted
         state.currentApp = tiles.frontApp?.name
         state.trackTitle = tiles.nowPlaying?.title
         state.timerSeconds = timerSeconds(at: Date())

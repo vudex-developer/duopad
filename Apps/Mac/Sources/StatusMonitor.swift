@@ -8,6 +8,9 @@ final class StatusMonitor {
 
     private var frontApp: FrontAppTile?
     private var nowPlaying: NowPlayingTile?
+    private var muted: Bool?
+    /// Reads whether sound output is muted.
+    var readMuted: (() -> Bool?)?
     private var watch = Stopwatch()
     private var pollTimer: Timer?
     private var observer: NSObjectProtocol?
@@ -15,7 +18,7 @@ final class StatusMonitor {
     private var now: Double { Date().timeIntervalSinceReferenceDate }
 
     func snapshot() -> TileState {
-        TileState(frontApp: frontApp, nowPlaying: nowPlaying, timer: watch.tile(at: now))
+        TileState(frontApp: frontApp, nowPlaying: nowPlaying, timer: watch.tile(at: now), muted: muted)
     }
 
     func start() {
@@ -33,6 +36,17 @@ final class StatusMonitor {
             Task { @MainActor in self?.pollNowPlaying() }
         }
         pollNowPlaying()
+    }
+
+    /// A key just changed playback or sound. Read the new state now and
+    /// once more shortly after, instead of waiting for the next poll: a
+    /// player takes a moment to act on a media key.
+    func refreshSoon() {
+        pollNowPlaying()
+        Task { @MainActor [weak self] in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            self?.pollNowPlaying()
+        }
     }
 
     func timer(_ command: TimerCommand) {
@@ -60,10 +74,12 @@ final class StatusMonitor {
         for (bundleID, name) in players {
             guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty else { continue }
             let source = """
-            tell application "\(name)"
-                if player state is stopped then return ""
-                return (name of current track) & "\\n" & (artist of current track) & "\\n" & ((player state is playing) as text)
-            end tell
+            with timeout of 2 seconds
+                tell application "\(name)"
+                    if player state is stopped then return ""
+                    return (name of current track) & "\\n" & (artist of current track) & "\\n" & ((player state is playing) as text)
+                end tell
+            end timeout
             """
             guard let text = NSAppleScript(source: source)?.executeAndReturnError(nil).stringValue,
                   !text.isEmpty else { continue }
@@ -73,8 +89,10 @@ final class StatusMonitor {
             if tile.isPlaying || found == nil { found = tile }
             if tile.isPlaying { break }
         }
-        if found != nowPlaying {
+        let nowMuted = readMuted?()
+        if found != nowPlaying || nowMuted != muted {
             nowPlaying = found
+            muted = nowMuted
             publish()
         }
     }

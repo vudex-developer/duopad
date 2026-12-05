@@ -35,12 +35,16 @@ public struct TileState: Codable, Hashable, Sendable {
     public var frontApp: FrontAppTile?
     public var nowPlaying: NowPlayingTile?
     public var timer: TimerTile
+    /// Whether the desktop's sound output is muted. nil when the desktop
+    /// does not say, or the output device has no mute.
+    public var muted: Bool?
 
     public init(frontApp: FrontAppTile? = nil, nowPlaying: NowPlayingTile? = nil,
-                timer: TimerTile = TimerTile(elapsed: 0, isRunning: false)) {
+                timer: TimerTile = TimerTile(elapsed: 0, isRunning: false), muted: Bool? = nil) {
         self.frontApp = frontApp
         self.nowPlaying = nowPlaying
         self.timer = timer
+        self.muted = muted
     }
 }
 

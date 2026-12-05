@@ -21,9 +21,12 @@ final class ActionRunner {
                 return false
             }
             return NSWorkspace.shared.open(url)
+        case .media(.mute):
+            // Set directly, so it does not depend on the Accessibility
+            // permission and the result is known. The key is the fallback.
+            return toggleMute() ?? media(.mute)
         case .media(let command):
-            media(command)
-            return true
+            return media(command)
         case .timer, .none:
             return true
         }
@@ -73,7 +76,9 @@ final class ActionRunner {
 
     // MARK: Media keys
 
-    private func media(_ command: MediaCommand) {
+    private func media(_ command: MediaCommand) -> Bool {
+        // Without the Accessibility permission the system drops the events.
+        guard AXIsProcessTrusted() else { return false }
         let key: Int32
         switch command {
         case .playPause: key = NX_KEYTYPE_PLAY
@@ -89,11 +94,33 @@ final class ActionRunner {
             let event = NSEvent.otherEvent(with: .systemDefined, location: .zero, modifierFlags: flags,
                                            timestamp: 0, windowNumber: 0, context: nil,
                                            subtype: 8, data1: data1, data2: -1)
-            event?.cgEvent?.post(tap: .cghidEventTap)
+            guard let cgEvent = event?.cgEvent else { return false }
+            cgEvent.post(tap: .cghidEventTap)
         }
+        return true
     }
 
     // MARK: Volume
+
+    /// Whether sound output is muted. nil when the output device has no
+    /// mute, as with many displays.
+    func isMuted() -> Bool? {
+        var error: NSDictionary?
+        guard let result = NSAppleScript(source: "output muted of (get volume settings)")?
+            .executeAndReturnError(&error), error == nil,
+              result.descriptorType == typeTrue || result.descriptorType == typeFalse
+                || result.descriptorType == typeBoolean else { return nil }
+        return result.booleanValue
+    }
+
+    /// Flips mute. Returns nil when it could not be set this way.
+    private func toggleMute() -> Bool? {
+        guard let muted = isMuted() else { return nil }
+        var error: NSDictionary?
+        NSAppleScript(source: "set volume output muted \(muted ? "false" : "true")")?.executeAndReturnError(&error)
+        guard error == nil, isMuted() == !muted else { return nil }
+        return true
+    }
 
     func setVolume(_ value: Double) {
         let percent = Int((min(1, max(0, value)) * 100).rounded())

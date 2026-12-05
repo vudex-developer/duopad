@@ -813,4 +813,23 @@ final class PricingPolicyTests: XCTestCase {
             XCTAssertNotNil(price.decimal, store)
         }
     }
+
+    // MARK: Mute state
+
+    func testTilesFromAnOlderDesktopDecodeWithoutMute() throws {
+        let json = #"{"timer":{"elapsed":0,"isRunning":false}}"#
+        let tiles = try JSONDecoder().decode(TileState.self, from: Data(json.utf8))
+        XCTAssertNil(tiles.muted)
+    }
+
+    func testMuteStateTravelsWithTheTilesAndLightsTheKey() throws {
+        let sent = TileState(muted: true)
+        let data = try JSONEncoder().encode(PadMessage.tiles(sent))
+        guard case .tiles(let got) = try JSONDecoder().decode(PadMessage.self, from: data) else {
+            return XCTFail("not tiles")
+        }
+        XCTAssertEqual(got.muted, true)
+        XCTAssertEqual(KeyFunctionState.derive(actionID: ActionID.mute, muted: got.muted), .active)
+        XCTAssertEqual(KeyFunctionState.derive(actionID: ActionID.mute, muted: nil), .idle)
+    }
 }
