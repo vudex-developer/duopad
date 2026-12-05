@@ -134,12 +134,14 @@ struct SettingsView: View {
                     } else {
                         Button("See What Pro Adds") { showPro = true }
                     }
-                    NavigationLink("Design Store") { DesignStoreView() }
+                    if EntitlementManager.designStoreAvailable {
+                        NavigationLink("Design Store") { DesignStoreView() }
+                    }
                     Button("Restore Purchases") {
                         Task { restoreNote = await model.entitlements.restore() }
                     }
                 } header: {
-                    Text("Pro and Designs")
+                    Text(EntitlementManager.designStoreAvailable ? "Pro and Designs" : "Pro")
                 } footer: {
                     if let restoreNote { Text(restoreNote) }
                 }
