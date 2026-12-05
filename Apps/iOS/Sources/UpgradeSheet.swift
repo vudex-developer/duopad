@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 import DuoPadKit
 
@@ -9,7 +10,8 @@ struct UpgradeSheet: View {
     var trigger: UpgradeTrigger = .browse
 
     var body: some View {
-        UpgradeSheetContent(manager: model.entitlements, store: model.store, trigger: trigger) { dismiss() }
+        UpgradeSheetContent(manager: model.entitlements, store: model.store,
+                            pricing: model.entitlements.pricing, trigger: trigger) { dismiss() }
     }
 }
 
@@ -17,26 +19,26 @@ extension UpgradeTrigger {
     /// Why the offer is on screen, in the user's terms.
     var headline: String {
         switch self {
-        case .proWidget: return "This widget is part of Pro"
-        case .lcdStyle: return "More display styles come with Pro"
-        case .keyLimit: return "The free plan includes \(FreeLimits.customKeys) keys of your own"
-        case .extraProfile: return "More profiles come with Pro"
-        case .extraPage: return "More pages come with Pro"
-        case .macro: return "Macros are part of Pro"
-        case .premiumTheme: return "This theme comes with Pro"
-        case .autoSwitch: return "Automatic switching is part of Pro"
-        case .browse: return "Make it yours"
+        case .proWidget: return String(localized: "This widget is part of Pro")
+        case .lcdStyle: return String(localized: "More display styles come with Pro")
+        case .keyLimit: return String(localized: "The free plan includes \(FreeLimits.customKeys) keys of your own")
+        case .extraProfile: return String(localized: "More profiles come with Pro")
+        case .extraPage: return String(localized: "More pages come with Pro")
+        case .macro: return String(localized: "Macros are part of Pro")
+        case .premiumTheme: return String(localized: "This theme comes with Pro")
+        case .autoSwitch: return String(localized: "Automatic switching is part of Pro")
+        case .browse: return String(localized: "Make it yours")
         }
     }
 
     var detail: String {
         switch self {
         case .keyLimit:
-            return "The built-in keys always work. Pro removes the limit on keys you set up yourself."
+            return String(localized: "The built-in keys always work. Pro removes the limit on keys you set up yourself.")
         case .browse:
-            return "Free gives you the whole deck. Pro is for making it your own."
+            return String(localized: "Free gives you the whole deck. Pro is for making it your own.")
         default:
-            return "You can keep looking around. Nothing you have set up changes."
+            return String(localized: "You can keep looking around. Nothing you have set up changes.")
         }
     }
 }
@@ -44,12 +46,13 @@ extension UpgradeTrigger {
 private struct UpgradeSheetContent: View {
     @ObservedObject var manager: EntitlementManager
     @ObservedObject var store: ProStore
+    @ObservedObject var pricing: PricingPolicyStore
     let trigger: UpgradeTrigger
     let close: () -> Void
     @State private var confirmTest = false
     @State private var note: String?
 
-    private let features: [(String, String, String)] = [
+    private let features: [(String, LocalizedStringKey, LocalizedStringKey)] = [
         ("rectangle.3.group", "LCD widgets", "Calendar, system monitor, focus timer, render monitor and more"),
         ("keyboard", "Unlimited keys of your own", "No limit on the shortcuts you set up"),
         ("square.stack.3d.up", "Profiles and pages", "Separate sets for each kind of work"),
@@ -58,7 +61,26 @@ private struct UpgradeSheetContent: View {
         ("paintpalette", "Premium designs", "The themes and display styles that come with Pro"),
     ]
 
-    private var price: String { store.product?.displayPrice ?? Pricing.proDisplay }
+    /// What the launch period means for this buyer, in their own currency
+    /// and date format. It names the price that applies afterwards. It is
+    /// not worded as a reduction, because nobody has paid that price yet.
+    private var launchLine: String? {
+        guard let product = store.product,
+              let offer = pricing.policy.launchOffer(storefront: store.storefront, price: product.price,
+                                                     currency: product.priceFormatStyle.currencyCode) else { return nil }
+        let after = offer.priceAfter.map { $0.formatted(product.priceFormatStyle) }
+        let until = offer.endsAt.map { $0.formatted(date: .long, time: .omitted) }
+        switch (until, after) {
+        case let (until?, after?):
+            return String(localized: "Launch price until \(until). From then on the price is \(after).")
+        case let (nil, after?):
+            return String(localized: "Launch price. After the launch period the price is \(after).")
+        case let (until?, nil):
+            return String(localized: "Launch price until \(until). The price goes up after that.")
+        default:
+            return nil
+        }
+    }
 
     var body: some View {
         NavigationStack {
@@ -69,7 +91,7 @@ private struct UpgradeSheetContent: View {
                         Text(trigger.detail).font(.callout).foregroundStyle(.secondary)
                     }
 
-                    ForEach(features, id: \.1) { symbol, title, detail in
+                    ForEach(features, id: \.0) { symbol, title, detail in
                         HStack(alignment: .top, spacing: 14) {
                             Image(systemName: symbol).font(.title3).frame(width: 30)
                             VStack(alignment: .leading, spacing: 2) {
@@ -87,10 +109,8 @@ private struct UpgradeSheetContent: View {
                         purchaseButtons
                     }
 
-                    if !manager.isPro,
-                       let launch = Pricing.launchNote(price: store.product?.price,
-                                                       currencyCode: store.product?.priceFormatStyle.currencyCode) {
-                        Label(launch, systemImage: "tag")
+                    if !manager.isPro, let launchLine {
+                        Label(launchLine, systemImage: "calendar")
                             .font(.subheadline.weight(.semibold))
                     }
 
@@ -109,7 +129,10 @@ private struct UpgradeSheetContent: View {
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button("Not Now", action: close) }
             }
-            .task { await store.load() }
+            .task {
+                await store.load()
+                await pricing.refresh()
+            }
             .onChange(of: manager.isPro) { _, owned in
                 // Back to exactly where the user was, now unlocked.
                 if owned { close() }
@@ -124,24 +147,42 @@ private struct UpgradeSheetContent: View {
     }
 
     @ViewBuilder private var purchaseButtons: some View {
-        if store.product != nil || !EntitlementManager.simulationAvailable {
+        // The price is the App Store's, in the buyer's currency. Until it
+        // has loaded there is nothing to buy and no figure is shown.
+        if let product = store.product {
             Button {
                 Task { await store.buy() }
             } label: {
-                Text("Buy Pro \(price)")
+                Text("Buy Pro \(product.displayPrice)")
                     .font(.headline)
                     .frame(maxWidth: .infinity)
                     .padding(.vertical, 12)
             }
             .buttonStyle(.borderedProminent)
             .disabled(store.isBusy)
+        } else {
+            VStack(spacing: 6) {
+                Button {
+                    Task { await store.load() }
+                } label: {
+                    Text("Buy Pro")
+                        .font(.headline)
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 12)
+                }
+                .buttonStyle(.borderedProminent)
+                .disabled(true)
+                Text("The price is loading from the App Store.")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
         }
         if EntitlementManager.simulationAvailable {
             VStack(spacing: 6) {
                 Button {
                     confirmTest = true
                 } label: {
-                    Text("Test Purchase \(price)")
+                    Text("Test Purchase")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding(.vertical, 12)

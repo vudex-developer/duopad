@@ -11,42 +11,15 @@ public enum Availability: String, Codable, Sendable {
 }
 
 public enum Pricing {
-    /// Pro is bought once and kept. Regular price 29.99 US dollars, launch
-    /// price 19.99 (the App Store converts both per country). The price
-    /// charged is always the one set in the App Store; `proDisplay` is only
-    /// for the prototype store, where no App Store product is loaded.
-    public static let proRegularDisplay = "$29.99"
-    public static let proLaunchDisplay = "$19.99"
+    // Pro has no price here. What a buyer pays is loaded from the App Store
+    // in their own currency, and the launch period and the price after it
+    // are in `PricingPolicy`. Reference: 29.99 US dollars regular, 19.99 at
+    // launch, bought once, not a subscription.
 
-    public static let proRegularUSD = Decimal(string: "29.99")!
-
-    /// Whether the launch price is running. In US dollar storefronts the
-    /// note also ends by itself when the App Store price reaches the regular
-    /// price. Other currencies cannot be compared with the dollar figure, so
-    /// there this switch ends it: set it to false in the next update after
-    /// the price goes up.
-    public static let launchPriceActive = true
-
-    public static var proDisplay: String { launchPriceActive ? proLaunchDisplay : proRegularDisplay }
-
-    /// The line under the price while the launch price runs, else nil.
-    ///
-    /// - Parameters:
-    ///   - price: the App Store product's price, nil when no product is loaded.
-    ///   - currencyCode: the product's currency, such as "USD".
-    public static func launchNote(price: Decimal?, currencyCode: String?) -> String? {
-        guard launchPriceActive else { return nil }
-        guard let price, let currencyCode else {
-            return "Launch price. Regular price \(proRegularDisplay)."
-        }
-        if currencyCode == "USD" {
-            return price < proRegularUSD ? "Launch price. Regular price \(proRegularDisplay)." : nil
-        }
-        // No regular price is quoted in a currency it was not set in.
-        return "Launch price for a limited time."
-    }
-
-    /// Design packs are priced in US cents, between 1.99 and 4.99 dollars.
+    /// The planned price of design packs, in US cents, between 1.99 and 4.99
+    /// dollars. Planning data for setting the products up in App Store
+    /// Connect and for the development prototype. A buyer is always shown
+    /// the App Store's own price.
     public static let packRangeUSDCents = 199...499
 
     public static func usd(cents: Int) -> String {

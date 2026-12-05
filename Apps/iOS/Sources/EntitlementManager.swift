@@ -1,4 +1,5 @@
 import Combine
+import StoreKit
 import SwiftUI
 import DuoPadKit
 
@@ -31,6 +32,8 @@ final class EntitlementManager: ObservableObject {
 
     let store: ProStore
     let catalog = StoreCatalog.standard
+    /// The launch period and the prices that follow it.
+    let pricing = PricingPolicyStore()
 
     /// What the user may use right now. Feature checks read only this.
     @Published private(set) var entitlements = EntitlementSet.free
@@ -75,13 +78,34 @@ final class EntitlementManager: ObservableObject {
             designReview = UserDefaults.standard.bool(forKey: Keys.designReview)
         }
         recompute()
-        store.$isPro
+        // Views that watch this object also follow the store's products,
+        // messages and the pricing policy.
+        store.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &bag)
+        pricing.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &bag)
+        // Pro and each design pack are separate App Store products, and
+        // each is owned or not on its own.
+        store.$ownedProductIDs
             .removeDuplicates()
             .sink { [weak self] owned in
-                self?.verified.isPro = owned
-                self?.recompute()
+                guard let self else { return }
+                let packs = self.catalog.items
+                    .filter { $0.availability == .purchase && owned.contains(ProStore.packProductID($0.id)) }
+                    .map(\.id)
+                self.verified = EntitlementSet(isPro: owned.contains(ProStore.productID), ownedPacks: Set(packs))
+                self.recompute()
             }
             .store(in: &bag)
+    }
+
+    /// Checks the licence again. Called when the app comes to the front, so
+    /// a refund, or a purchase made on another device, shows up.
+    func refreshFromStore() async {
+        await store.refresh()
+        await pricing.refresh()
     }
 
     private func recompute() {
@@ -191,13 +215,26 @@ final class EntitlementManager: ObservableObject {
     /// build. Returns a line to show the user.
     func restore() async -> String {
         let before = entitlements
-        await store.restore()
-        store.message = nil
+        let reached = await store.restore()
         if Self.simulationAvailable, ledger.restore() { ledgerChanged() }
         recompute()
-        return entitlements == before && entitlements == .free
-            ? "There is nothing to restore."
-            : (entitlements == before ? "Your purchases are already here." : "Your purchases are back.")
+        if entitlements != before { return String(localized: "Your purchases are back.") }
+        if !reached { return String(localized: "The App Store could not be reached. Try again in a moment.") }
+        return entitlements == .free
+            ? String(localized: "There is nothing to restore.")
+            : String(localized: "Your purchases are already here.")
+    }
+
+    // MARK: Buying a design pack
+
+    /// The App Store product for an item, once the App Store has returned it.
+    func product(for item: StoreItem) -> Product? {
+        item.availability == .purchase ? store.products[ProStore.packProductID(item.id)] : nil
+    }
+
+    func buy(_ item: StoreItem) async {
+        guard item.availability == .purchase else { return }
+        await store.buy(productID: ProStore.packProductID(item.id))
     }
 
     // MARK: Storage

@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "launchStartsAt": null,
+  "launchEndsAt": null,
+  "regularPrices": {
+    "USA": {
+      "amount": "29.99",
+      "currency": "USD"
+    }
+  }
+}

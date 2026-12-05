@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 import DuoPadKit
 
@@ -192,15 +193,17 @@ private struct SwatchArt: View {
 extension EntitlementManager {
     /// The one line under an item's name.
     func status(of item: StoreItem) -> String {
-        if isInUse(item) { return "In use" }
+        if isInUse(item) { return String(localized: "In use") }
         switch item.availability {
         case .included:
-            return "Included"
+            return String(localized: "Included")
         case .pro:
-            return isPro ? "Included with Pro" : "Comes with Pro"
+            return isPro ? String(localized: "Included with Pro") : String(localized: "Comes with Pro")
         case .purchase:
-            if entitlements.ownedPacks.contains(item.id) { return "Owned" }
-            return item.priceUSDCents.map { Pricing.usd(cents: $0) } ?? ""
+            if entitlements.ownedPacks.contains(item.id) { return String(localized: "Owned") }
+            // The App Store's own price, in the buyer's currency.
+            if let product = product(for: item) { return product.displayPrice }
+            return Self.simulationAvailable ? String(localized: "Prototype") : String(localized: "Coming Soon")
         }
     }
 }
@@ -311,18 +314,37 @@ private struct StoreItemSheet: View {
                 .buttonStyle(.borderedProminent)
                 .tint(StorePalette.ink)
             case .purchase:
-                if EntitlementManager.simulationAvailable {
+                if let product = manager.product(for: item) {
                     Button {
-                        confirmTest = true
+                        Task { await manager.buy(item) }
                     } label: {
-                        Text("Test Purchase \(item.priceUSDCents.map { Pricing.usd(cents: $0) } ?? "")")
+                        Text("Buy \(product.displayPrice)")
                             .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
                     }
                     .buttonStyle(.borderedProminent)
                     .tint(StorePalette.ink)
-                    TestPurchaseNote()
-                } else {
+                    .disabled(manager.store.isBusy)
+                } else if !EntitlementManager.simulationAvailable {
                     Text("Coming Soon").font(.headline).foregroundStyle(StorePalette.soft)
+                }
+                if EntitlementManager.simulationAvailable {
+                    Button {
+                        confirmTest = true
+                    } label: {
+                        Text("Test Purchase")
+                            .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
+                    }
+                    .buttonStyle(.bordered)
+                    .tint(StorePalette.ink)
+                    TestPurchaseNote()
+                    if let cents = item.priceUSDCents {
+                        Text("Planned price \(Pricing.usd(cents: cents)). Not an App Store price.")
+                            .font(.footnote)
+                            .foregroundStyle(StorePalette.soft)
+                    }
+                }
+                if let message = manager.store.message {
+                    Text(message).font(.footnote).foregroundStyle(StorePalette.soft)
                 }
             case .included:
                 EmptyView()
