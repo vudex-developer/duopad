@@ -1,40 +1,60 @@
-# 심사 제출 체크리스트
+# VU:DECK 1.0 submission checklist
 
-## 본인만 할 수 있는 일 (계정과 법적 동의)
+Status labels follow the Global Release Plan v1.0: Completed, Reusable from VHAS, Development Required, Device Test Required, Account Holder Action Required, Apple Approval Required, Post-launch Update. Nothing is Completed until it has been seen working in a build or on a device. The live status report is the readiness review document; this file is the working list for the submission itself.
 
-- [ ] Apple Developer Program 가입 (연 99달러). 개인 가입은 보통 하루 안, 사업자 가입은 D-U-N-S 확인으로 며칠 걸릴 수 있음
-- [ ] App Store Connect > 계약 > **유료 앱 계약** 동의, 은행 계좌와 세금 정보 입력. 이게 끝나야 앱 내 구입을 심사에 낼 수 있고, 처리에 시간이 걸릴 수 있음
-- [ ] 번들 ID 등록: `app.duopad.ios`, `app.duopad.mac`
-- [ ] App Store Connect에서 앱 만들기 (이름 중복 여부가 여기서 확인됨)
-- [ ] 앱 내 구입 만들기: 비소모성, `app.duopad.ios.pro`, 가격 14.99달러, 심사용 스크린샷 첨부
-- [ ] `project.yml`의 `DEVELOPMENT_TEAM`에 팀 ID 입력
-- [ ] 개인정보 처리방침과 지원 페이지를 올릴 공개 주소 정하기 (`docs/privacy.md`의 연락처 채우기)
+## Account holder (VUDEX representative)
 
-## 빌드 (맥미니)
+Only the Apple Developer account holder can do these.
 
-- [ ] `fix/first-xcode-build`: 두 앱이 Xcode에서 빌드됨
-- [ ] `feature/launch-prep` 병합 뒤 다시 빌드 (StoreKit, TLS, 아이콘 포함)
-- [ ] 시뮬레이터에서 페어링과 키 입력 확인. **TLS-PSK 연결이 실제로 맺어지는지 반드시 확인**
-- [ ] 세 가지 레이아웃 확인, 무료 상태에서 잠금과 구매 화면 확인
-- [ ] StoreKit 샌드박스 계정으로 구매와 복원 확인
+- [ ] Confirm which Apple Developer team ships VU:DECK (the VUDEX organization team used for VHAS, if it exists) and its team ID. Do not change or revoke any VHAS certificate, profile or app record.
+- [ ] Paid Apps Agreement active, with banking and tax forms complete. In-app purchases cannot be sold or fully tested until it is. (Apple Approval Required: processing can take time.)
+- [ ] EU Digital Services Act trader status confirmed. A trader's address, phone and email are shown on the EU product page. (Apple Approval Required: verification.)
+- [ ] Register the App IDs: iOS `com.vudex.vudeck` with In-App Purchase, Mac `com.vudex.vudeck.companion`. Bundle IDs cannot be changed after the first upload.
+- [ ] Create the app record: name "VU:DECK – Desktop Controller", SKU `VUDECK-IOS-001`, primary language English (U.S.). App Store Connect confirms here whether the name is free.
+- [ ] Create the non-consumable `com.vudex.vudeck.pro.lifetime` at USD 19.99 and schedule the change to USD 29.99 at the end of the launch period (default 30 days after release).
+- [ ] Create Sandbox testers (at least United States, plus one non-USD storefront such as Korea or Japan).
+- [ ] Certificates: Apple Distribution (App Store, TestFlight) and Developer ID Application (Mac Companion outside the App Store). Developer ID Application can only be created by the account holder.
+- [ ] Notarization credential: an app-specific password or an App Store Connect API key for `notarytool`.
+- [ ] Domain and hosting on the VUDEX website for the product page, privacy policy, support page and the Mac Companion download; a support email address.
+- [ ] Age rating questionnaire, App Privacy ("Data Not Collected"), Family Sharing choice for Pro.
+- [ ] Final review on a real iPhone Duo of all four designs, key feel, sound and haptics.
+- [ ] Choose the release date and release manually after approval.
 
-## Mac 컴패니언 배포 (심사 전에 내려받기 주소가 살아 있어야 함)
+## Development team
 
-- [ ] Developer ID Application 인증서로 서명
-- [ ] `xcrun notarytool`로 공증하고 `stapler`로 붙이기
-- [ ] dmg 또는 zip을 공개 주소에 올리기
-- [ ] App Store 설명과 심사 메모의 `[내려받기 주소]` 채우기
+- [ ] Switch bundle IDs, product ID and pack product IDs in `project.yml`, `ProStore.swift` and the StoreKit configuration file to the confirmed IDs.
+- [ ] Decide iPhone only for 1.0 (`TARGETED_DEVICE_FAMILY: "1"`), or prepare iPad 13-inch screenshots and test on iPad.
+- [ ] Add `PrivacyInfo.xcprivacy` to both apps (UserDefaults, reason CA92.1).
+- [ ] VU:DECK app icon for iOS (1024 px) and Mac.
+- [ ] Fill `pricing_policy.json` with each storefront's launch and regular price and the launch dates once the price schedule exists.
+- [ ] Mac Companion: first-run permission guide, launch at login, "please update VU:DECK Companion" message when the protocol versions differ.
+- [ ] Mac Companion release: Developer ID signing, hardened runtime (already on), notarization, stapling, DMG, Gatekeeper check on a second Mac.
+- [ ] Website pages in English: product, download, installation guide, privacy policy (`docs/privacy.md`), support, FAQ.
+- [ ] Store listing, review notes and in-app purchase text from `docs/appstore.md`; replace every [pending] item.
+- [ ] Screenshots from the Release build on a device; review video of pairing and keys controlling a Mac.
+- [ ] Archive a Release build, upload, internal TestFlight.
 
-## 제출
+## Device tests (Release build, through TestFlight)
 
-- [ ] Archive 후 App Store Connect로 업로드
-- [ ] `docs/appstore.md`의 이름, 부제, 설명, 키워드, 심사 메모 입력
-- [ ] 스크린샷 올리기
-- [ ] 앱 개인정보: "데이터를 수집하지 않음"
-- [ ] 앱 내 구입을 이 버전에 연결하고 심사 제출
+- [ ] iPhone Duo: Pocket, Desk and Full Deck follow the fold; Desk split direction; rotation.
+- [ ] A regular iPhone: layout picker, memory with 4K plates.
+- [ ] All four designs: keycap press and return, dial, faders, sound with the silent switch on and off, haptics.
+- [ ] Mac: pairing by QR, reconnect after sleep and Wi-Fi change, shortcuts, opening apps, media keys, volume dial, LCD data, unpair and re-pair, quick repeated presses (no double actions). macOS 15 and macOS 26.
+- [ ] LCD widgets with real data: Clock, Daily Status, VU Meter, Focus Timer, World Clock, Volume, Phone Battery. No sample widget appears.
+- [ ] Purchase: price in local currency, launch-price line only where the policy matches, Sandbox purchase, Restore Purchases after delete and reinstall, refund turns Pro off, free plan locks keys past six.
+- [ ] Demo mode ("Try It Without a Mac") in the Release build.
+- [ ] Two hours of continuous use: battery, heat, connection.
 
-## 알고 제출하는 위험
+## Submission
 
-- 듀오 실기기에서 확인하지 못한 채 제출하면 접힘 전환과 탁상 분할 방향에 문제가 남아 있을 수 있음
-- 이름의 "Duo"가 상표 문제로 지적될 수 있음
-- Mac 컴패니언 없이는 핵심 기능이 동작하지 않으므로 심사 메모의 데모 모드 안내가 중요함
+- [ ] Attach the in-app purchase to version 1.0.0.
+- [ ] Enter the listing, screenshots, review notes and URLs.
+- [ ] Submit the app and the in-app purchase for review (Apple Approval Required).
+- [ ] After approval: release in all storefronts, confirm the scheduled price change, watch crash reports and support mail.
+
+## Known risks to state in the review notes or plan for
+
+- The app needs VU:DECK Companion to control a Mac (Guideline 4.2.3). Demo mode and the review video cover review without a Mac.
+- Networks that block traffic between devices (offices, cafés, hotel Wi-Fi) prevent pairing. The support page should say so.
+- Shortcuts use US keyboard key positions; on other layouts (AZERTY, QWERTZ, Dvorak) a shortcut can type a different letter.
+- The hinge layouts have been checked on one iPhone Duo only.
