@@ -124,7 +124,7 @@ struct SettingsView: View {
                     }
                     Toggle("Haptics", isOn: $model.prefs.hapticEnabled)
                 }
-                Section("DuoPad Pro") {
+                Section {
                     if model.entitlements.isPro {
                         Label("Pro unlocked", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
                     } else {
