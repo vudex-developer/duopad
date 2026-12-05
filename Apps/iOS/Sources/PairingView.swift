@@ -6,6 +6,7 @@ struct PairingView: View {
     @State private var showScanner = false
     @State private var pasted = ""
     @State private var error: String?
+    @FocusState private var linkFocused: Bool
 
     var body: some View {
         ScrollView {
@@ -37,6 +38,7 @@ struct PairingView: View {
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .textFieldStyle(.roundedBorder)
+                            .focused($linkFocused)
                         Button("Connect") { submit(pasted) }
                             .buttonStyle(.bordered)
                             .disabled(pasted.isEmpty)
@@ -69,6 +71,8 @@ struct PairingView: View {
             error = nil
             model.pair(with: info)
         } else {
+            // Put the keyboard away, or it covers the message.
+            linkFocused = false
             error = String(localized: "That is not a DuoPad pairing code.")
         }
     }
