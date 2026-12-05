@@ -26,11 +26,20 @@ struct KeycapSprite<Legend: View>: View {
         let corner = size.width * 0.14
         ZStack {
             // The housing, darker towards the top where the wall shades it.
-            RoundedRectangle(cornerRadius: corner).fill(gap)
-            LinearGradient(colors: [.black.opacity(shape.wellShadow), .clear], startPoint: .top, endPoint: .bottom)
-                .frame(height: size.height * 0.14)
-                .frame(maxHeight: .infinity, alignment: .top)
-                .clipShape(RoundedRectangle(cornerRadius: corner))
+            // It is cut to the cap's own outline, a little inside it, so a
+            // sprite with a clear margin does not show a dark well around
+            // the cap at rest. It appears only where a pressed cap uncovers it.
+            ZStack {
+                RoundedRectangle(cornerRadius: corner).fill(gap)
+                LinearGradient(colors: [.black.opacity(shape.wellShadow), .clear], startPoint: .top, endPoint: .bottom)
+                    .frame(height: size.height * 0.14)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .clipShape(RoundedRectangle(cornerRadius: corner))
+            }
+            .mask {
+                Image(uiImage: art).resizable().interpolation(.high)
+                    .scaleEffect(0.965)
+            }
             // The cap's front side and contact shadow.
             Image(uiImage: art).resizable().interpolation(.high)
                 .mask(alignment: .bottom) {
