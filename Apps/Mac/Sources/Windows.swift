@@ -1,4 +1,5 @@
 import SwiftUI
+import AppKit
 import CoreImage.CIFilterBuiltins
 import DuoPadKit
 
@@ -143,6 +144,7 @@ private struct BindingRow: View {
 
     var body: some View {
         HStack(spacing: 10) {
+            presetMenu
             Image(systemName: binding.key.symbol).frame(width: 24)
             TextField("Name", text: $binding.key.title).frame(width: 120)
             TextField("SF Symbol", text: $binding.key.symbol).frame(width: 150)
@@ -154,6 +156,33 @@ private struct BindingRow: View {
             detail
         }
         .textFieldStyle(.roundedBorder)
+    }
+
+    /// Well-known apps installed on this Mac, and web presets. Picking one
+    /// sets the name, a generic symbol, a neutral colour and the action;
+    /// the key keeps its id.
+    private var presetMenu: some View {
+        Menu {
+            ForEach(AppPresets.available(isInstalled: {
+                NSWorkspace.shared.urlForApplication(withBundleIdentifier: $0) != nil
+            })) { group in
+                Section(group.name) {
+                    ForEach(group.presets) { preset in
+                        Button(preset.title) {
+                            binding.key.title = preset.title
+                            binding.key.symbol = preset.symbol
+                            binding.key.tint = AppPreset.neutralTint
+                            binding.action = preset.action
+                        }
+                    }
+                }
+            }
+        } label: {
+            Image(systemName: "square.grid.2x2")
+        }
+        .menuStyle(.borderlessButton)
+        .fixedSize()
+        .help("Use a preset for an app on this Mac")
     }
 
     private func setKind(_ kind: Kind) {
