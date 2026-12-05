@@ -41,6 +41,18 @@ struct LCDLayer: View {
         .environment(\.lcdLook, look)
     }
 
+    /// The painted glass of an LCD. Where the theme has measured its glass
+    /// window (`lcd_glass.json`), the glass covers exactly that; otherwise
+    /// it starts from the layout rect and reaches over the lit edges.
+    @ViewBuilder
+    private func glass(_ key: String, _ rect: [Double]) -> some View {
+        if let window = LCDGlassWindows.rect(theme: WidgetTheme.activeID, screen: kind.rawValue, lcd: key) {
+            LCDGlass(unit: u, exact: true).place(fit.rect(window))
+        } else {
+            LCDGlass(unit: u, exact: false).place(fit.rect(rect))
+        }
+    }
+
     private var playingLabel: String { showTip ? "TAP VU:DECK LOGO = SETUP" : "NOW PLAYING" }
 
     private func timerText(_ now: Date) -> String {
@@ -78,7 +90,7 @@ struct LCDLayer: View {
         if let rect = screen.lcds["lcd"] {
             let shown = engine.shown(.sub, mode: mode, model: model)
             let data = engine.data(for: shown, model: model, now: now)
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd", rect)
             HStack(spacing: (leadingCut > 0 ? 16 : 26) * u) {
                 LCDBig(text: LCDTime.clock(now), size: 104 * u)
                 VStack(alignment: .leading, spacing: 0) {
@@ -130,7 +142,7 @@ struct LCDLayer: View {
         if let rect = screen.lcds["lcd"] {
             let shown = engine.shown(.sub, mode: mode, model: model)
             let data = engine.data(for: shown, model: model, now: now)
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd", rect)
             HStack(spacing: 0) {
                 LCDBig(text: LCDTime.clock(now), size: 66 * u)
                 Spacer(minLength: 8 * u)
@@ -172,7 +184,7 @@ struct LCDLayer: View {
         if let rect = screen.lcds["lcd_main"] {
             let shown = engine.shown(.main, mode: mode, model: model)
             let data = engine.data(for: shown, model: model, now: now)
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd_main", rect)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12 * u) {
                     Text(shown.widget.rendererId == "clock" ? look.headline : shown.widget.widgetName.uppercased())
@@ -211,7 +223,7 @@ struct LCDLayer: View {
             let shown = engine.shown(.sub, mode: mode, model: model)
             let data = engine.data(for: shown, model: model, now: now)
             let widgets = engine.settings.widgets(for: .sub)
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd_side", rect)
             VStack(alignment: .leading, spacing: 0) {
                 SubFace(shown: shown, data: data, tag: engine.tag(for: shown, data: data),
                         timer: timerText(now), unit: u, engine: engine)
@@ -234,7 +246,7 @@ struct LCDLayer: View {
             .place(fit.rect(rect))
         }
         if let rect = screen.lcds["lcd_volume"] {
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd_volume", rect)
             Text(model.volumeText)
                 .font(look.font(62 * u))
                 .lineLimit(1)
@@ -632,6 +644,8 @@ enum LCDTime {
 struct LCDGlass: View {
     @Environment(\.lcdLook) private var look
     let unit: CGFloat
+    /// The rect is the measured glass window, so the glass fills it as is.
+    var exact = false
 
     var body: some View {
         if look.paintsGlass {
@@ -663,10 +677,11 @@ struct LCDGlass: View {
                 // The layout rect stops where the flat glass does. The
                 // rendered glass goes on past it on the lit right and bottom
                 // edges, so the painted glass reaches over that edge too.
-                .padding(.top, 2 * unit)
-                .padding(.leading, 2 * unit)
-                .padding(.trailing, -Self.litEdge * unit)
-                .padding(.bottom, -Self.litEdge * unit)
+                // A measured window needs none of this.
+                .padding(.top, exact ? 0 : 2 * unit)
+                .padding(.leading, exact ? 0 : 2 * unit)
+                .padding(.trailing, exact ? 0 : -Self.litEdge * unit)
+                .padding(.bottom, exact ? 0 : -Self.litEdge * unit)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
@@ -675,6 +690,34 @@ struct LCDGlass: View {
     /// How far the rendered glass reaches past the rect on the lit edges,
     /// in source pixels, measured on the Retro and Minimal plates.
     static let litEdge: CGFloat = 11
+}
+
+/// Glass windows measured on a theme's plates, kept by hand in
+/// `Themes/<id>/lcd_glass.json` as `{ "desk": { "lcd_main": [x, y, w, h] } }`
+/// in the same 0...1 units as `layout.json`. Kept apart from `layout.json`
+/// because that file is generated. A theme without the file, or an LCD
+/// missing from it, uses its layout rect and `LCDGlass.litEdge`.
+@MainActor
+enum LCDGlassWindows {
+    private static var cache: [String: [String: [String: [Double]]]] = [:]
+
+    static func rect(theme: String, screen: String, lcd: String) -> [Double]? {
+        let windows: [String: [String: [Double]]]
+        if let cached = cache[theme] {
+            windows = cached
+        } else {
+            if let folder = ThemeStore.folder(for: theme),
+               let data = try? Data(contentsOf: folder.appendingPathComponent("lcd_glass.json")),
+               let decoded = try? JSONDecoder().decode([String: [String: [Double]]].self, from: data) {
+                windows = decoded
+            } else {
+                windows = [:]
+            }
+            cache[theme] = windows
+        }
+        guard let rect = windows[screen]?[lcd], rect.count == 4 else { return nil }
+        return rect
+    }
 }
 
 /// Large figures. In a tile style each figure sits on its own split tile.
