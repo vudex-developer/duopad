@@ -153,49 +153,56 @@ public enum WidgetProviders {
         sample(now, title, percent(value), unit: "%", progress: value)
     }
 
+    private static func clockText(_ date: Date) -> String {
+        WorldClock.reading(WorldCity("", TimeZone.current.identifier), at: date)?.time ?? "--:--"
+    }
+
     private static func calendar(_ now: Date) -> WidgetData {
         // The sample event is always at the next half hour.
         let t = now.timeIntervalSinceReferenceDate
         let start = (t / 1800).rounded(.up) * 1800
         let minutes = max(1, Int(((start - t) / 60).rounded(.up)))
-        let reading = WorldClock.reading(WorldCity("", TimeZone.current.identifier),
-                                         at: Date(timeIntervalSinceReferenceDate: start))
-        return sample(now, "NEXT EVENT", "DESIGN REVIEW", "\(reading?.time ?? "--:--")  IN \(minutes) MIN",
-                      [WidgetField("AFTER", "LUNCH 12:30")])
+        return sample(now, "NEXT EVENT", clockText(Date(timeIntervalSinceReferenceDate: start)), "TEAM MEETING",
+                      [WidgetField("STARTS IN", "\(minutes) MIN"), WidgetField("THEN", "LUNCH")])
     }
 
     private static func system(_ now: Date) -> WidgetData {
-        let cpu = wave(now, 0.38, 0.2, 7)
-        return sample(now, "CPU", percent(cpu), unit: "%", progress: cpu,
-                      [WidgetField("MEM", "62%"), WidgetField("DISK", "71%"), WidgetField("BATT", "88%")])
+        let cpu = wave(now, 0.32, 0.2, 7)
+        return sample(now, "MAC SYSTEM", percent(cpu), unit: "%", progress: cpu,
+                      [WidgetField("CPU", percent(cpu) + "%"), WidgetField("RAM", "62%"),
+                       WidgetField("SSD", "48%"), WidgetField("BATTERY", "84%")])
     }
 
     private static func render(_ now: Date) -> WidgetData {
         let total = 240
         let frame = Int(now.timeIntervalSinceReferenceDate / 2) % total + 1
         let left = (total - frame) * 2
-        return sample(now, "SHOT_042", percent(Double(frame) / Double(total)), "FRAME \(frame)/\(total)", unit: "%",
-                      progress: Double(frame) / Double(total), [WidgetField("ETA", ClockFormat.string(seconds: Double(left)))])
+        return sample(now, "RENDERING", percent(Double(frame) / Double(total)), "SHOT_042", unit: "%",
+                      progress: Double(frame) / Double(total),
+                      [WidgetField("FRAME", "\(frame)/\(total)"),
+                       WidgetField("REMAINING", ClockFormat.string(seconds: Double(left)))])
     }
 
     private static func meeting(_ now: Date) -> WidgetData {
         let elapsed = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 3600)
-        return sample(now, "ZOOM", ClockFormat.string(seconds: elapsed), "IN MEETING",
-                      [WidgetField("MIC", "ON"), WidgetField("CAM", "OFF")])
+        return sample(now, "MEETING", ClockFormat.string(seconds: elapsed), "ZOOM",
+                      [WidgetField("MICROPHONE", "MUTED"), WidgetField("CAMERA", "ON")])
     }
 
     private static func notification(_ now: Date) -> WidgetData {
-        sample(now, "UNREAD", "9", "", [WidgetField("MAIL", "3"), WidgetField("SLACK", "5"), WidgetField("MSG", "1")])
+        sample(now, "INBOX", "08", "UNREAD",
+               [WidgetField("MAIL", "03"), WidgetField("SLACK", "04"), WidgetField("MESSAGE", "01"),
+                WidgetField("LAST UPDATE", clockText(now))])
     }
 
     private static func developer(_ now: Date) -> WidgetData {
         let build = now.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 40) / 40
-        return sample(now, "MYAPP", percent(build), "BUILDING", unit: "%", progress: build,
-                      [WidgetField("TESTS", "31/31 PASS"), WidgetField("DEPLOY", "IDLE")])
+        return sample(now, "BUILD", percent(build), "MYAPP", unit: "%", progress: build,
+                      [WidgetField("TESTS", "31/31"), WidgetField("DEPLOY", "IDLE")])
     }
 
     private static func custom(_ now: Date) -> WidgetData {
         let value = wave(now, 0.5, 0.3, 13)
-        return sample(now, "CUSTOM FEED", percent(value), "NO SOURCE SET", unit: "%", progress: value)
+        return sample(now, "CUSTOM DATA", percent(value), "NO SOURCE SET", unit: "%", progress: value)
     }
 }

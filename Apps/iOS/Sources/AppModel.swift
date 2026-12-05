@@ -21,6 +21,8 @@ final class AppModel: ObservableObject {
     let store = ProStore()
     /// Live audio levels from the Mac, for the meter and the LCD bars.
     let levelFeed = LevelFeed()
+    /// What the LCDs show: widgets, their data and the user's widget settings.
+    let widgets = WidgetEngine()
     @Published private(set) var ownsPro = false
 
     /// The demo shows the full Pro experience so people can try it before buying.

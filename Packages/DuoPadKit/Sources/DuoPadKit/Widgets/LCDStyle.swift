@@ -17,6 +17,15 @@ public struct LCDStyle: Hashable, Sendable, Identifiable {
         case tiles
         /// A dot grid over the whole display.
         case dots
+        /// The clock is drawn as a dial with hands.
+        case analog
+    }
+
+    /// How the audio level strip is drawn.
+    public enum Levels: String, Sendable {
+        case bars
+        /// One line through the band levels, as on a vacuum display.
+        case wave
     }
 
     public var id: String
@@ -26,6 +35,11 @@ public struct LCDStyle: Hashable, Sendable, Identifiable {
     public var face: Face
     public var treatment: Treatment
     public var requiredEntitlement: WidgetEntitlement
+    /// A second colour for highlights, where the style has one.
+    public var accent: String? = nil
+    public var levels: Levels = .bars
+    /// The words above the clock on the main display.
+    public var headline = "DESK CLOCK"
 }
 
 public enum LCDStyles {
@@ -34,14 +48,17 @@ public enum LCDStyles {
                  face: .pixel, treatment: .plain, requiredEntitlement: .free),
         LCDStyle(id: "D02", name: "Minimal Monochrome", background: "#D9D6CC", ink: "#2A2A28",
                  face: .mono, treatment: .plain, requiredEntitlement: .free),
-        LCDStyle(id: "D03", name: "VUDEX OLED", background: "#07090C", ink: "#5FE3F2",
-                 face: .rounded, treatment: .plain, requiredEntitlement: .free),
+        LCDStyle(id: "D03", name: "VUDEX OLED", background: "#0F1720", ink: "#7FE3EE",
+                 face: .mono, treatment: .plain, requiredEntitlement: .free, accent: "#C264D9",
+                 headline: "VUDEX OLED"),
         LCDStyle(id: "D04", name: "Pearl Pink / Deep Plum", background: "#301E35", ink: "#F9D9EC",
                  face: .rounded, treatment: .plain, requiredEntitlement: .free),
-        LCDStyle(id: "D05", name: "Amber VFD", background: "#140B04", ink: "#FFB347",
-                 face: .pixel, treatment: .plain, requiredEntitlement: .pro),
-        LCDStyle(id: "D06", name: "Analog Instrument", background: "#EFE7D6", ink: "#1B1A17",
-                 face: .serif, treatment: .plain, requiredEntitlement: .pro),
+        LCDStyle(id: "D05", name: "Amber VFD", background: "#211812", ink: "#F5B84C",
+                 face: .mono, treatment: .plain, requiredEntitlement: .pro, levels: .wave,
+                 headline: "VACUUM DISPLAY"),
+        LCDStyle(id: "D06", name: "Analog Instrument", background: "#E8E5DD", ink: "#33352F",
+                 face: .mono, treatment: .analog, requiredEntitlement: .pro, accent: "#D9783A",
+                 headline: "ANALOG CLOCK"),
         LCDStyle(id: "D07", name: "Flip Clock", background: "#1E1E1E", ink: "#F2EEE6",
                  face: .rounded, treatment: .tiles, requiredEntitlement: .pro),
         LCDStyle(id: "D08", name: "Dot Matrix Display", background: "#0C1208", ink: "#9BE24A",

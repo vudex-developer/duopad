@@ -4,7 +4,7 @@ Read `README.md` first for what the product is and how the pieces fit.
 
 ## State
 
-- `Packages/DuoPadKit` is tested (31 tests, `swift test`). Treat its wire protocol as stable: `Apps/Mac` and `Apps/iOS` must keep speaking the same messages.
+- `Packages/DuoPadKit` is tested (49 tests, `swift test`). Treat its wire protocol as stable: `Apps/Mac` and `Apps/iOS` must keep speaking the same messages.
 - `Apps/iOS/Sources` and `Apps/Mac/Sources` have only been syntax-checked on Linux. They have never been compiled by Xcode, so expect type errors on the first build.
 - The hinge APIs in `Apps/iOS/Sources/HingeReader.swift` (`onHingeChange`, `ArrangementView`, `arrangementViewStyle`) were written from public articles about the iOS 27.1 SDK. If the real signatures differ, follow the SDK.
 
@@ -47,3 +47,13 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - `RetroDeckView.swift` lays the live parts over the plate: keycaps with the key's own symbol and name, LCD text (bundled VT323), dial pointer, fader fill and knob, meter needle, link lamp, page chips. `PadView.swift` picks the screen: cover on its side is pocket, tabletop is desk, open landscape is full, and any upright screen (cover or open) is desk.
 - The meter needle and LCD bars show the Mac's real audio output. The Mac companion measures it (`SpectrumAnalyzer` in DuoPadKit) and sends `levels` messages about 20 times a second while a phone is connected. Demo mode uses made-up movement and says DEMO. The BRT fader changes this phone's own brightness only.
 - The wordmark is the way into settings.
+
+## LCD widget engine
+
+- Rules and data are in `Packages/DuoPadKit/Sources/DuoPadKit/Widgets` and are tested: `WidgetRegistry` (every widget, the displays and modes it supports, its entitlement, provider and renderer), `WidgetData` and `WidgetDataStatus` (the contract between providers and renderers), `WidgetProviders` (pure functions of a `WidgetContext`), `FocusTimer`, `WorldClock`, `LCDStyles` (D01 to D08, separate from data) and `WidgetSettings` (what the user chose, stored as JSON under `widgetSettings.v1`).
+- On the phone: `WidgetEngine.swift` (state, preview for free users, storage), `LCDWidgetViews.swift` (`LCDLayer` for the LCDs of each screen, `GaugeLayer` for the meter), `WidgetSettingsView.swift` (opened by touching and holding an LCD). Swiping an LCD steps through its widgets.
+- Desk has three displays: main LCD, gauge, sub LCD. Pocket and Full have one LCD that shows the clock and the sub widget's key figure.
+- Widgets with `isSampleOnly` have no real source yet. Their provider returns status `.demo` and the LCD shows a DEMO tag. Never return `.connected` for made-up values. To connect a real source, replace the provider function and clear `isSampleOnly`.
+- To add a widget: one line in `WidgetRegistry.all`, one provider case, and a block list in `SubFace.blocks` if the default layout does not suit it.
+- Entitlements go through `WidgetEntitlementSource`. Today that is `PlanEntitlements(plan:)`.
+- These files were syntax-checked on Linux only. The first Xcode build may show type errors.
