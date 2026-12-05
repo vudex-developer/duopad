@@ -29,6 +29,9 @@ final class CompanionModel: ObservableObject {
         server.onReady = { [weak self] port in self?.updatePairing(port: port) }
         server.onAuthenticated = { [weak self] session in
             guard let self else { return }
+            #if DEBUG
+            debugLog("[DuoPad] authenticated: \(session.deviceName), sending deck and tiles")
+            #endif
             session.send(.deck(self.currentDeckFace()))
             session.send(.tiles(self.status.snapshot()))
         }
@@ -55,6 +58,9 @@ final class CompanionModel: ObservableObject {
     private func handle(_ message: PadMessage) {
         switch message {
         case .keyPress(let press):
+            #if DEBUG
+            debugLog("[DuoPad] key press: \(press.keyID)")
+            #endif
             guard let action = deck.action(forKey: press.keyID) else { return }
             if case .timer(let command) = action {
                 status.timer(command)
@@ -76,6 +82,10 @@ final class CompanionModel: ObservableObject {
         if !host.contains(".") { host += ".local" }
         pairing = PairingInfo(serviceName: server.serviceName, host: host, port: port,
                               secret: server.secret, desktopName: name)
+        #if DEBUG
+        // Lets a simulator be paired from the command line: xcrun simctl openurl booted <url>
+        if let pairing { debugLog("[DuoPad] pairing url: \(pairing.url.absoluteString)") }
+        #endif
     }
 
     /// Makes a new secret. Every paired phone has to scan the new code.
@@ -89,3 +99,10 @@ final class CompanionModel: ObservableObject {
         _ = AXIsProcessTrustedWithOptions(options)
     }
 }
+
+#if DEBUG
+/// Unbuffered, so the lines show up when stderr is redirected to a file.
+private func debugLog(_ line: String) {
+    FileHandle.standardError.write(Data((line + "\n").utf8))
+}
+#endif

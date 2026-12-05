@@ -35,6 +35,14 @@ final class AppModel: ObservableObject {
             mode = .unpaired
         }
         store.$isPro.assign(to: &$ownsPro)
+        #if DEBUG
+        // Pairs a simulator without the system "open in DuoPad?" prompt:
+        // SIMCTL_CHILD_DUOPAD_PAIRING_URL=<url> xcrun simctl launch booted app.duopad.ios
+        if let string = ProcessInfo.processInfo.environment["DUOPAD_PAIRING_URL"],
+           let info = PairingInfo(string: string) {
+            pair(with: info)
+        }
+        #endif
     }
 
     // MARK: Pairing
@@ -73,7 +81,12 @@ final class AppModel: ObservableObject {
     private func connect(_ info: PairingInfo) {
         client?.stop()
         let client = PadClient(info: info, deviceID: DeviceIdentity.id, deviceName: UIDevice.current.name)
-        client.onState = { [weak self] state in self?.connection = state }
+        client.onState = { [weak self] state in
+            #if DEBUG
+            NSLog("[DuoPad] connection state: %@", String(describing: state))
+            #endif
+            self?.connection = state
+        }
         client.onMessage = { [weak self] message in self?.handle(message) }
         self.client = client
         client.start()
@@ -82,6 +95,9 @@ final class AppModel: ObservableObject {
     private func handle(_ message: PadMessage) {
         switch message {
         case .deck(let deck):
+            #if DEBUG
+            NSLog("[DuoPad] deck received: %d pages, %d dials", deck.pages.count, deck.dials.count)
+            #endif
             self.deck = deck
         case .tiles(let tiles):
             self.tiles = tiles
