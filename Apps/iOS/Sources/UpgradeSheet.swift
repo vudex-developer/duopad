@@ -54,14 +54,14 @@ private struct UpgradeSheetContent: View {
 
     /// What Pro adds in 1.0. Only what works in this build is listed: the
     /// store listing and this sheet must not offer a feature that is not
-    /// there (Global Release Plan v1.0, section 6). Profiles and pages,
-    /// macros and automatic switching stay off this list until they are
+    /// there (Global Release Plan v1.0, section 6). Profiles and pages and
+    /// macros stay off this list until they are
     /// verified against a real Mac; flip a row to true when that happens.
     private static let planned: [(String, LocalizedStringKey, LocalizedStringKey, Bool)] = [
         ("paintpalette", "Premium themes", "Every premium theme in the app comes with Pro", true),
-        ("rectangle.3.group", "LCD widgets", "Focus timer, world clock, and volume and battery gauges, set up your way", true),
+        ("rectangle.3.group", "LCD widgets and display styles", "Focus timer, world clock, and volume and battery gauges, in the display style you choose", true),
         ("keyboard", "Unlimited keys of your own", "No limit on the shortcuts you set up", true),
-        ("arrow.triangle.2.circlepath", "Automatic switching", "Follows the app in front on your Mac", false),
+        ("arrow.triangle.2.circlepath", "Switching with your Mac app", "The LCD changes widget with the app in front on your Mac", true),
         ("square.stack.3d.up", "Profiles and pages", "Separate sets for each kind of work", false),
         ("bolt", "Macros", "Several steps on one key", false),
     ]
