@@ -153,7 +153,7 @@ def clean_lcd(img, rect, mask):
     out[y:y + h, x:x + w] = np.clip(region, 0, 255).astype(np.uint8)
     return out
 
-def rebuild_lcd(img, rect, mask, edge=(16, 8)):
+def rebuild_lcd(img, rect, mask, edge=(16, 8), donor=None):
     """Repaints the whole LCD glass instead of patching it.
 
     Patching around each removed word left lighter, smoother rectangles
@@ -174,9 +174,16 @@ def rebuild_lcd(img, rect, mask, edge=(16, 8)):
     dist = cv2.distanceTransform(f8, cv2.DIST_C, 3)
     _, r, _, (cx, cy) = cv2.minMaxLoc(dist)
     r = int(r) - 2
-    if r < 12:
+    if r >= 12:
+        patch = region[cy - r:cy + r, cx - r:cx + r]
+    elif donor is not None:
+        # Too much ink for a clean square of its own (the small volume
+        # window): borrow the grid texture from a clean part of a larger
+        # LCD on the same screen. Same glass, same pitch.
+        patch = donor.astype(np.float32)
+        cy = cx = r = 0
+    else:
         return clean_lcd(img, rect, mask)
-    patch = region[cy - r:cy + r, cx - r:cx + r]
     hf = patch - cv2.GaussianBlur(patch, (0, 0), 4)
     py, px = grid_period(cv2.cvtColor(np.clip(patch, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY))
     th, tw = (hf.shape[0] // py) * py, (hf.shape[1] // px) * px
@@ -184,6 +191,13 @@ def rebuild_lcd(img, rect, mask, edge=(16, 8)):
     oy, ox = (cy - r) % py, (cx - r) % px
     reps = np.tile(tile, (h // th + 3, w // tw + 3, 1))
     reps = reps[(th - oy) % th:, (tw - ox) % tw:][:h, :w]
+    if donor is not None and r == 0:
+        # The donor's texture is brighter or darker than this window's
+        # glass; scale it to the contrast measured here.
+        here = region - cv2.GaussianBlur(region, (0, 0), 4)
+        ok = free[top:h - side, side:w - side]
+        if ok.any():
+            reps = reps * float(np.std(here[top:h - side, side:w - side][ok]) / max(1e-3, np.std(hf)))
     # Shading: a cubic surface per colour channel through the clean glass,
     # sampled on a coarse lattice so the grid texture does not count.
     low = cv2.GaussianBlur(region, (0, 0), 6)
@@ -197,6 +211,11 @@ def rebuild_lcd(img, rect, mask, edge=(16, 8)):
     pick = np.zeros((h, w), bool)
     pick[::6, ::6] = True
     sel = (clean & pick).ravel()
+    # A small window has few clean samples; a cubic or even a slope would
+    # wander between them, so it gets one even level, with a gentle fall-off
+    # to the top edge like the larger windows.
+    if sel.sum() < 600:
+        A = np.stack([np.ones_like(v).ravel(), (v * v).ravel()], 1)
     shade = np.empty_like(region)
     for c in range(3):
         coef, *_ = np.linalg.lstsq(A[sel], low[:, :, c].ravel()[sel], rcond=None)
@@ -450,7 +469,12 @@ def build(design_dir, out_dir, debug_dir=None):
         for pname, rect in parts.items():
             if pname.startswith("lcd"):
                 # The inset keeps the bezel's own shadow out of the ink mask.
-                plate = rebuild_lcd(plate, rect, dark_text_mask(src, rect, top=16))
+                donor = None
+                if "lcd_main" in parts and pname != "lcd_main":
+                    mx, my, mw, mh = parts["lcd_main"]
+                    # A text-free stretch of the main LCD, under its title row.
+                    donor = src[my + 120:my + 220, mx + 40:mx + 140]
+                plate = rebuild_lcd(plate, rect, dark_text_mask(src, rect, top=16), donor=donor)
                 entry["lcds"][pname] = norm(rect, size)
 
         # Dial.
