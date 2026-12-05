@@ -91,7 +91,8 @@ struct SettingsView: View {
                         Button("구매 복원") { Task { await model.store.restore() } }
                     }
                 }
-                Section("연결") {
+                if model.mode != .unpaired {
+                  Section("연결") {
                     switch model.mode {
                     case .paired(let info):
                         LabeledContent("Mac", value: info.desktopName)
@@ -107,6 +108,7 @@ struct SettingsView: View {
                     case .unpaired:
                         EmptyView()
                     }
+                  }
                 }
                 Section {
                     Picker("레이아웃", selection: $postureOverride) {
