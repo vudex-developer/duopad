@@ -112,6 +112,15 @@ struct SettingsView: View {
                 } header: {
                     Text("Theme")
                 }
+                Section("Sound & Haptics") {
+                    Toggle("Key sounds", isOn: $model.prefs.soundEnabled)
+                    if model.prefs.soundEnabled {
+                        LabeledContent("Volume") {
+                            Slider(value: $model.prefs.soundVolume, in: 0...1)
+                        }
+                    }
+                    Toggle("Haptics", isOn: $model.prefs.hapticEnabled)
+                }
                 Section("DuoPad Pro") {
                     if model.ownsPro {
                         Label("Pro unlocked", systemImage: "checkmark.seal.fill").foregroundStyle(.green)

@@ -414,3 +414,162 @@ final class CapToneTests: XCTestCase {
         XCTAssertEqual(assets.capArt(slotTone: nil, emphasis: "accent"), "accent")
     }
 }
+
+final class InteractionTests: XCTestCase {
+    func testTapFiresOnceOnRelease() {
+        var key = KeyTouchMachine()
+        XCTAssertEqual(key.down(at: 0), [.pressDown])
+        XCTAssertTrue(key.isCapDown)
+        XCTAssertEqual(key.down(at: 0.01), [], "a second finger does not press again")
+        XCTAssertEqual(key.up(inside: true, at: 0.1), [.pressUp, .fire])
+        XCTAssertEqual(key.up(inside: true, at: 0.11), [], "one release, one command")
+        XCTAssertFalse(key.isCapDown)
+    }
+
+    func testReleaseOutsideCancels() {
+        var key = KeyTouchMachine()
+        _ = key.down(at: 0)
+        XCTAssertEqual(key.move(inside: false), [.pressUp])
+        XCTAssertEqual(key.move(inside: false), [])
+        XCTAssertEqual(key.up(inside: false, at: 0.2), [.cancelled])
+        // Sliding back on presses the cap again and the release counts.
+        _ = key.down(at: 1)
+        _ = key.move(inside: false)
+        XCTAssertEqual(key.move(inside: true), [.pressDown])
+        XCTAssertEqual(key.up(inside: true, at: 1.3), [.pressUp, .fire])
+    }
+
+    func testSystemCancelRestoresWithoutCommand() {
+        var key = KeyTouchMachine()
+        _ = key.down(at: 0)
+        XCTAssertEqual(key.cancel(), [.pressUp, .cancelled])
+        XCTAssertEqual(key.cancel(), [])
+        XCTAssertFalse(key.isTouching)
+    }
+
+    func testLongPressFiresOnceAndSwallowsTheRelease() {
+        var key = KeyTouchMachine(longPressAfter: 0.5)
+        _ = key.down(at: 0)
+        XCTAssertEqual(key.poll(at: 0.3), [])
+        XCTAssertEqual(key.poll(at: 0.5), [.longPress])
+        XCTAssertEqual(key.poll(at: 0.9), [])
+        XCTAssertEqual(key.up(inside: true, at: 1), [.pressUp])
+        // Off the key when the timer runs out: no long press.
+        _ = key.down(at: 2)
+        _ = key.move(inside: false)
+        XCTAssertEqual(key.poll(at: 3), [])
+    }
+
+    func testBounceAndBlockedKeysDoNotFire() {
+        var key = KeyTouchMachine(refireGuard: 0.08)
+        _ = key.down(at: 0)
+        XCTAssertEqual(key.up(inside: true, at: 0.05), [.pressUp, .fire])
+        _ = key.down(at: 0.06)
+        XCTAssertEqual(key.up(inside: true, at: 0.09), [.pressUp, .cancelled])
+        _ = key.down(at: 1)
+        XCTAssertEqual(key.up(inside: true, at: 1.1, canFire: false), [.pressUp, .cancelled])
+        XCTAssertEqual(key.down(at: 2, enabled: false), [])
+        XCTAssertFalse(KeyFunctionState.pending.acceptsCommands)
+        XCTAssertFalse(KeyFunctionState.disabled.acceptsCommands)
+        XCTAssertTrue(KeyFunctionState.active.acceptsCommands)
+    }
+
+    func testFunctionStateFollowsTheDesktop() {
+        XCTAssertEqual(KeyFunctionState.derive(actionID: "system.mute", muted: true), .active)
+        XCTAssertEqual(KeyFunctionState.derive(actionID: "system.mute", muted: false), .idle)
+        XCTAssertEqual(KeyFunctionState.derive(actionID: "system.mute"), .idle, "not reported")
+        XCTAssertEqual(KeyFunctionState.derive(actionID: "media.playPause", playing: true, muted: false), .active)
+        XCTAssertEqual(KeyFunctionState.derive(actionID: "keyboard.copy", playing: true, muted: true), .idle)
+        XCTAssertEqual(KeyFunctionState.derive(actionID: nil, playing: true), .idle)
+    }
+
+    func testDialTurnsInWholeSteps() {
+        var dial = DialTracker(sweep: 270, steps: 100)
+        dial.begin(value: 0.5)
+        XCTAssertNil(dial.drag(dx: 0, dy: -50, radius: 50), "the first touch only sets the start")
+        // A quarter turn clockwise (up to right) is a third of the sweep.
+        let change = dial.drag(dx: 50, dy: 0, radius: 50)
+        XCTAssertEqual(change?.value ?? 0, 0.83, accuracy: 0.0001)
+        XCTAssertEqual(change?.ticks, 33)
+        // Less than half a step: nothing.
+        XCTAssertNil(dial.drag(dx: 50, dy: 0.1, radius: 50))
+        // Stops at the end.
+        XCTAssertEqual(dial.drag(dx: -50, dy: 1, radius: 50)?.value, 1)
+        XCTAssertNil(dial.drag(dx: 0, dy: -50, radius: 50))
+    }
+
+    func testDialCrossesTheSeamAndIgnoresTheCentre() {
+        XCTAssertEqual(DialTracker.shortest(from: 170, to: -170), 20)
+        XCTAssertEqual(DialTracker.shortest(from: -170, to: 170), -20)
+        var dial = DialTracker()
+        dial.begin(value: 0.5)
+        _ = dial.drag(dx: -50, dy: -5, radius: 50)
+        let change = dial.drag(dx: -50, dy: 5, radius: 50)
+        XCTAssertNotNil(change)
+        XCTAssertLessThan(change?.value ?? 1, 0.5, "anticlockwise across ±180° turns down")
+        XCTAssertNil(dial.drag(dx: 1, dy: 1, radius: 50))
+        XCTAssertNil(dial.drag(dx: 50, dy: 0, radius: 50), "after the centre the next touch is a new start")
+    }
+
+    func testJogWheelHasNoEnds() {
+        var jog = DialTracker(sweep: 360, steps: 24, isEndless: true)
+        jog.begin(value: 0)
+        _ = jog.drag(dx: 0, dy: -50, radius: 50)
+        var ticks = 0
+        for degrees in stride(from: -80.0, through: 630, by: 10) {
+            let r = degrees * .pi / 180
+            ticks += jog.drag(dx: 50 * cos(r), dy: 50 * sin(r), radius: 50)?.ticks ?? 0
+        }
+        XCTAssertEqual(ticks, 48, "two full turns")
+    }
+
+    func testFaderKeepsItsGrabPoint() {
+        var fader = SliderTracker()
+        fader.begin(touch: 104, handle: 100, handleHalfWidth: 10)
+        XCTAssertEqual(fader.value(touch: 104, start: 0, end: 200), 0.5, accuracy: 0.0001)
+        XCTAssertEqual(fader.value(touch: 154, start: 0, end: 200), 0.75, accuracy: 0.0001)
+        fader.end()
+        // On the bare track the handle goes to the finger.
+        fader.begin(touch: 160, handle: 100, handleHalfWidth: 10)
+        XCTAssertEqual(fader.value(touch: 160, start: 0, end: 200), 0.8, accuracy: 0.0001)
+        XCTAssertEqual(fader.value(touch: 900, start: 0, end: 200), 1)
+        XCTAssertEqual(fader.value(touch: -5, start: 0, end: 200), 0)
+    }
+
+    func testClicksAreShortCleanAndRepeatable() {
+        for profile in InteractionProfile.all {
+            for spec in [profile.sounds.keyDown, profile.sounds.keyUp, profile.sounds.dialTick, profile.sounds.sliderTick] {
+                let samples = ClickSynth.render(spec)
+                XCTAssertEqual(samples.count, Int(spec.duration * 44_100))
+                XCTAssertLessThanOrEqual(spec.duration, 0.08)
+                let peak = samples.map { abs($0) }.max() ?? 0
+                XCTAssertEqual(Double(peak), spec.gain, accuracy: 0.001)
+                XCTAssertEqual(samples.first, 0)
+                XCTAssertEqual(samples.last, 0)
+                XCTAssertFalse(samples.contains { $0.isNaN })
+                XCTAssertEqual(samples, ClickSynth.render(spec))
+            }
+        }
+    }
+
+    func testProfilesByName() throws {
+        XCTAssertEqual(Set(InteractionProfile.all.map(\.soundPack)).count, 4)
+        XCTAssertEqual(InteractionProfile.named("color-pop").soundPack, "color-pop")
+        XCTAssertEqual(InteractionProfile.named("no-such-pack"), .retroMechanical)
+        for profile in InteractionProfile.all {
+            // The cap may not sink further than its visible side is tall.
+            XCTAssertLessThan(profile.keycap.travel, 1 - profile.keycap.faceEnd)
+            let data = try JSONEncoder().encode(profile)
+            XCTAssertEqual(try JSONDecoder().decode(InteractionProfile.self, from: data), profile)
+        }
+        XCTAssertLessThan(InteractionProfile.darkSoftTouch.sounds.keyDown.bodyHz,
+                          InteractionProfile.colorPop.sounds.keyDown.bodyHz)
+    }
+
+    func testTimingsMatchTheSpec() {
+        XCTAssertTrue((0.05...0.08).contains(InteractionTiming.pressDown))
+        XCTAssertTrue((0.09...0.13).contains(InteractionTiming.release))
+        XCTAssertTrue((0.12...0.18).contains(InteractionTiming.toggle))
+        XCTAssertTrue((0.2...0.3).contains(InteractionTiming.themeTransition))
+    }
+}

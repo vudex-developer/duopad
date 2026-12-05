@@ -4,6 +4,7 @@ import DuoPadKit
 @main
 struct DuoPadApp: App {
     @StateObject private var model = AppModel()
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some Scene {
         WindowGroup {
@@ -12,6 +13,10 @@ struct DuoPadApp: App {
                 .preferredColorScheme(.dark)
                 .onOpenURL { url in
                     if let info = PairingInfo(url: url) { model.pair(with: info) }
+                }
+                // Have the click sounds and haptics ready before the first touch.
+                .onChange(of: scenePhase, initial: true) { _, phase in
+                    if phase == .active { FeedbackEngine.shared.prepare() }
                 }
         }
     }

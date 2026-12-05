@@ -290,7 +290,6 @@ struct RetroKeys: View {
     let screen: RetroScreen
     let fit: RetroFit
     let deck: DeckContext
-    @State private var held: (id: String, at: Date)?
 
     var body: some View {
         let keys = deck.currentKeys
@@ -301,31 +300,29 @@ struct RetroKeys: View {
             if index < keys.count {
                 let key = keys[index]
                 let art = Retro.capArt(kind, slotTone: slot.tone, emphasis: key.emphasis)
-                Button {
-                    // The hold already acted; the release that follows it is not a tap.
-                    if let held, held.id == key.id, Date().timeIntervalSince(held.at) < 5 {
-                        self.held = nil
-                        return
-                    }
-                    held = nil
-                    model.press(key)
-                } label: {
-                    RetroCapFace(art: art, title: key.title, symbol: key.symbol,
-                                 colour: Retro.capLegend(art), size: rect.size)
+                let state = model.keyState(for: key)
+                KeycapButton(art: Retro.image(art), size: rect.size, gap: gap,
+                             state: state,
+                             // On an orange cap an orange point would not show.
+                             activeColour: key.emphasis == .accent ? Retro.cream : Retro.accent,
+                             onFire: { model.press(key) },
+                             // A hold resets a timer key today. The plan gives the
+                             // hold to key editing, which does not exist yet.
+                             onLongPress: { model.hold(key) }) {
+                    RetroCapLegend(title: key.title, symbol: key.symbol,
+                                   colour: Retro.capLegend(art), size: rect.size)
                 }
-                .buttonStyle(RetroPressStyle(gap: gap, size: rect.size))
-                .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
-                    held = (key.id, Date())
-                    model.hold(key)
-                })
                 .accessibilityLabel(key.title)
+                .accessibilityValue(state.accessibilityValue)
+                // A different key in this position starts with its cap up.
+                .id(key.id)
                 .place(rect)
             } else if !model.plan.isPro {
-                Button(action: deck.openPro) {
-                    RetroCapFace(art: Retro.capArt(kind, slotTone: slot.tone, emphasis: nil), title: "Pro", symbol: "lock.fill",
-                                 colour: Retro.legend.opacity(0.45), size: rect.size)
+                KeycapButton(art: Retro.image(Retro.capArt(kind, slotTone: slot.tone, emphasis: nil)), size: rect.size, gap: gap,
+                             onFire: deck.openPro) {
+                    RetroCapLegend(title: "Pro", symbol: "lock.fill",
+                                   colour: Retro.legend.opacity(0.45), size: rect.size)
                 }
-                .buttonStyle(RetroPressStyle(gap: gap, size: rect.size))
                 .accessibilityLabel("Key unlocked with Pro")
                 .place(rect)
             } else {
@@ -350,28 +347,41 @@ struct RetroCapFace: View {
     var body: some View {
         ZStack {
             Image(uiImage: Retro.image(art)).resizable().interpolation(.high)
-            // Sizes measured on the design render: the symbol is about a
-            // quarter of the cap, drawn in outline, and the name sits under it
-            // in bold capitals a little over a tenth of the cap.
-            VStack(spacing: size.height * 0.065) {
-                if !symbol.isEmpty {
-                    Image(systemName: Self.outline(symbol))
-                        .font(.system(size: min(size.width, size.height) * 0.25, weight: .regular))
-                        .frame(height: size.height * 0.26)
-                }
-                if !title.isEmpty {
-                    Text(title.uppercased())
-                        .font(.system(size: min(size.width, size.height) * 0.115, weight: .bold))
-                        .lineLimit(1)
-                        .minimumScaleFactor(0.6)
-                }
-            }
-            .foregroundStyle(colour)
-            .padding(.horizontal, size.width * 0.1)
-            // The photographed cap has its skirt at the bottom; the top face
-            // sits a little above the sprite's centre.
-            .padding(.bottom, size.height * 0.1)
+            RetroCapLegend(title: title, symbol: symbol, colour: colour, size: size)
         }
+        .frame(width: size.width, height: size.height)
+    }
+}
+
+/// The symbol and name printed on a cap's top face.
+struct RetroCapLegend: View {
+    let title: String
+    let symbol: String
+    let colour: Color
+    let size: CGSize
+
+    var body: some View {
+        // Sizes measured on the design render: the symbol is about a
+        // quarter of the cap, drawn in outline, and the name sits under it
+        // in bold capitals a little over a tenth of the cap.
+        VStack(spacing: size.height * 0.065) {
+            if !symbol.isEmpty {
+                Image(systemName: Self.outline(symbol))
+                    .font(.system(size: min(size.width, size.height) * 0.25, weight: .regular))
+                    .frame(height: size.height * 0.26)
+            }
+            if !title.isEmpty {
+                Text(title.uppercased())
+                    .font(.system(size: min(size.width, size.height) * 0.115, weight: .bold))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+            }
+        }
+        .foregroundStyle(colour)
+        .padding(.horizontal, size.width * 0.1)
+        // The photographed cap has its skirt at the bottom; the top face
+        // sits a little above the sprite's centre.
+        .padding(.bottom, size.height * 0.1)
         .frame(width: size.width, height: size.height)
     }
 
@@ -384,9 +394,9 @@ struct RetroCapFace: View {
     }
 }
 
-/// The press: the cap sinks about 2 pt and darkens within 70 ms, and comes
-/// back in about 130 ms. The dark patch behind it is the gap around a
-/// pressed key.
+/// The press of a small panel button (the page chips): it sinks and
+/// darkens within 65 ms and comes back in 110 ms, with the theme's click.
+/// It is not scaled. Keys use `KeycapButton`.
 struct RetroPressStyle: ButtonStyle {
     let gap: Color
     let size: CGSize
@@ -401,84 +411,98 @@ struct RetroPressStyle: ButtonStyle {
                     .padding(-0.5)
             }
             configuration.label
-                .scaleEffect(pressed ? 0.965 : 1)
-                .offset(y: pressed ? size.height * 0.02 : 0)
+                .offset(y: pressed ? size.height * 0.03 : 0)
                 .brightness(pressed ? -0.06 : 0)
-                .animation(.easeOut(duration: pressed ? 0.07 : 0.13), value: pressed)
+                .animation(.easeOut(duration: pressed ? InteractionTiming.pressDown : InteractionTiming.release),
+                           value: pressed)
         }
         .contentShape(Rectangle())
+        .onChange(of: pressed) { _, isDown in
+            FeedbackEngine.shared.play(isDown ? .keyDown : .keyUp)
+        }
     }
 }
 
 // MARK: - Dial
 
-/// The orange pointer on the photographed knob. Dragging around the knob turns it.
+/// The orange pointer on the photographed knob. Dragging around the knob
+/// turns it one hundredth at a time, with a click every other step.
+///
+/// Only the pointer turns. The knob, its highlights and its shadow are part
+/// of the plate and stay put, and the pointer's own shadow is added after
+/// the rotation so that it always falls the same way.
 struct RetroDialLayer: View {
     let dial: RetroScreen.Dial
     let fit: RetroFit
     @Binding var value: Double
 
-    @State private var lastAngle: Double?
-    @State private var lastTick = -1
+    @State private var tracker = DialTracker()
+    @State private var clicks = 0
 
     var body: some View {
         let center = fit.point(dial.center)
         let radius = fit.length(dial.radius)
         let inner = fit.length(dial.pointerInner), outer = fit.length(dial.pointerOuter)
         let sweep = dial.maxAngle - dial.minAngle
-        ZStack {
-            Capsule()
-                .fill(dial.pointerColor.map { AnyShapeStyle(Color(hex: $0)) }
-                      ?? AnyShapeStyle(LinearGradient(colors: [Retro.accentLight, Retro.accent],
-                                                      startPoint: .leading, endPoint: .trailing)))
-                .frame(width: max(2, fit.length(dial.pointerWidth)), height: max(2, outer - inner))
-                .shadow(color: .black.opacity(0.3), radius: 0.6, y: 0.6)
-                .offset(y: -(inner + outer) / 2)
-                .rotationEffect(.degrees(dial.minAngle + value * sweep))
-        }
-        .frame(width: radius * 2.2, height: radius * 2.2)
-        .contentShape(Circle())
-        .gesture(
-            DragGesture(minimumDistance: 0, coordinateSpace: .named(RetroSpace.name))
-                .onChanged { drag in
-                    let angle = atan2(drag.location.y - center.y, drag.location.x - center.x) * 180 / .pi
-                    defer { lastAngle = angle }
-                    guard let previous = lastAngle else { return }
-                    var delta = angle - previous
-                    if delta > 180 { delta -= 360 }
-                    if delta < -180 { delta += 360 }
-                    value = min(1, max(0, value + delta / sweep))
-                    let tick = Int((value * 20).rounded())
-                    if tick != lastTick {
-                        lastTick = tick
-                        UISelectionFeedbackGenerator().selectionChanged()
+        Capsule()
+            .fill(dial.pointerColor.map { AnyShapeStyle(Color(hex: $0)) }
+                  ?? AnyShapeStyle(LinearGradient(colors: [Retro.accentLight, Retro.accent],
+                                                  startPoint: .leading, endPoint: .trailing)))
+            .frame(width: max(2, fit.length(dial.pointerWidth)), height: max(2, outer - inner))
+            .offset(y: -(inner + outer) / 2)
+            .rotationEffect(.degrees(dial.minAngle + value * sweep))
+            .shadow(color: .black.opacity(0.3), radius: 0.6, y: 0.6)
+            .frame(width: radius * 2.2, height: radius * 2.2)
+            .contentShape(Circle())
+            .gesture(
+                DragGesture(minimumDistance: 0, coordinateSpace: .named(RetroSpace.name))
+                    .onChanged { drag in
+                        if !tracker.isTurning {
+                            tracker.sweep = sweep
+                            tracker.begin(value: value)
+                        }
+                        guard let change = tracker.drag(dx: drag.location.x - center.x, dy: drag.location.y - center.y,
+                                                        radius: radius) else { return }
+                        value = change.value
+                        clicks += abs(change.ticks)
+                        let every = max(1, FeedbackEngine.shared.profile.dialTickEvery)
+                        if clicks >= every || change.value <= 0 || change.value >= 1 {
+                            clicks = 0
+                            FeedbackEngine.shared.play(.dialTick)
+                        }
                     }
+                    .onEnded { _ in tracker.end() }
+            )
+            .position(center)
+            .accessibilityElement()
+            .accessibilityLabel("Volume")
+            .accessibilityValue("\(Int((value * 100).rounded()))%")
+            .accessibilityAdjustableAction { direction in
+                switch direction {
+                case .increment: value = min(1, value + 0.05)
+                case .decrement: value = max(0, value - 0.05)
+                @unknown default: break
                 }
-                .onEnded { _ in lastAngle = nil }
-        )
-        .position(center)
-        .accessibilityElement()
-        .accessibilityLabel("Volume")
-        .accessibilityValue("\(Int((value * 100).rounded()))%")
-        .accessibilityAdjustableAction { direction in
-            switch direction {
-            case .increment: value = min(1, value + 0.05)
-            case .decrement: value = max(0, value - 0.05)
-            @unknown default: break
             }
-        }
     }
 }
 
 // MARK: - Fader
 
-/// The lit part of a fader track and its knob, both cut from the render.
+/// A fader in four separate parts: the empty track (in the plate), the
+/// lit part of the track, the handle, and the handle's shadow.
+///
+/// A touch on the handle drags it from where it was grabbed. A touch on the
+/// bare track moves the handle there.
 struct RetroFaderLayer: View {
     let kind: RetroScreenKind
     let fader: RetroScreen.Fader
     let fit: RetroFit
     @Binding var value: Double
     let label: String
+
+    @State private var tracker = SliderTracker()
+    @State private var lastDetent = -1
 
     var body: some View {
         let track = fit.rect(fader.track)
@@ -487,6 +511,7 @@ struct RetroFaderLayer: View {
         let centerY = CGFloat(fader.centerY) * fit.size.height
         let knob = CGSize(width: CGFloat(fader.knob[0]) * fit.size.width, height: CGFloat(fader.knob[1]) * fit.size.height)
         let touch = track.insetBy(dx: -knob.width / 2, dy: -max(0, (44 - track.height) / 2))
+        let held = tracker.isDragging
         ZStack {
             Image(uiImage: Retro.image("\(kind.rawValue)_fader_fill"))
                 .resizable()
@@ -496,17 +521,41 @@ struct RetroFaderLayer: View {
                     Rectangle().frame(width: max(0, knobX - track.minX))
                 }
                 .position(x: track.midX, y: track.midY)
+            // The handle's shadow on the panel. It tightens while the
+            // handle is held down.
+            Ellipse()
+                .fill(.black.opacity(held ? 0.2 : 0.3))
+                .frame(width: knob.width * 0.86, height: knob.height * 0.8)
+                .blur(radius: knob.height * (held ? 0.05 : 0.09))
+                .position(x: knobX, y: centerY + knob.height * (held ? 0.05 : 0.1))
+                .allowsHitTesting(false)
             Image(uiImage: Retro.image("\(kind.rawValue)_fader_knob"))
                 .resizable()
                 .allowsHitTesting(false)
                 .frame(width: knob.width, height: knob.height)
+                .brightness(held ? -0.03 : 0)
                 .position(x: knobX, y: centerY)
             Color.clear
                 .contentShape(Rectangle())
                 .gesture(
                     DragGesture(minimumDistance: 0, coordinateSpace: .named(RetroSpace.name))
                         .onChanged { drag in
-                            value = Double(min(1, max(0, (drag.location.x - x0) / max(1, x1 - x0))))
+                            if !tracker.isDragging {
+                                withAnimation(.easeOut(duration: InteractionTiming.pressDown)) {
+                                    tracker.begin(touch: drag.location.x, handle: knobX, handleHalfWidth: knob.width / 2)
+                                }
+                                lastDetent = detent(value)
+                            }
+                            let next = tracker.value(touch: drag.location.x, start: x0, end: x1)
+                            guard next != value else { return }
+                            value = next
+                            if detent(next) != lastDetent {
+                                lastDetent = detent(next)
+                                FeedbackEngine.shared.play(.sliderTick)
+                            }
+                        }
+                        .onEnded { _ in
+                            withAnimation(.easeOut(duration: InteractionTiming.release)) { tracker.end() }
                         }
                 )
                 .place(touch)
@@ -521,6 +570,10 @@ struct RetroFaderLayer: View {
             @unknown default: break
             }
         }
+    }
+
+    private func detent(_ value: Double) -> Int {
+        Int((value * 100).rounded()) / max(1, FeedbackEngine.shared.profile.sliderTickEvery)
     }
 }
 

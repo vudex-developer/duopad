@@ -56,6 +56,7 @@ final class ThemeStore: ObservableObject {
         images.removeAllObjects()
         active = theme
         UserDefaults.standard.set(themeID, forKey: Self.storageKey)
+        FeedbackEngine.shared.use(soundPack: theme.soundPack)
     }
 
     // MARK: Files

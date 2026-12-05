@@ -58,3 +58,12 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - `model.prefs` (`Preferences`, UserDefaults `preferences.v1`) holds user settings. Add fields there, with a default in `init(from:)`, instead of new UserDefaults keys.
 - Action ids (`ActionID`, `ActionRegistry.standard`) name what a key does ("media.playPause"). `PadDeck.actionIDs` maps key id to action id and is the only action information the phone receives.
 - After handling a key press the Mac answers with `keyResult {keyID, ok}`.
+
+## Keys, dial, faders, sound and haptics (interaction engine)
+
+- The rules live in `Packages/DuoPadKit` and are tested there: `Interaction.swift` (`KeyTouchMachine`, `DialTracker`, `SliderTracker`, `KeyFunctionState`, `InteractionTiming`), `ClickSynth.swift` and `InteractionProfile.swift`.
+- A key's physical press and its function state are separate. `KeycapButton` (`Apps/iOS/Sources/Interaction`) owns the press: the cap goes down with the finger, the command runs on release while the finger is still on the key, sliding off cancels, a hold calls `onLongPress` once. `AppModel.keyState(for:)` gives the function state (Active from the desktop's state; Pending, Success and Error from `noteKeyResult`).
+- A press is never a scale. `KeycapSprite` slides the cap's top face down over its own front side, so the side gets shorter and the housing shades the face. No theme adds light on a press.
+- Click sounds are synthesized from each theme's `InteractionProfile` (found by the theme's sound pack name), so there are no audio files. `FeedbackEngine` plays them (ambient audio session) with Core Haptics. Route new feedback through `FeedbackEngine.shared.play(_:)` rather than a UIKit feedback generator.
+- Only the dial's pointer turns. The knob and its lighting are part of the plate.
+- None of the iOS side has been compiled yet. On the phone, check: tap, slide off and back, hold, two keys at once, the dial at both ends, both faders, sound with the silent switch on and off.
