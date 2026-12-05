@@ -20,6 +20,7 @@ targets:
   DuoPad:
     type: application
     platform: iOS
+    scheme: {}
     sources: [Apps/iOS/Sources, Apps/iOS/Assets.xcassets]
     dependencies:
       - package: DuoPadKit
@@ -53,6 +54,7 @@ targets:
   DuoPadMac:
     type: application
     platform: macOS
+    scheme: {}
     sources: [Apps/Mac/Sources, Apps/Mac/Assets.xcassets]
     dependencies:
       - package: DuoPadKit
