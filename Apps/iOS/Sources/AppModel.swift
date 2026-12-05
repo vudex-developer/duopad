@@ -19,6 +19,8 @@ final class AppModel: ObservableObject {
     @Published var lastPressedKeyID: String?
 
     let store = ProStore()
+    /// Live audio levels from the Mac, for the meter and the LCD bars.
+    let levelFeed = LevelFeed()
     @Published private(set) var ownsPro = false
 
     /// The demo shows the full Pro experience so people can try it before buying.
@@ -63,6 +65,7 @@ final class AppModel: ObservableObject {
     // MARK: Pairing
 
     func pair(with info: PairingInfo) {
+        levelFeed.stopDemo()
         PairingStore.save(info)
         mode = .paired(info)
         connect(info)
@@ -86,9 +89,11 @@ final class AppModel: ObservableObject {
         tiles = DefaultDeck.demoTiles
         tilesReceivedAt = Date()
         mode = .demo
+        levelFeed.startDemo()
     }
 
     func leaveDemo() {
+        levelFeed.stopDemo()
         deck = .empty
         mode = .unpaired
     }
@@ -114,6 +119,8 @@ final class AppModel: ObservableObject {
             NSLog("[DuoPad] deck received: %d pages, %d dials", deck.pages.count, deck.dials.count)
             #endif
             self.deck = deck
+        case .levels(let levels):
+            levelFeed.push(levels)
         case .tiles(let tiles):
             self.tiles = tiles
             self.tilesReceivedAt = Date()

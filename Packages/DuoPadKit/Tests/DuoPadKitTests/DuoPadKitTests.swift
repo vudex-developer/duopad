@@ -221,3 +221,49 @@ final class PlanTests: XCTestCase {
         XCTAssertTrue(pro.showsTiles)
     }
 }
+
+final class LevelsTests: XCTestCase {
+    private func sine(_ frequency: Double, amplitude: Double, rate: Double = 48_000, count: Int = 2048) -> [Float] {
+        (0..<count).map { Float(amplitude * sin(2 * Double.pi * frequency * Double($0) / rate)) }
+    }
+
+    func testSilenceReadsZero() {
+        let levels = SpectrumAnalyzer.analyze(samples: [Float](repeating: 0, count: 1024), sampleRate: 48_000)
+        XCTAssertEqual(levels.level, 0)
+        XCTAssertEqual(levels.bands, [Double](repeating: 0, count: SpectrumAnalyzer.defaultBandCount))
+    }
+
+    func testFullScaleToneReadsFullInItsBand() {
+        let centers = SpectrumAnalyzer.centers(bandCount: SpectrumAnalyzer.defaultBandCount)
+        let target = 6
+        let levels = SpectrumAnalyzer.analyze(samples: sine(centers[target], amplitude: 1), sampleRate: 48_000)
+        XCTAssertEqual(levels.level, 1, accuracy: 0.03)
+        XCTAssertEqual(levels.bands[target], 1, accuracy: 0.05)
+        XCTAssertEqual(levels.bands.firstIndex(of: levels.bands.max()!), target)
+        XCTAssertLessThan(levels.bands[0], 0.4)
+        XCTAssertLessThan(levels.bands[12], 0.4)
+    }
+
+    func testQuieterToneReadsLower() {
+        let centers = SpectrumAnalyzer.centers(bandCount: SpectrumAnalyzer.defaultBandCount)
+        let loud = SpectrumAnalyzer.analyze(samples: sine(centers[4], amplitude: 0.5), sampleRate: 44_100)
+        let quiet = SpectrumAnalyzer.analyze(samples: sine(centers[4], amplitude: 0.05), sampleRate: 44_100)
+        XCTAssertGreaterThan(loud.level, quiet.level)
+        // 20 dB apart on a 60 dB scale is a third of the scale.
+        XCTAssertEqual(loud.bands[4] - quiet.bands[4], 1.0 / 3, accuracy: 0.03)
+    }
+
+    func testLevelsTravelOnTheWire() throws {
+        let message = PadMessage.levels(AudioLevels(level: 0.5, bands: [0.1, 0.9]))
+        let data = try JSONEncoder().encode(message)
+        XCTAssertEqual(try JSONDecoder().decode(PadMessage.self, from: data), message)
+    }
+
+    func testSmootherRisesFasterThanItFalls() {
+        var smoother = LevelSmoother()
+        let up = smoother.push(AudioLevels(level: 1, bands: [1])).level
+        let down = smoother.push(AudioLevels(level: 0, bands: [0])).level
+        XCTAssertGreaterThan(up, 0.5)
+        XCTAssertGreaterThan(down, up * 0.7)
+    }
+}

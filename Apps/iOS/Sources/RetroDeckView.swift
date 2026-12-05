@@ -40,9 +40,7 @@ struct RetroDeckView: View {
                                         label: fader.id == "brightness" ? "Screen brightness" : "Volume")
                     }
                     if let meter = screen.vu {
-                        RetroNeedle(meter: meter, fit: fit,
-                                    level: model.isLinked ? (model.volumeDial?.value ?? 0) : 0,
-                                    lively: model.songIsPlaying)
+                        RetroNeedle(meter: meter, fit: fit, feed: model.levelFeed)
                     }
                     link(screen, fit)
                     pageControls(screen, fit)
@@ -170,7 +168,7 @@ struct RetroDeckView: View {
                             Text(model.songTitle.uppercased()).font(Retro.lcdFont(50 * u)).lineLimit(1)
                         }
                         Spacer(minLength: 12 * u)
-                        RetroBars(active: model.songIsPlaying, unit: u)
+                        RetroBars(feed: model.levelFeed, unit: u)
                             .frame(width: 212 * u, height: 66 * u)
                             .padding(.bottom, 8 * u)
                     }
@@ -526,31 +524,26 @@ struct RetroFaderLayer: View {
 
 // MARK: - Meter
 
-/// The needle follows the volume setting, with a small sway while music
-/// plays. It is not a measurement of the audio signal: the Mac does not send one.
+/// The needle shows how loud the Mac's audio output is, as measured on
+/// the Mac. With no Mac, or with nothing playing, it rests at the left.
 struct RetroNeedle: View {
     let meter: RetroScreen.Meter
     let fit: RetroFit
-    let level: Double
-    let lively: Bool
+    @ObservedObject var feed: LevelFeed
 
     var body: some View {
         let length = fit.length(meter.length)
-        TimelineView(.animation(minimumInterval: 1.0 / 20, paused: !lively)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            let sway = lively ? 0.05 * sin(t * 5.1) + 0.03 * sin(t * 12.7) : 0
-            let shown = min(1, max(0, level * 0.82 + sway))
-            Capsule()
-                .fill(Retro.legend)
-                .frame(width: max(1.5, 5 * fit.unit), height: length)
-                .offset(y: -length / 2)
-                .rotationEffect(.degrees(meter.minAngle + shown * (meter.maxAngle - meter.minAngle)))
-                .animation(.easeOut(duration: 0.18), value: level)
-        }
-        .frame(width: 1, height: 1)
-        .position(fit.point(meter.hub))
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
+        let shown = min(1, max(0, feed.levels.level))
+        Capsule()
+            .fill(Retro.legend)
+            .frame(width: max(1.5, 5 * fit.unit), height: length)
+            .offset(y: -length / 2)
+            .rotationEffect(.degrees(meter.minAngle + shown * (meter.maxAngle - meter.minAngle)))
+            .animation(.linear(duration: 0.07), value: shown)
+            .frame(width: 1, height: 1)
+            .position(fit.point(meter.hub))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
     }
 }
 
@@ -613,22 +606,24 @@ struct RetroTimer: View {
     }
 }
 
-/// Level bars on the LCD. They move while music plays and are decoration,
-/// not a measurement.
+/// Level bars on the LCD: the Mac's audio output by frequency band, low
+/// notes on the left.
 struct RetroBars: View {
-    let active: Bool
+    @ObservedObject var feed: LevelFeed
     let unit: CGFloat
+    private static let count = SpectrumAnalyzer.defaultBandCount
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 8, paused: !active)) { context in
-            let t = context.date.timeIntervalSinceReferenceDate
-            HStack(alignment: .bottom, spacing: 6 * unit) {
-                ForEach(0..<13, id: \.self) { i in
-                    let h = active ? 0.3 + 0.7 * abs(sin(t * 3 + Double(i) * 1.7)) : 0.14
-                    Rectangle().fill(Retro.ink).scaleEffect(y: h, anchor: .bottom)
-                }
+        let bands = feed.levels.bands
+        HStack(alignment: .bottom, spacing: 6 * unit) {
+            ForEach(0..<Self.count, id: \.self) { i in
+                // Spread whatever number of bands arrived across the bars.
+                let value = bands.isEmpty ? 0 : bands[min(bands.count - 1, i * bands.count / Self.count)]
+                Rectangle().fill(Retro.ink)
+                    .scaleEffect(y: max(0.08, CGFloat(value)), anchor: .bottom)
             }
         }
+        .animation(.linear(duration: 0.07), value: bands)
         .accessibilityHidden(true)
     }
 }

@@ -23,6 +23,7 @@ public enum PadMessage: Equatable, Sendable {
     case tileAction(TileAction)       // phone -> desktop
     // State
     case tiles(TileState)             // desktop -> phone
+    case levels(AudioLevels)          // desktop -> phone, many times a second
 
     public struct Hello: Codable, Equatable, Sendable {
         public var deviceID: String
@@ -95,7 +96,7 @@ extension PadMessage: Codable {
     private enum Keys: String, CodingKey { case v, type, payload }
 
     private enum Kind: String, Codable {
-        case hello, challenge, auth, welcome, reject, deck, keyPress, dialChange, tileAction, tiles
+        case hello, challenge, auth, welcome, reject, deck, keyPress, dialChange, tileAction, tiles, levels
     }
 
     public init(from decoder: Decoder) throws {
@@ -115,6 +116,7 @@ extension PadMessage: Codable {
         case .dialChange: self = .dialChange(try c.decode(DialChange.self, forKey: .payload))
         case .tileAction: self = .tileAction(try c.decode(TileAction.self, forKey: .payload))
         case .tiles: self = .tiles(try c.decode(TileState.self, forKey: .payload))
+        case .levels: self = .levels(try c.decode(AudioLevels.self, forKey: .payload))
         }
     }
 
@@ -132,6 +134,7 @@ extension PadMessage: Codable {
         case .dialChange(let p): try c.encode(Kind.dialChange, forKey: .type); try c.encode(p, forKey: .payload)
         case .tileAction(let p): try c.encode(Kind.tileAction, forKey: .type); try c.encode(p, forKey: .payload)
         case .tiles(let p): try c.encode(Kind.tiles, forKey: .type); try c.encode(p, forKey: .payload)
+        case .levels(let p): try c.encode(Kind.levels, forKey: .type); try c.encode(p, forKey: .payload)
         }
     }
 }
