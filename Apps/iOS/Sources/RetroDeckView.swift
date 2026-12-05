@@ -17,6 +17,7 @@ struct RetroDeckView: View {
     var topInset: CGFloat = 0
     /// The wordmark opens settings. Say so on the LCD for the first seconds.
     @State private var showTip = true
+    @State private var showWidgets = false
 
     var body: some View {
         GeometryReader { geo in
@@ -30,7 +31,9 @@ struct RetroDeckView: View {
                         .interpolation(.high)
                         .accessibilityHidden(true)
                     RetroKeys(kind: kind, screen: screen, fit: fit, deck: deck)
-                    lcds(screen, fit, leadingCut: max(0, leadingInset - (geo.size.width - fit.size.width) / 2))
+                    LCDLayer(engine: model.widgets, kind: kind, screen: screen, fit: fit, deck: deck,
+                             leadingCut: max(0, leadingInset - (geo.size.width - fit.size.width) / 2),
+                             showTip: showTip, openWidgets: { showWidgets = true })
                     if let dial = screen.dial {
                         RetroDialLayer(dial: dial, fit: fit, value: model.volumeBinding)
                     }
@@ -40,7 +43,8 @@ struct RetroDeckView: View {
                                         label: fader.id == "brightness" ? "Screen brightness" : "Volume")
                     }
                     if let meter = screen.vu {
-                        RetroNeedle(meter: meter, fit: fit, feed: model.levelFeed)
+                        GaugeLayer(engine: model.widgets, meter: meter, fit: fit, deck: deck,
+                                   openWidgets: { showWidgets = true })
                     }
                     link(screen, fit)
                     pageControls(screen, fit)
@@ -64,146 +68,17 @@ struct RetroDeckView: View {
         }
         .background(Color.black)
         .ignoresSafeArea()
+        .sheet(isPresented: $showWidgets) { WidgetSettingsView(engine: model.widgets) }
         .task {
             try? await Task.sleep(nanoseconds: 6_000_000_000)
             showTip = false
         }
     }
 
-    private var playingLabel: String { showTip ? "TAP VU:DECK LOGO = SETUP" : "NOW PLAYING" }
-
     /// This phone's own screen brightness. It does not touch the Mac's display.
     private var brightness: Binding<Double> {
         Binding(get: { Double(UIScreen.main.brightness) },
                 set: { UIScreen.main.brightness = CGFloat($0); model.objectWillChange.send() })
-    }
-
-    // MARK: LCDs
-
-    @ViewBuilder
-    /// `leadingCut` is how far the camera cutout or a rounded corner reaches
-    /// into the plate from its left edge, in points.
-    private func lcds(_ screen: RetroScreen, _ fit: RetroFit, leadingCut: CGFloat) -> some View {
-        let u = fit.unit
-        switch kind {
-        case .pocket:
-            if let rect = screen.lcds["lcd"] {
-                HStack(spacing: (leadingCut > 0 ? 16 : 26) * u) {
-                    RetroClock(size: 104 * u)
-                    VStack(alignment: .leading, spacing: 0) {
-                        if model.timerIsActive && !showTip {
-                            // The small LCD has one spare line, so the
-                            // timer takes it over while it is in use.
-                            Group {
-                                Text("TIMER").font(Retro.lcdFont(30 * u)).lineLimit(1)
-                                RetroTimer(size: 44 * u)
-                            }
-                            .contentShape(Rectangle())
-                            .onTapGesture { model.timer(.toggle) }
-                            .onLongPressGesture { model.timer(.reset) }
-                        } else {
-                            Text(playingLabel).font(Retro.lcdFont(30 * u)).lineLimit(1).minimumScaleFactor(0.5)
-                            Text(model.songTitle.uppercased()).font(Retro.lcdFont(44 * u)).lineLimit(1).minimumScaleFactor(0.6)
-                        }
-                    }
-                    Spacer(minLength: 0)
-                    if deck.stepCount > 1 {
-                        Button(action: deck.advance) {
-                            Text("\(deck.shortPageLabel) >").font(Retro.lcdFont(40 * u))
-                                .padding(.vertical, 20 * u)
-                                .contentShape(Rectangle())
-                        }
-                        .buttonStyle(.plain)
-                        .accessibilityLabel("Next page")
-                    }
-                }
-                .padding(.trailing, 28 * u)
-                // The cover's camera sits over the left end of the LCD when
-                // the phone is on its side. Start the text clear of it.
-                .padding(.leading, max(28 * u, leadingCut - fit.rect(rect).minX + 8 * u))
-                .foregroundStyle(Retro.ink)
-                .place(fit.rect(rect))
-            }
-        case .full:
-            if let rect = screen.lcds["lcd"] {
-                HStack(spacing: 0) {
-                    RetroClock(size: 66 * u)
-                    Spacer(minLength: 8 * u)
-                    Text(showTip ? "TAP LOGO = SETUP" : "APP \(model.frontAppName)").lineLimit(1)
-                    Spacer(minLength: 8 * u)
-                    HStack(spacing: 10 * u) {
-                        Text("TIMER")
-                        RetroTimer(size: 36 * u)
-                    }
-                    .contentShape(Rectangle())
-                    .onTapGesture { model.timer(.toggle) }
-                    .onLongPressGesture { model.timer(.reset) }
-                    .accessibilityHint("Tap to start or pause the timer. Touch and hold to reset it.")
-                    Spacer(minLength: 8 * u)
-                    Text(model.volumeText)
-                }
-                .font(Retro.lcdFont(36 * u))
-                .padding(.horizontal, 26 * u)
-                .foregroundStyle(Retro.ink)
-                .place(fit.rect(rect))
-            }
-        case .desk:
-            if let rect = screen.lcds["lcd_main"] {
-                VStack(alignment: .leading, spacing: 0) {
-                    HStack {
-                        Text("DESK CLOCK")
-                        Spacer()
-                        RetroDate()
-                    }
-                    .font(Retro.lcdFont(36 * u))
-                    Spacer(minLength: 0)
-                    RetroClock(size: 236 * u).padding(.leading, 22 * u)
-                    Spacer(minLength: 0)
-                    Line()
-                        .stroke(Retro.ink, style: StrokeStyle(lineWidth: max(1, 4 * u), dash: [8 * u, 4 * u]))
-                        .frame(height: max(1, 4 * u))
-                    HStack(alignment: .bottom) {
-                        VStack(alignment: .leading, spacing: 0) {
-                            Text(playingLabel).font(Retro.lcdFont(32 * u)).lineLimit(1).minimumScaleFactor(0.5)
-                            Text(model.songTitle.uppercased()).font(Retro.lcdFont(50 * u)).lineLimit(1)
-                        }
-                        Spacer(minLength: 12 * u)
-                        RetroBars(feed: model.levelFeed, unit: u)
-                            .frame(width: 212 * u, height: 66 * u)
-                            .padding(.bottom, 8 * u)
-                    }
-                    .padding(.top, 10 * u)
-                }
-                .padding(.horizontal, 26 * u)
-                .padding(.vertical, 22 * u)
-                .foregroundStyle(Retro.ink)
-                .place(fit.rect(rect))
-            }
-            if let rect = screen.lcds["lcd_side"] {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text("FRONT APP").font(Retro.lcdFont(32 * u))
-                    Text(model.frontAppName).font(Retro.lcdFont(50 * u)).lineLimit(1).minimumScaleFactor(0.5)
-                    Spacer(minLength: 0)
-                    Text("TIMER").font(Retro.lcdFont(32 * u))
-                    RetroTimer(size: 56 * u)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 24 * u)
-                .padding(.vertical, 18 * u)
-                .foregroundStyle(Retro.ink)
-                .contentShape(Rectangle())
-                .onTapGesture { model.timer(.toggle) }
-                .onLongPressGesture { model.timer(.reset) }
-                .accessibilityHint("Tap to start or pause the timer. Touch and hold to reset it.")
-                .place(fit.rect(rect))
-            }
-            if let rect = screen.lcds["lcd_volume"] {
-                Text(model.volumeText)
-                    .font(Retro.lcdFont(62 * u))
-                    .foregroundStyle(Retro.ink)
-                    .place(fit.rect(rect))
-            }
-        }
     }
 
     // MARK: Link lamp
@@ -605,75 +480,5 @@ struct Line: Shape {
         path.move(to: CGPoint(x: rect.minX, y: rect.midY))
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
         return path
-    }
-}
-
-struct RetroClock: View {
-    let size: CGFloat
-
-    private static let format: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "HH:mm"
-        return formatter
-    }()
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(Self.format.string(from: context.date))
-                .font(Retro.lcdFont(size))
-                .lineLimit(1)
-                .fixedSize()
-        }
-    }
-}
-
-struct RetroDate: View {
-    private static let format: DateFormatter = {
-        let formatter = DateFormatter()
-        formatter.locale = Locale(identifier: "en_US_POSIX")
-        formatter.dateFormat = "EEE dd MMM"
-        return formatter
-    }()
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 60)) { context in
-            Text(Self.format.string(from: context.date).uppercased())
-        }
-    }
-}
-
-struct RetroTimer: View {
-    @EnvironmentObject private var model: AppModel
-    let size: CGFloat
-
-    var body: some View {
-        TimelineView(.periodic(from: .now, by: 1)) { context in
-            Text(ClockFormat.string(seconds: model.timerSeconds(at: context.date)))
-                .font(Retro.lcdFont(size))
-                .lineLimit(1)
-        }
-    }
-}
-
-/// Level bars on the LCD: the Mac's audio output by frequency band, low
-/// notes on the left.
-struct RetroBars: View {
-    @ObservedObject var feed: LevelFeed
-    let unit: CGFloat
-    private static let count = SpectrumAnalyzer.defaultBandCount
-
-    var body: some View {
-        let bands = feed.levels.bands
-        HStack(alignment: .bottom, spacing: 6 * unit) {
-            ForEach(0..<Self.count, id: \.self) { i in
-                // Spread whatever number of bands arrived across the bars.
-                let value = bands.isEmpty ? 0 : bands[min(bands.count - 1, i * bands.count / Self.count)]
-                Rectangle().fill(Retro.ink)
-                    .scaleEffect(y: max(0.08, CGFloat(value)), anchor: .bottom)
-            }
-        }
-        .animation(.linear(duration: 0.07), value: bands)
-        .accessibilityHidden(true)
     }
 }

@@ -77,3 +77,13 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - The Pro offer opens only from an `UpgradeTrigger`. Anything that fires during ordinary key use must pass `intent: .passive` (shown once per launch). No Pro badges or offers on the main controller.
 - Test purchases (`SimulatedLedger`), the plan preview and design review exist in DEBUG builds only and every control says it is a simulation. A release build trusts StoreKit alone. Do not weaken that.
 - The Mac applies the key limit. The phone reports its plan with the `plan` message; keys past the limit go out with `locked: true` and the Mac does not run them.
+
+## LCD widget engine
+
+- Rules and data are in `Packages/DuoPadKit/Sources/DuoPadKit/Widgets` and are tested: `WidgetRegistry` (every widget, the displays and modes it supports, its entitlement, provider and renderer), `WidgetData` and `WidgetDataStatus` (the contract between providers and renderers), `WidgetProviders` (pure functions of a `WidgetContext`), `FocusTimer`, `WorldClock`, `LCDStyles` (D01 to D08, separate from data) and `WidgetSettings` (what the user chose, stored as JSON under `widgetSettings.v1`).
+- On the phone: `WidgetEngine.swift` (state, preview for free users, storage), `LCDWidgetViews.swift` (`LCDLayer` for the LCDs of each screen, `GaugeLayer` for the meter), `WidgetSettingsView.swift` (opened by touching and holding an LCD). Swiping an LCD steps through its widgets.
+- Desk has three displays: main LCD, gauge, sub LCD. Pocket and Full have one LCD that shows the clock and the sub widget's key figure.
+- Widgets with `isSampleOnly` have no real source yet. Their provider returns status `.demo` and the LCD shows a DEMO tag. Never return `.connected` for made-up values. To connect a real source, replace the provider function and clear `isSampleOnly`.
+- To add a widget: one line in `WidgetRegistry.all`, one provider case, and a block list in `SubFace.blocks` if the default layout does not suit it.
+- Entitlements go through `WidgetEntitlementSource`. Today that is `PlanEntitlements(plan:)`.
+- These files were syntax-checked on Linux only. The first Xcode build may show type errors.
