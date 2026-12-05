@@ -249,7 +249,7 @@ struct LCDLayer: View {
             .lcdGestures(swipe: swipe(.sub), hold: openWidgets) { tap(shown, timerAlways: true) }
             .accessibilityLabel(shown.widget.widgetName)
             .accessibilityHint("Swipe to change the widget. Touch and hold for widget settings.")
-            .place(fit.rect(rect))
+            .place(fit.rect(window("lcd_side") ?? rect))
         }
         if let rect = screen.lcds["lcd_volume"] {
             glass("lcd_volume", rect)
