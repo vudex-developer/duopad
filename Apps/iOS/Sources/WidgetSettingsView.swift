@@ -53,10 +53,15 @@ struct WidgetSettingsView: View {
         } header: {
             Text("Sub display")
         } footer: {
-            Text(isPro
-                 ? "Swipe the LCD left or right to step through these in this order. Widgets marked Sample data show made-up values, labelled DEMO on the LCD, until their data source is connected."
-                 : "Daily Status is included. The other widgets are part of Pro. Choose one to preview it on the LCD with sample data.")
+            Text(isPro ? proFooter : "Daily Status is included. The other widgets are part of Pro. Choose one to preview it on the LCD.")
         }
+    }
+
+    private var proFooter: String {
+        let base = "Swipe the LCD left or right to step through these in this order."
+        guard WidgetRegistry.includesSamples else { return base }
+        // Development builds only: Release builds do not offer these widgets.
+        return base + " Widgets marked Sample data show made-up values, labelled DEMO on the LCD."
     }
 
     private func displaySection(_ title: String, display: WidgetDisplay, footer: String) -> some View {
@@ -111,14 +116,19 @@ struct WidgetSettingsView: View {
                 set: { engine.settings.pinned = $0 ? engine.settings.selection(for: .sub) : nil }))
             Toggle("Switch with the Mac app", isOn: $engine.settings.autoSwitch)
             if engine.settings.autoSwitch {
-                ForEach($engine.settings.rules) { $rule in
-                    Picker(rule.appName, selection: $rule.widgetID) {
+                ForEach(engine.settings.activeRules) { rule in
+                    Picker(rule.appName, selection: Binding(
+                        get: { rule.widgetID },
+                        set: { engine.settings.setRule(appName: rule.appName, bundleID: rule.bundleID, widgetID: $0) })) {
                         ForEach(engine.settings.widgets(for: .sub)) { widget in
                             Text(widget.widgetName).tag(widget.widgetId)
                         }
                     }
                 }
-                .onDelete { engine.settings.rules.remove(atOffsets: $0) }
+                .onDelete { offsets in
+                    let ids = offsets.map { engine.settings.activeRules[$0].bundleID }
+                    engine.settings.rules.removeAll { ids.contains($0.bundleID) }
+                }
                 if let app = model.tiles.frontApp, !app.bundleID.isEmpty,
                    !engine.settings.rules.contains(where: { $0.bundleID == app.bundleID }) {
                     Button("Add a rule for \(app.name)") {
