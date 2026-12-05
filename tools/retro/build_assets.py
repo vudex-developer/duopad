@@ -153,6 +153,66 @@ def clean_lcd(img, rect, mask):
     out[y:y + h, x:x + w] = np.clip(region, 0, 255).astype(np.uint8)
     return out
 
+def rebuild_lcd(img, rect, mask, edge=(16, 8)):
+    """Repaints the whole LCD glass instead of patching it.
+
+    Patching around each removed word left lighter, smoother rectangles
+    where the text had been. Here the glass inside the bezel shadow is made
+    again from two parts: its broad shading, fitted as a smooth surface to
+    the clean (text-free) glass, and the pixel-grid texture, tiled across
+    the whole glass in step with the grid. The bezel's own shadow along the
+    edges (``edge`` = top, other sides, in pixels) is kept from the render.
+    """
+    x, y, w, h = rect
+    top, side = edge
+    region = img[y:y + h, x:x + w].astype(np.float32)
+    sub_mask = mask[y:y + h, x:x + w]
+    free = sub_mask == 0
+    # Texture: the largest clean square, as in clean_lcd.
+    f8 = free.astype(np.uint8)
+    f8[:top + 4, :] = 0; f8[-side - 4:, :] = 0; f8[:, :side + 4] = 0; f8[:, -side - 4:] = 0
+    dist = cv2.distanceTransform(f8, cv2.DIST_C, 3)
+    _, r, _, (cx, cy) = cv2.minMaxLoc(dist)
+    r = int(r) - 2
+    if r < 12:
+        return clean_lcd(img, rect, mask)
+    patch = region[cy - r:cy + r, cx - r:cx + r]
+    hf = patch - cv2.GaussianBlur(patch, (0, 0), 4)
+    py, px = grid_period(cv2.cvtColor(np.clip(patch, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY))
+    th, tw = (hf.shape[0] // py) * py, (hf.shape[1] // px) * px
+    tile = hf[:th, :tw]
+    oy, ox = (cy - r) % py, (cx - r) % px
+    reps = np.tile(tile, (h // th + 3, w // tw + 3, 1))
+    reps = reps[(th - oy) % th:, (tw - ox) % tw:][:h, :w]
+    # Shading: a cubic surface per colour channel through the clean glass,
+    # sampled on a coarse lattice so the grid texture does not count.
+    low = cv2.GaussianBlur(region, (0, 0), 6)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u, v = xx / w - 0.5, yy / h - 0.5
+    terms = [np.ones_like(u), u, v, u * u, u * v, v * v, u ** 3, u * u * v, u * v * v, v ** 3]
+    A = np.stack([t.ravel() for t in terms], 1)
+    inner = np.zeros((h, w), bool)
+    inner[top + 6:h - side - 6, side + 6:w - side - 6] = True
+    clean = cv2.erode(free.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & inner
+    pick = np.zeros((h, w), bool)
+    pick[::6, ::6] = True
+    sel = (clean & pick).ravel()
+    shade = np.empty_like(region)
+    for c in range(3):
+        coef, *_ = np.linalg.lstsq(A[sel], low[:, :, c].ravel()[sel], rcond=None)
+        shade[:, :, c] = (A @ coef).reshape(h, w)
+    glass = shade + reps
+    # Keep the render near the bezel, fading into the new glass.
+    keep = np.zeros((h, w), np.float32)
+    keep[top + 4:h - side - 2, side + 2:w - side - 2] = 1
+    # Ink that reaches into that edge strip is replaced too.
+    keep = np.maximum(keep, (sub_mask > 0).astype(np.float32))
+    keep = cv2.GaussianBlur(keep, (0, 0), 3)[:, :, None]
+    region = region * (1 - keep) + glass * keep
+    out = img.copy()
+    out[y:y + h, x:x + w] = np.clip(region, 0, 255).astype(np.uint8)
+    return out
+
 def rounded_alpha(w, h, radius, feather=2):
     a = np.zeros((h, w), np.uint8)
     cv2.rectangle(a, (radius, 0), (w - radius - 1, h - 1), 255, -1)
@@ -390,7 +450,7 @@ def build(design_dir, out_dir, debug_dir=None):
         for pname, rect in parts.items():
             if pname.startswith("lcd"):
                 # The inset keeps the bezel's own shadow out of the ink mask.
-                plate = clean_lcd(plate, rect, dark_text_mask(src, rect, top=16))
+                plate = rebuild_lcd(plate, rect, dark_text_mask(src, rect, top=16))
                 entry["lcds"][pname] = norm(rect, size)
 
         # Dial.
