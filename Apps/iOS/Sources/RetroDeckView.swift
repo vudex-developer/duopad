@@ -15,6 +15,8 @@ struct RetroDeckView: View {
     /// folded phone is upright. The whole screen image moves down, but only
     /// by the height it does not need at its own proportions.
     var topInset: CGFloat = 0
+    /// Which side the cover's camera is on when the folded phone is upright.
+    var cameraOnTrailing = true
     /// The wordmark opens settings. Say so on the LCD for the first seconds.
     @State private var showTip = true
     @State private var showWidgets = false
@@ -73,7 +75,13 @@ struct RetroDeckView: View {
                         GaugeLayer(engine: model.widgets, meter: meter, fit: fit, deck: deck,
                                    openWidgets: { showWidgets = true })
                     }
-                    link(screen, fit)
+                    link(screen, fit, cameraLamp: band > 0.5)
+                    if band > 0.5 {
+                        let inset = (geo.size.width - fit.size.width) / 2
+                        let hole = Self.cameraHole(width: geo.size.width, onTrailing: cameraOnTrailing)
+                        CameraLamp(lit: model.isLinked, radius: hole.radius)
+                            .position(x: hole.center.x - inset, y: hole.center.y - band)
+                    }
                     pageControls(screen, fit)
                     if let brand = screen.brand {
                         Button(action: deck.openSettings) { Color.clear.contentShape(Rectangle()) }
@@ -110,8 +118,15 @@ struct RetroDeckView: View {
 
     // MARK: Link lamp
 
+    /// The cover camera's hole on the folded phone held upright, in screen
+    /// points: measured on iPhone Duo (466 x 678 pt cover).
+    static func cameraHole(width: CGFloat, onTrailing: Bool) -> (center: CGPoint, radius: CGFloat) {
+        let fromEdge: CGFloat = 48
+        return (CGPoint(x: onTrailing ? width - fromEdge : fromEdge, y: 48), 18.5)
+    }
+
     @ViewBuilder
-    private func link(_ screen: RetroScreen, _ fit: RetroFit) -> some View {
+    private func link(_ screen: RetroScreen, _ fit: RetroFit, cameraLamp: Bool = false) -> some View {
         if !model.isLinked {
             Image(uiImage: Retro.image("\(kind.rawValue)_led_off"))
                 .resizable()
@@ -119,17 +134,21 @@ struct RetroDeckView: View {
                 .accessibilityHidden(true)
                 .place(fit.rect(screen.led))
         }
-        let rect = fit.rect(screen.linkText)
-        Text(model.mode == .demo ? "DEMO" : (model.isLinked ? "MAC LINKED" : "NO LINK"))
-            .font(Retro.legendFont(rect.height * 0.62))
-            .kerning(rect.height * 0.03)
-            .lineLimit(1)
-            .minimumScaleFactor(0.6)
-            .foregroundStyle(Retro.legend)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .accessibilityLabel(model.isLinked ? "Mac linked" : "Mac not linked")
-            .allowsHitTesting(false)
-            .place(rect)
+        // On the folded cover held upright the ring round the camera is
+        // the link light, and the words would sit just under it.
+        if !cameraLamp {
+            let rect = fit.rect(screen.linkText)
+            Text(model.mode == .demo ? "DEMO" : (model.isLinked ? "MAC LINKED" : "NO LINK"))
+                .font(Retro.legendFont(rect.height * 0.62))
+                .kerning(rect.height * 0.03)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .foregroundStyle(Retro.legend)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityLabel(model.isLinked ? "Mac linked" : "Mac not linked")
+                .allowsHitTesting(false)
+                .place(rect)
+        }
     }
 
     // MARK: Pages
@@ -513,5 +532,41 @@ struct Line: Shape {
         path.move(to: CGPoint(x: rect.minX, y: rect.midY))
         path.addLine(to: CGPoint(x: rect.maxX, y: rect.midY))
         return path
+    }
+}
+
+/// A lamp ring round the cover camera: a metal bezel with a lens ring that
+/// is lit green while the Mac is linked. No bloom, as in every theme; the
+/// lit lens only gets a highlight on its upper edge.
+struct CameraLamp: View {
+    let lit: Bool
+    let radius: CGFloat
+
+    var body: some View {
+        let lens = radius + 4
+        let bezel = lens + 3
+        ZStack {
+            Circle()
+                .fill(LinearGradient(colors: [Color(white: 0.78), Color(white: 0.32)],
+                                     startPoint: .top, endPoint: .bottom))
+                .frame(width: bezel * 2, height: bezel * 2)
+                .shadow(color: .black.opacity(0.35), radius: 1.5, y: 1)
+            Circle()
+                .fill(lit ? Color(red: 0.30, green: 0.86, blue: 0.42) : Color(red: 0.16, green: 0.22, blue: 0.17))
+                .overlay(
+                    Circle().strokeBorder(
+                        LinearGradient(colors: [.white.opacity(lit ? 0.7 : 0.25), .clear],
+                                       startPoint: .top, endPoint: .center),
+                        lineWidth: 1.5))
+                .frame(width: lens * 2, height: lens * 2)
+            // The hole itself stays black; the camera is in it.
+            Circle()
+                .fill(Color.black)
+                .frame(width: radius * 2, height: radius * 2)
+        }
+        .animation(.easeInOut(duration: 0.2), value: lit)
+        .allowsHitTesting(false)
+        .accessibilityElement()
+        .accessibilityLabel(lit ? "Mac linked" : "Mac not linked")
     }
 }
