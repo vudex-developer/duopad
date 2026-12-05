@@ -97,7 +97,8 @@ struct LCDLayer: View {
                             Text(data.title).font(look.font(30 * u)).lineLimit(1).minimumScaleFactor(0.5)
                             if let tag = engine.tag(for: shown, data: data) { LCDTag(text: tag, size: 24 * u) }
                         }
-                        Text(brief(shown, data)).font(look.font(44 * u)).lineLimit(1).minimumScaleFactor(0.6)
+                        // The line above already names the widget.
+                        Text(data.primaryValue + data.unit).font(look.font(44 * u)).lineLimit(1).minimumScaleFactor(0.6)
                             .opacity(data.status == .stale ? 0.45 : 1)
                     }
                 }
@@ -659,11 +660,21 @@ struct LCDGlass: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12 * unit))
                     }
                 }
-                .padding(2 * unit)
+                // The layout rect stops where the flat glass does. The
+                // rendered glass goes on past it on the lit right and bottom
+                // edges, so the painted glass reaches over that edge too.
+                .padding(.top, 2 * unit)
+                .padding(.leading, 2 * unit)
+                .padding(.trailing, -Self.litEdge * unit)
+                .padding(.bottom, -Self.litEdge * unit)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
     }
+
+    /// How far the rendered glass reaches past the rect on the lit edges,
+    /// in source pixels, measured on the Retro and Minimal plates.
+    static let litEdge: CGFloat = 11
 }
 
 /// Large figures. In a tile style each figure sits on its own split tile.
