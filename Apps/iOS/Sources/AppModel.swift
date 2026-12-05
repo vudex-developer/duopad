@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 import UIKit
 import DuoPadKit
@@ -18,26 +19,20 @@ final class AppModel: ObservableObject {
     @Published private(set) var tilesReceivedAt = Date()
     @Published var lastPressedKeyID: String?
 
-    let store = ProStore()
+    let store: ProStore
     /// Live audio levels from the Mac, for the meter and the LCD bars.
     let levelFeed = LevelFeed()
     @Published private(set) var ownsPro = false
 
-    /// The demo shows the full Pro experience so people can try it before buying.
-    var plan: PlanLimits {
-        #if DEBUG
-        if planPreview == "free" { return PlanLimits(isPro: false) }
-        if planPreview == "pro" { return PlanLimits(isPro: true) }
-        #endif
-        return PlanLimits(isPro: ownsPro || mode == .demo)
-    }
+    /// Licence and design ownership. Everything that needs to know whether
+    /// something may be used asks this.
+    let entitlements: EntitlementManager
 
-    #if DEBUG
-    /// "", "free" or "pro". Lets a development build show either plan.
-    @Published var planPreview = UserDefaults.standard.string(forKey: "planPreview") ?? "" {
-        didSet { UserDefaults.standard.set(planPreview, forKey: "planPreview") }
-    }
-    #endif
+    /// Every screen and every built-in key is free. Pro lifts the limit on
+    /// user-defined keys and adds personalisation.
+    var plan: PlanLimits { PlanLimits(entitlements.entitlements) }
+
+    private var bag = Set<AnyCancellable>()
 
     private var client: PadClient?
     private var pendingDial: (String, Double)?
@@ -45,6 +40,9 @@ final class AppModel: ObservableObject {
     private var demoWatch = Stopwatch()
 
     init() {
+        let proStore = ProStore()
+        store = proStore
+        entitlements = EntitlementManager(store: proStore)
         if let info = PairingStore.load() {
             mode = .paired(info)
             connect(info)
@@ -52,6 +50,16 @@ final class AppModel: ObservableObject {
             mode = .unpaired
         }
         store.$isPro.assign(to: &$ownsPro)
+        // Views that watch this model also follow the entitlements.
+        entitlements.objectWillChange
+            .sink { [weak self] _ in self?.objectWillChange.send() }
+            .store(in: &bag)
+        // The Mac applies the free plan's key limit, so it is told the plan.
+        entitlements.$entitlements
+            .map(\.isPro)
+            .removeDuplicates()
+            .sink { [weak self] isPro in self?.client?.send(.plan(.init(isPro: isPro))) }
+            .store(in: &bag)
         #if DEBUG
         // Pairs a simulator without the system "open in DuoPad?" prompt:
         // SIMCTL_CHILD_DUOPAD_PAIRING_URL=<url> xcrun simctl launch booted app.duopad.ios
@@ -106,6 +114,9 @@ final class AppModel: ObservableObject {
             NSLog("[DuoPad] connection state: %@", String(describing: state))
             #endif
             self?.connection = state
+            if case .connected = state, let self {
+                self.client?.send(.plan(.init(isPro: self.entitlements.isPro)))
+            }
         }
         client.onMessage = { [weak self] message in self?.handle(message) }
         self.client = client
@@ -132,6 +143,13 @@ final class AppModel: ObservableObject {
     // MARK: Input
 
     func press(_ key: PadKey) {
+        if key.locked == true {
+            // A user-defined key past the free limit. The offer shows once
+            // per launch; after that the key only gives a soft tap.
+            UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+            entitlements.requestUpgrade(.keyLimit, intent: .passive)
+            return
+        }
         UIImpactFeedbackGenerator(style: .rigid).impactOccurred()
         lastPressedKeyID = key.id
         if mode == .demo {
@@ -146,6 +164,7 @@ final class AppModel: ObservableObject {
     /// A key held down. Timer keys reset on a hold; the Mac decides, as
     /// with every key. Other keys act as if tapped.
     func hold(_ key: PadKey) {
+        guard key.locked != true else { return }
         UINotificationFeedbackGenerator().notificationOccurred(.success)
         lastPressedKeyID = key.id
         if mode == .demo {

@@ -1,0 +1,332 @@
+import SwiftUI
+import DuoPadKit
+
+/// The Design Store: shelves of themes, keycaps, displays, dials and sounds.
+///
+/// Prototype. In a development build a purchase is a simulation and every
+/// control that starts one says so. In a build that ships, packs that are
+/// not on sale yet read "Coming Soon" and cannot be bought.
+///
+/// Pushed inside a NavigationStack (Settings does this).
+struct DesignStoreView: View {
+    @EnvironmentObject private var model: AppModel
+
+    var body: some View {
+        DesignStoreContent(manager: model.entitlements)
+    }
+}
+
+extension PackKind {
+    var shelfTitle: String {
+        switch self {
+        case .theme: return "Themes"
+        case .keycap: return "Keycaps"
+        case .lcd: return "Displays"
+        case .dial: return "Dials"
+        case .sound: return "Sounds"
+        case .preset: return "Creator Presets"
+        }
+    }
+
+    var symbol: String {
+        switch self {
+        case .theme: return "square.grid.3x3.topleft.filled"
+        case .keycap: return "keyboard"
+        case .lcd: return "tv"
+        case .dial: return "dial.medium"
+        case .sound: return "speaker.wave.2"
+        case .preset: return "square.stack.3d.up"
+        }
+    }
+}
+
+private enum StorePalette {
+    static let page = Color(hex: "#F3EEE6")
+    static let ink = Color(hex: "#1F1D1A")
+    static let soft = Color(hex: "#1F1D1A").opacity(0.55)
+    static let card = Color.white
+}
+
+private struct DesignStoreContent: View {
+    @ObservedObject var manager: EntitlementManager
+    @State private var selected: StoreItem?
+    @State private var note: String?
+
+    private let shelves: [PackKind] = [.theme, .keycap, .lcd, .dial, .sound, .preset]
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 28) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("Collect your favorites.")
+                        .font(.system(.title, design: .serif).weight(.semibold))
+                    Text("A new look never changes your keys or your widgets.")
+                        .font(.callout)
+                        .foregroundStyle(StorePalette.soft)
+                }
+                .padding(.horizontal, 20)
+
+                if EntitlementManager.simulationAvailable {
+                    PrototypeBanner().padding(.horizontal, 20)
+                }
+
+                ForEach(shelves, id: \.self) { kind in
+                    let items = manager.catalog.items(of: kind)
+                    if !items.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Label(kind.shelfTitle, systemImage: kind.symbol)
+                                .font(.headline)
+                                .padding(.horizontal, 20)
+                            ScrollView(.horizontal, showsIndicators: false) {
+                                HStack(spacing: 14) {
+                                    ForEach(items) { item in
+                                        Button { selected = item } label: {
+                                            StoreCard(item: item, manager: manager)
+                                        }
+                                        .buttonStyle(.plain)
+                                    }
+                                }
+                                .padding(.horizontal, 20)
+                            }
+                        }
+                    }
+                }
+
+                VStack(alignment: .leading, spacing: 8) {
+                    Button("Restore Purchases") {
+                        Task { note = await manager.restore() }
+                    }
+                    if let note {
+                        Text(note).font(.footnote).foregroundStyle(StorePalette.soft)
+                    }
+                    Text("Designs are sold one by one and are yours to keep. Pro is a separate licence: a design does not unlock Pro features, and Pro does not include designs sold here.")
+                        .font(.footnote)
+                        .foregroundStyle(StorePalette.soft)
+                }
+                .padding(.horizontal, 20)
+            }
+            .padding(.vertical, 20)
+        }
+        .foregroundStyle(StorePalette.ink)
+        .background(StorePalette.page.ignoresSafeArea())
+        .navigationTitle("Design Store")
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(StorePalette.page, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
+        .toolbarColorScheme(.light, for: .navigationBar)
+        .sheet(item: $selected) { item in
+            StoreItemSheet(item: item, manager: manager)
+        }
+    }
+}
+
+private struct PrototypeBanner: View {
+    var body: some View {
+        HStack(alignment: .top, spacing: 10) {
+            Image(systemName: "testtube.2")
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Prototype store").font(.subheadline.weight(.semibold))
+                Text("Purchases here are simulated. No payment is taken and nothing is charged.")
+                    .font(.footnote)
+            }
+        }
+        .foregroundStyle(Color(hex: "#7A3E00"))
+        .padding(12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Color(hex: "#FFE2B8"), in: RoundedRectangle(cornerRadius: 12))
+    }
+}
+
+/// Stands in for a product photograph until the artwork ships: the
+/// item's own materials as blocks of colour.
+private struct SwatchArt: View {
+    let item: StoreItem
+
+    var body: some View {
+        let colours = item.swatch.isEmpty ? ["#CCCCCC"] : item.swatch
+        ZStack {
+            Color(hex: colours[0])
+            switch item.kind {
+            case .dial:
+                Circle()
+                    .fill(Color(hex: colours.last ?? colours[0]))
+                    .overlay(Circle().stroke(.black.opacity(0.15), lineWidth: 1))
+                    .overlay(alignment: .top) {
+                        Capsule().fill(.white.opacity(0.8)).frame(width: 3, height: 12).padding(.top, 6)
+                    }
+                    .padding(18)
+                    .shadow(color: .black.opacity(0.25), radius: 5, y: 3)
+            case .lcd:
+                RoundedRectangle(cornerRadius: 6)
+                    .fill(Color(hex: colours[0]))
+                    .overlay(
+                        Text("12:08")
+                            .font(.system(size: 26, weight: .medium, design: .monospaced))
+                            .foregroundStyle(Color(hex: colours.last ?? "#FFFFFF")))
+                    .padding(10)
+            case .sound:
+                let bars: [CGFloat] = [14, 30, 46, 24, 38, 18, 10]
+                HStack(alignment: .center, spacing: 5) {
+                    ForEach(bars.indices, id: \.self) { index in
+                        Capsule()
+                            .fill(Color(hex: colours.last ?? colours[0]))
+                            .frame(width: 5, height: bars[index])
+                    }
+                }
+            default:
+                HStack(spacing: 6) {
+                    ForEach(Array(colours.dropFirst().enumerated()), id: \.offset) { _, hex in
+                        RoundedRectangle(cornerRadius: 7)
+                            .fill(Color(hex: hex))
+                            .overlay(RoundedRectangle(cornerRadius: 7).stroke(.black.opacity(0.08), lineWidth: 1))
+                            .shadow(color: .black.opacity(0.18), radius: 2, y: 2)
+                            .frame(width: 30, height: 34)
+                    }
+                }
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+extension EntitlementManager {
+    /// The one line under an item's name.
+    func status(of item: StoreItem) -> String {
+        if isInUse(item) { return "In use" }
+        switch item.availability {
+        case .included:
+            return "Included"
+        case .pro:
+            return isPro ? "Included with Pro" : "Comes with Pro"
+        case .purchase:
+            if entitlements.ownedPacks.contains(item.id) { return "Owned" }
+            return item.priceKRW.map(Pricing.won) ?? ""
+        }
+    }
+}
+
+private struct StoreCard: View {
+    let item: StoreItem
+    @ObservedObject var manager: EntitlementManager
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            SwatchArt(item: item)
+                .frame(width: 168, height: 104)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+            VStack(alignment: .leading, spacing: 2) {
+                Text(item.name).font(.subheadline.weight(.semibold)).lineLimit(1)
+                Text(manager.status(of: item)).font(.footnote).foregroundStyle(StorePalette.soft)
+            }
+            .padding(.horizontal, 4)
+        }
+        .padding(8)
+        .frame(width: 184, alignment: .leading)
+        .background(StorePalette.card, in: RoundedRectangle(cornerRadius: 18))
+        .shadow(color: .black.opacity(0.06), radius: 8, y: 3)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+private struct StoreItemSheet: View {
+    let item: StoreItem
+    @ObservedObject var manager: EntitlementManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmTest = false
+    @State private var showPro = false
+
+    private var installed: Bool { EntitlementManager.installedItems.contains(item.id) }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    SwatchArt(item: item)
+                        .frame(maxWidth: .infinity)
+                        .frame(height: 180)
+                        .clipShape(RoundedRectangle(cornerRadius: 18))
+
+                    VStack(alignment: .leading, spacing: 4) {
+                        Text(item.kind.shelfTitle.uppercased())
+                            .font(.caption.weight(.semibold))
+                            .foregroundStyle(StorePalette.soft)
+                        Text(item.name).font(.system(.title2, design: .serif).weight(.semibold))
+                        Text(item.tagline).font(.callout).foregroundStyle(StorePalette.soft)
+                    }
+
+                    if !installed {
+                        Label("The artwork for this design is not in this build yet. The colours above stand in for it. If you choose it, your choice is saved and takes effect when the design arrives.",
+                              systemImage: "shippingbox")
+                            .font(.footnote)
+                            .foregroundStyle(StorePalette.soft)
+                    }
+
+                    actions
+
+                    Text("Your keys, pages and widgets stay exactly as they are. A design does not unlock Pro features.")
+                        .font(.footnote)
+                        .foregroundStyle(StorePalette.soft)
+                }
+                .padding(20)
+            }
+            .foregroundStyle(StorePalette.ink)
+            .background(StorePalette.page.ignoresSafeArea())
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbarColorScheme(.light, for: .navigationBar)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } }
+            }
+            .confirmationDialog("Test purchase", isPresented: $confirmTest, titleVisibility: .visible) {
+                Button("Complete Test Purchase") { manager.simulateBuy(item) }
+                Button("Cancel", role: .cancel) {}
+            } message: {
+                Text("This is a simulation in a development build. No payment is taken and nothing is bought.")
+            }
+            .sheet(isPresented: $showPro) {
+                UpgradeSheet(trigger: item.kind == .lcd ? .lcdStyle : .premiumTheme)
+            }
+        }
+        .preferredColorScheme(.light)
+    }
+
+    @ViewBuilder private var actions: some View {
+        if manager.isInUse(item) {
+            Label("In use", systemImage: "checkmark.circle.fill").font(.headline)
+        } else if manager.mayApply(item) {
+            Button {
+                manager.apply(item)
+            } label: {
+                Text("Use This Design").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
+            }
+            .buttonStyle(.borderedProminent)
+            .tint(StorePalette.ink)
+        } else {
+            switch item.availability {
+            case .pro:
+                Button {
+                    showPro = true
+                } label: {
+                    Text("Comes with Pro").font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
+                }
+                .buttonStyle(.borderedProminent)
+                .tint(StorePalette.ink)
+            case .purchase:
+                if EntitlementManager.simulationAvailable {
+                    Button {
+                        confirmTest = true
+                    } label: {
+                        Text("Test Purchase \(item.priceKRW.map(Pricing.won) ?? "")")
+                            .font(.headline).frame(maxWidth: .infinity).padding(.vertical, 12)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .tint(StorePalette.ink)
+                    TestPurchaseNote()
+                } else {
+                    Text("Coming Soon").font(.headline).foregroundStyle(StorePalette.soft)
+                }
+            case .included:
+                EmptyView()
+            }
+        }
+    }
+}

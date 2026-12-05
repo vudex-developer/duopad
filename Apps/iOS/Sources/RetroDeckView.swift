@@ -310,23 +310,20 @@ struct RetroKeys: View {
                     held = nil
                     model.press(key)
                 } label: {
-                    RetroCapFace(art: "\(kind.rawValue)_cap_\(tone)", title: key.title, symbol: key.symbol,
-                                 colour: key.emphasis == .go ? Retro.cream : Retro.legend, size: rect.size)
+                    // A user-defined key past the free limit keeps its place
+                    // and name, with a quiet lock in place of its symbol.
+                    RetroCapFace(art: "\(kind.rawValue)_cap_\(tone)", title: key.title,
+                                 symbol: key.locked == true ? "lock" : key.symbol,
+                                 colour: (key.emphasis == .go ? Retro.cream : Retro.legend)
+                                    .opacity(key.locked == true ? 0.4 : 1),
+                                 size: rect.size)
                 }
                 .buttonStyle(RetroPressStyle(gap: gap, size: rect.size))
                 .simultaneousGesture(LongPressGesture(minimumDuration: 0.6).onEnded { _ in
                     held = (key.id, Date())
                     model.hold(key)
                 })
-                .accessibilityLabel(key.title)
-                .place(rect)
-            } else if !model.plan.isPro {
-                Button(action: deck.openPro) {
-                    RetroCapFace(art: "\(kind.rawValue)_cap_plain", title: "Pro", symbol: "lock.fill",
-                                 colour: Retro.legend.opacity(0.45), size: rect.size)
-                }
-                .buttonStyle(RetroPressStyle(gap: gap, size: rect.size))
-                .accessibilityLabel("Key unlocked with Pro")
+                .accessibilityLabel(key.locked == true ? "\(key.title), needs Pro" : key.title)
                 .place(rect)
             } else {
                 // An unused position keeps a blank cap, as on the device.

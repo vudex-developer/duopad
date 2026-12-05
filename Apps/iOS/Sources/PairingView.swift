@@ -79,17 +79,25 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Binding var postureOverride: String
     @State private var showPro = false
+    @State private var restoreNote: String?
 
     var body: some View {
         NavigationStack {
             Form {
-                Section("DuoPad Pro") {
-                    if model.ownsPro {
+                Section {
+                    if model.entitlements.isPro {
                         Label("Pro unlocked", systemImage: "checkmark.seal.fill").foregroundStyle(.green)
                     } else {
-                        Button("About Pro") { showPro = true }
-                        Button("Restore Purchase") { Task { await model.store.restore() } }
+                        Button("See What Pro Adds") { showPro = true }
                     }
+                    NavigationLink("Design Store") { DesignStoreView() }
+                    Button("Restore Purchases") {
+                        Task { restoreNote = await model.entitlements.restore() }
+                    }
+                } header: {
+                    Text("Pro and Designs")
+                } footer: {
+                    if let restoreNote { Text(restoreNote) }
                 }
                 if model.mode != .unpaired {
                   Section("Connection") {
@@ -123,22 +131,10 @@ struct SettingsView: View {
                     Text("Automatic follows how the device is folded and the screen size. On a device that does not fold, pick the layout you want.")
                 }
                 #if DEBUG
-                // Development builds only: see the app as a free or a Pro
-                // user would, without a purchase.
-                Section {
-                    Picker("Plan preview", selection: $model.planPreview) {
-                        Text("Actual").tag("")
-                        Text("Free").tag("free")
-                        Text("Pro").tag("pro")
-                    }
-                } header: {
-                    Text("Development")
-                } footer: {
-                    Text("Not in the App Store build.")
-                }
+                DevelopmentEntitlementSection(manager: model.entitlements)
                 #endif
             }
-            .sheet(isPresented: $showPro) { ProSheet() }
+            .sheet(isPresented: $showPro) { UpgradeSheet(trigger: .browse) }
             .navigationTitle("Settings")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -147,3 +143,38 @@ struct SettingsView: View {
         }
     }
 }
+
+#if DEBUG
+/// Development builds only. Two separate tools:
+/// the plan preview and design review change how the app looks to the
+/// developer, while test purchases exercise the same entitlement path a
+/// real purchase takes.
+private struct DevelopmentEntitlementSection: View {
+    @ObservedObject var manager: EntitlementManager
+
+    var body: some View {
+        Section {
+            Picker("Plan preview", selection: $manager.planPreview) {
+                Text("Actual").tag(PlanPreview.actual)
+                Text("Free").tag(PlanPreview.free)
+                Text("Pro").tag(PlanPreview.pro)
+            }
+            Toggle("Design review: apply any design", isOn: $manager.designReview)
+        } header: {
+            Text("Developer Preview")
+        } footer: {
+            Text("Shows the app as another plan would see it, and lets every design be applied for review. Not a purchase, and not in the App Store build.")
+        }
+        Section {
+            LabeledContent("Pro", value: manager.ledger.device.isPro ? "Test purchase" : "Not bought")
+            LabeledContent("Design packs", value: "\(manager.ledger.device.ownedPacks.count)")
+            Button("Forget Purchases on This Device") { manager.simulateForgetDevice() }
+            Button("Clear All Test Purchases", role: .destructive) { manager.simulateReset() }
+        } header: {
+            Text("Test Purchases")
+        } footer: {
+            Text("Simulated purchases from the upgrade sheet and the Design Store. No payment is ever taken. Forget them here, then use Restore Purchases to test restoring.")
+        }
+    }
+}
+#endif

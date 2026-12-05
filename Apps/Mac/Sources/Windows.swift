@@ -84,6 +84,7 @@ struct DeckEditor: View {
                 .frame(maxWidth: 240)
                 Spacer()
                 Button("Add Key") { addKey() }
+                    .disabled(!model.canAddCustomKey)
                 Button("Restore Defaults") {
                     pageIndex = 0
                     model.deck = DefaultDeck.mac
@@ -92,6 +93,14 @@ struct DeckEditor: View {
             Text("Keys nearer the top show first on smaller screens.")
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            if let limit = model.customKeyLimit {
+                // The built-in keys are free and do not count.
+                Text(model.keyLimitReached || !model.canAddCustomKey
+                     ? "Your own keys: \(model.customKeyCount) of \(limit). The free plan includes \(limit). Pro, in the iPhone app, removes the limit. Built-in keys are not counted."
+                     : "Your own keys: \(model.customKeyCount) of \(limit) on the free plan. Built-in keys are not counted.")
+                    .font(.footnote)
+                    .foregroundStyle(model.keyLimitReached ? Color.orange : Color.secondary)
+            }
 
             if model.deck.pages.indices.contains(pageIndex) {
                 List {

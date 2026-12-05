@@ -36,7 +36,7 @@ Then run it: start `DuoPadMac`, open 페어링… from the menu bar icon, copy t
 Adds things that could not be compiled or run where they were written. Verify each on the Mac:
 
 - `Packages/DuoPadKit/Sources/DuoPadKit/Transport.swift`: WebSocket over TLS 1.2 with a pre-shared key derived from the pairing secret. Both apps now use it. Confirm a phone and Mac actually connect. If the TLS-PSK handshake fails, fix it here rather than falling back to plain TCP.
-- `Apps/iOS/Sources/ProStore.swift`: StoreKit 2 non-consumable `app.duopad.ios.pro`. Add a StoreKit configuration file with that product to the scheme for local testing. Free users get the cover layout with six keys; demo mode shows everything.
+- `Apps/iOS/Sources/ProStore.swift`: StoreKit 2 non-consumable `app.duopad.ios.pro`. Add a StoreKit configuration file with that product to the scheme for local testing. See the entitlements section below for what is free.
 - `Assets.xcassets` app icons for both apps.
 - `docs/`: store listing, privacy policy, submission checklist.
 
@@ -47,3 +47,13 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - `RetroDeckView.swift` lays the live parts over the plate: keycaps with the key's own symbol and name, LCD text (bundled VT323), dial pointer, fader fill and knob, meter needle, link lamp, page chips. `PadView.swift` picks the screen: cover on its side is pocket, tabletop is desk, open landscape is full, and any upright screen (cover or open) is desk.
 - The meter needle and LCD bars show the Mac's real audio output. The Mac companion measures it (`SpectrumAnalyzer` in DuoPadKit) and sends `levels` messages about 20 times a second while a phone is connected. Demo mode uses made-up movement and says DEMO. The BRT fader changes this phone's own brightness only.
 - The wordmark is the way into settings.
+
+## Entitlements, Pro and the Design Store
+
+- Rules (Master Plan v0.4): all three screens and every built-in key are free. Free limits user-defined keys to six (`FreeLimits`, `CustomKeys` in `Plan.swift`). Pro adds widgets, profiles, pages, macros and automatic switching. Design packs are owned separately from Pro: Pro does not include packs, and a pack unlocks no Pro feature.
+- `DuoPadKit/Entitlements.swift` is the model: `EntitlementSet`, `Requirement` (in manifests the string `"free"`, `"pro"`, `"pack:<item id>"` or `"pro|pack:<item id>"`), `ProFeature`, `UpgradeTrigger`, and the protocol `EntitlementChecking`.
+- `DuoPadKit/StoreCatalog.swift` is the shelf. Which launch theme is free, with Pro, or sold alone is the table `StoreCatalog.themeAvailability`. It is not decided yet: change it there and nowhere else. Pack prices are placeholders.
+- On the phone ask `model.entitlements` (`EntitlementManager`): `allows(_:)`, `access(_:)`, `gate(_:trigger:)`, `requestUpgrade(_:intent:)`, `activeThemeID`, `apply(_:)`. Do not read `ProStore.isPro` or keep a purchase flag of your own.
+- The Pro offer opens only from an `UpgradeTrigger`. Anything that fires during ordinary key use must pass `intent: .passive` (shown once per launch). No Pro badges or offers on the main controller.
+- Test purchases (`SimulatedLedger`), the plan preview and design review exist in DEBUG builds only and every control says it is a simulation. A release build trusts StoreKit alone. Do not weaken that.
+- The Mac applies the key limit. The phone reports its plan with the `plan` message; keys past the limit go out with `locked: true` and the Mac does not run them.

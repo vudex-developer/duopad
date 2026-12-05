@@ -11,7 +11,7 @@
 | 카테고리 | 유틸리티 (보조: 생산성) |
 | 연령 등급 | 4+ |
 | 가격 | 무료 (앱 내 구입) |
-| 앱 내 구입 | 비소모성, 제품 ID `app.duopad.ios.pro`, 표시 이름 "DuoPad Pro", 14.99달러 |
+| 앱 내 구입 | 비소모성, 제품 ID `app.duopad.ios.pro`, 표시 이름 "DuoPad Pro", 19.99달러(전 세계 공통 기준가) |
 | 개인정보 | "데이터를 수집하지 않음" |
 | 암호화 | OS 표준 암호화만 사용 (면제 대상, Info.plist에 반영됨) |
 
@@ -46,7 +46,7 @@ DuoPad는 아이폰을 Mac용 버튼패드로 바꿉니다. 접는 아이폰의 
 • 폰은 "몇 번 키"만 보냅니다. 실제 단축키는 Mac에만 저장됩니다.
 
 가격
-커버 화면 키 6개는 무료입니다. Pro는 한 번 구매로 탁상과 펼침 레이아웃, 상태 타일, 모든 키와 페이지를 엽니다. 구독이 아닙니다.
+세 가지 화면과 기본 키는 모두 무료입니다. 직접 만든 키는 6개까지 무료입니다. Pro는 한 번 구매로 직접 만든 키 제한 해제, LCD 위젯, 프로필과 페이지, 매크로, 자동 전환을 엽니다. 구독이 아닙니다.
 
 필요한 것
 무료 Mac 컴패니언 앱(macOS 15 이상)이 필요합니다. [내려받기 주소]
@@ -69,7 +69,7 @@ Fully open: the whole inner screen becomes 20 keys, a jog dial and faders.
 
 Private by design: your iPhone and Mac connect directly over your Wi-Fi, encrypted. No account, no servers, no data collection. The phone only sends key numbers. The shortcuts themselves stay on your Mac.
 
-Six cover-screen keys are free. Pro is a one-time purchase, not a subscription, and unlocks the tabletop and full layouts, status tiles and unlimited keys and pages.
+All three layouts and the built-in keys are free, with up to six keys of your own. Pro is a one-time purchase, not a subscription, and unlocks unlimited keys of your own, LCD widgets, profiles and pages, macros and automatic switching.
 
 Requires the free DuoPad companion for Mac (macOS 15 or later): [download URL]
 Also works on regular iPhones and iPads.
@@ -88,7 +88,7 @@ You can review every feature without a Mac: on the first screen tap "Mac 없이 
 
 Local network permission is used only to find and connect to the user's own Mac via Bonjour (_duopad._tcp). Camera permission is used only to scan the pairing QR code shown by the Mac app. The app collects no data and has no account system.
 
-The in-app purchase "DuoPad Pro" (non-consumable) unlocks the tabletop and unfolded layouts, status tiles and unlimited keys. "구매 복원" (Restore Purchases) is in the gear menu and on the purchase sheet.
+The in-app purchase "DuoPad Pro" (non-consumable) unlocks unlimited user-defined keys, LCD widgets, profiles and pages, macros and automatic switching. All three layouts are free. "구매 복원" (Restore Purchases) is in the gear menu and on the purchase sheet.
 
 ## 스크린샷 계획
 
