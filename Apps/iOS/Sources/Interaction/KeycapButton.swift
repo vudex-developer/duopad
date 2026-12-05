@@ -216,3 +216,65 @@ extension KeyFunctionState {
         }
     }
 }
+
+/// Picks the status point's colour for a cap from the cap's own picture, so
+/// that the point shows on any theme's cap: pink on a pink cap would not.
+@MainActor
+enum KeycapTint {
+    private static var cache: [String: Color] = [:]
+
+    /// The first of `candidates` that stands out from the cap where the
+    /// point is drawn and from the face around it. If none clearly does,
+    /// the one that stands out most. Put the preferred colour first.
+    static func statusColour(artName: String, art: UIImage, candidates: [Color]) -> Color {
+        guard let first = candidates.first else { return .orange }
+        let key = artName + "|" + candidates.map { $0.description }.joined(separator: ",")
+        if let known = cache[key] { return known }
+        // Where `KeyStatusPoint` sits (some caps have a point printed
+        // there already), and the open face beside it.
+        guard let spot = sample(art, x: 0.84, y: 0.13), let face = sample(art, x: 0.66, y: 0.3) else { return first }
+        var best = first, bestScore = -1.0
+        var chosen: Color?
+        for candidate in candidates {
+            guard let rgb = components(candidate) else { continue }
+            let score = min(distance(rgb, spot), distance(rgb, face))
+            if chosen == nil, score >= 0.4 { chosen = candidate }
+            if score > bestScore {
+                best = candidate
+                bestScore = score
+            }
+        }
+        let result = chosen ?? best
+        cache[key] = result
+        return result
+    }
+
+    private static func distance(_ a: [Double], _ b: [Double]) -> Double {
+        zip(a, b).map { ($0 - $1) * ($0 - $1) }.reduce(0, +).squareRoot()
+    }
+
+    private static func components(_ colour: Color) -> [Double]? {
+        var r: CGFloat = 0, g: CGFloat = 0, b: CGFloat = 0, a: CGFloat = 0
+        guard UIColor(colour).getRed(&r, green: &g, blue: &b, alpha: &a) else { return nil }
+        return [Double(r), Double(g), Double(b)]
+    }
+
+    /// The average colour of a small patch of the image, centred on a
+    /// point given as fractions of its size.
+    private static func sample(_ image: UIImage, x: CGFloat, y: CGFloat) -> [Double]? {
+        guard let source = image.cgImage else { return nil }
+        let w = CGFloat(source.width), h = CGFloat(source.height)
+        let side = max(2, min(w, h) * 0.05)
+        let patch = CGRect(x: x * w - side / 2, y: y * h - side / 2, width: side, height: side)
+        guard let cut = source.cropping(to: patch) else { return nil }
+        var pixel = [UInt8](repeating: 0, count: 4)
+        guard let context = CGContext(data: &pixel, width: 1, height: 1, bitsPerComponent: 8, bytesPerRow: 4,
+                                      space: CGColorSpaceCreateDeviceRGB(),
+                                      bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return nil }
+        context.interpolationQuality = .medium
+        context.draw(cut, in: CGRect(x: 0, y: 0, width: 1, height: 1))
+        let alpha = Double(pixel[3]) / 255
+        guard alpha > 0.1 else { return nil }
+        return (0..<3).map { Double(pixel[$0]) / 255 / alpha }
+    }
+}

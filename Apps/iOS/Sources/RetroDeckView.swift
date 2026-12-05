@@ -178,8 +178,11 @@ struct RetroKeys: View {
                 let state = model.keyState(for: key)
                 KeycapButton(art: Retro.image(art), size: rect.size, gap: gap,
                              state: state,
-                             // On an orange cap an orange point would not show.
-                             activeColour: key.emphasis == .accent ? Retro.cream : Retro.accent,
+                             // The theme's accent where it shows on this cap,
+                             // otherwise a lettering colour that does.
+                             activeColour: KeycapTint.statusColour(
+                                artName: "\(ThemeStore.shared.active.id)/\(art)", art: Retro.image(art),
+                                candidates: [Retro.accent, Retro.legend, Retro.cream]),
                              onFire: { model.press(key) },
                              // A hold resets a timer key today. The plan gives the
                              // hold to key editing, which does not exist yet.
