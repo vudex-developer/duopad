@@ -193,12 +193,19 @@ struct LCDLook: Equatable {
 
     var ink: Color { paintsGlass ? Color(hex: style.ink) : Retro.ink }
     var accent: Color { paintsGlass ? (style.accent.map { Color(hex: $0) } ?? ink) : ink }
+    /// The words above the clock. A style brings its own only when it is
+    /// chosen over the theme's.
+    var headline: String { paintsGlass ? style.headline : "DESK CLOCK" }
     /// The colour of the glass, for text set in reverse.
     var paper: Color { Color(hex: style.background) }
 
     /// `size` is the size the bundled pixel font would be set at. The
     /// system faces run larger, so they are scaled to match.
+    ///
+    /// The theme's own style keeps the theme's LCD font, whatever face the
+    /// style would use on another theme: the artwork was made with it.
     func font(_ size: CGFloat) -> Font {
+        guard paintsGlass else { return Retro.lcdFont(size) }
         switch style.face {
         case .pixel: return Retro.lcdFont(size)
         case .mono: return .system(size: size * 0.66, weight: .semibold, design: .monospaced)
