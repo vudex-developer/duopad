@@ -63,6 +63,12 @@ def cap_top(plate, sprite, keys):
             return row, cells[best]
     return None
 
+# Screens where the plate under the strip does not match the sprites: Retro
+# Pocket and Full keep the render's own caps in the plate at other offsets
+# (and a green go cap where Capture now is), so showing the plate there
+# looked worse than the strip.
+SKIP = {("retro-original", "pocket"), ("retro-original", "full")}
+
 def main(root):
     for theme in THEMES:
         layout = json.load(open(os.path.join(root, theme, "layout.json")))
@@ -70,7 +76,7 @@ def main(root):
         for mode, screen in layout["screens"].items():
             plate = cv2.imread(os.path.join(root, theme, f"{mode}_plate.png"))
             plain = cv2.imread(os.path.join(root, theme, f"{mode}_cap_plain.png"), cv2.IMREAD_UNCHANGED)
-            found = cap_top(plate, plain, screen["keys"])
+            found = None if (theme, mode) in SKIP else cap_top(plate, plain, screen["keys"])
             if found is None:
                 print(theme, mode, "no strip")
                 continue
