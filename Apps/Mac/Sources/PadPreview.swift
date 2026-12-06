@@ -40,6 +40,9 @@ struct PadPreview: View {
     @Binding var selection: String?
     let swap: (String, String) -> Void
     let moveTo: (String, Int) -> Void
+    /// Adds a key of this kind after the last one. nil when the plan's key
+    /// limit is reached.
+    var add: ((NewKeyKind) -> Void)? = nil
     @State private var screen = 0
 
     private var screens: [[PadKey]] { Paginator.screens(of: keys, capacity: layout.capacity) }
@@ -50,7 +53,7 @@ struct PadPreview: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Label("Drag a key from the list or the pad onto a key to swap them  ·  Click a key to edit", systemImage: "hand.draw")
+            Label("Click a key to edit  ·  Click + to add one  ·  Drag a key onto another to swap", systemImage: "hand.draw")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -84,9 +87,7 @@ struct PadPreview: View {
                         if page.indices.contains(slot) {
                             cap(page[slot])
                         } else {
-                            RoundedRectangle(cornerRadius: Self.radius)
-                                .fill(Self.tile.opacity(0.35))
-                                .frame(height: 64)
+                            emptySlot
                                 .dropDestination(for: String.self) { items, _ in
                                     guard let id = items.first else { return false }
                                     moveTo(id, screen * layout.capacity + slot)
@@ -97,6 +98,25 @@ struct PadPreview: View {
                 }
             }
         }
+    }
+
+    /// An empty place: click it to add a key there (keys fill from the
+    /// front, so a new key goes after the last one).
+    private var emptySlot: some View {
+        Menu {
+            ForEach(NewKeyKind.allCases) { kind in
+                Button { add?(kind) } label: { Label(kind.title, systemImage: kind.symbol) }
+            }
+        } label: {
+            RoundedRectangle(cornerRadius: Self.radius)
+                .fill(Self.tile.opacity(0.35))
+                .overlay(Image(systemName: "plus").font(.system(size: 15)).foregroundStyle(.white.opacity(add == nil ? 0.15 : 0.45)))
+                .frame(height: 64)
+        }
+        .menuStyle(.borderlessButton)
+        .menuIndicator(.hidden)
+        .disabled(add == nil)
+        .help(add == nil ? "The free plan's key limit is reached" : "Add a key here")
     }
 
     private func cap(_ key: PadKey) -> some View {
@@ -142,5 +162,25 @@ struct PadPreview: View {
             Spacer()
         }
         .buttonStyle(.borderless)
+    }
+}
+
+/// What a key added from an empty place in the preview starts as.
+enum NewKeyKind: String, CaseIterable, Identifiable {
+    case app, website, shortcut
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .app: return "Open an App…"
+        case .website: return "Open a Website"
+        case .shortcut: return "Keyboard Shortcut"
+        }
+    }
+    var symbol: String {
+        switch self {
+        case .app: return "app"
+        case .website: return "globe"
+        case .shortcut: return "command"
+        }
     }
 }

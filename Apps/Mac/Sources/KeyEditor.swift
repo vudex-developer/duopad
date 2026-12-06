@@ -35,7 +35,8 @@ struct DeckEditor: View {
                 Divider()
                 VStack(spacing: 0) {
                     PadPreview(keys: bindings.map(\.key), layout: layout, selection: $selection,
-                               swap: swapKeys, moveTo: moveKey)
+                               swap: swapKeys, moveTo: moveKey,
+                               add: model.canAddCustomKey ? { addKey($0) } : nil)
                         .padding([.horizontal, .top], 16)
                     if let index = selectedIndex {
                         KeyInspector(binding: $model.deck.pages[pageIndex].bindings[index])
@@ -110,7 +111,7 @@ struct DeckEditor: View {
             .listStyle(.sidebar)
             Divider()
             HStack(spacing: 8) {
-                Button { addKey() } label: { Image(systemName: "plus") }
+                Button { addKey(.shortcut) } label: { Image(systemName: "plus") }
                     .disabled(!model.canAddCustomKey)
                     .help(model.canAddCustomKey ? "Add a key" : "The free plan's key limit is reached")
                 Button { if let selection { delete(selection) } } label: { Image(systemName: "minus") }
@@ -129,10 +130,23 @@ struct DeckEditor: View {
         }
     }
 
-    private func addKey() {
+    private func addKey(_ kind: NewKeyKind = .shortcut) {
         guard model.deck.pages.indices.contains(pageIndex) else { return }
-        let key = PadKey(title: "New Key", symbol: "star")
-        model.deck.pages[pageIndex].bindings.append(KeyBinding(key: key, action: .shortcut(KeyChord("a", [.command]))))
+        let key: PadKey
+        let action: KeyAction
+        switch kind {
+        case .shortcut:
+            key = PadKey(title: "New Key", symbol: "star")
+            action = .shortcut(KeyChord("a", [.command]))
+        case .app:
+            // An empty app opens the app chooser as soon as the key is shown.
+            key = PadKey(title: "New Key", symbol: "star")
+            action = .launchApp(bundleID: "")
+        case .website:
+            key = PadKey(title: "Website", symbol: "globe")
+            action = .openURL("https://")
+        }
+        model.deck.pages[pageIndex].bindings.append(KeyBinding(key: key, action: action))
         // The model refuses the edit when the key limit is reached.
         if bindings.contains(where: { $0.key.id == key.id }) { selection = key.id }
     }
@@ -246,6 +260,10 @@ private struct KeyInspector: View {
             }
         }
         .formStyle(.grouped)
+        .onAppear {
+            // A key just added for an app: go straight to choosing it.
+            if case .launchApp(let id) = binding.action, id.isEmpty { choosingApp = true }
+        }
         .sheet(isPresented: $choosingApp) {
             AppChooser { app in
                 let oldName = currentAppName
