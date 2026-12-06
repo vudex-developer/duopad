@@ -10,6 +10,25 @@ import DuoPadKit
 /// legend, slides down over it, so the visible side gets shorter and the
 /// housing's shadow falls on the face. Nothing is scaled and nothing lights
 /// up. A sprite may fill its whole cell or have a clear margin around the cap.
+/// The shadow over the band a pressed cap uncovers. Retro's cap rim is lit
+/// cream on a warm housing, so it needs a strong warm shade; on Minimal a
+/// light grey one is enough (a dark one reads as a bar).
+struct WallShade {
+    var colour: Color
+    var top: Double
+    var bottom: Double
+    var fade: CGFloat
+
+    @MainActor static var current: WallShade {
+        switch ThemeStore.shared.active.id {
+        case "retro-original":
+            return WallShade(colour: Color(red: 0.33, green: 0.24, blue: 0.15), top: 0.55, bottom: 0.6, fade: 0.14)
+        default:
+            return WallShade(colour: .black, top: 0.05, bottom: 0.32, fade: 0.12)
+        }
+    }
+}
+
 struct KeycapSprite<Legend: View>: View {
     let art: UIImage
     let size: CGSize
@@ -50,13 +69,14 @@ struct KeycapSprite<Legend: View>: View {
                 // wall in shadow, faded out towards the sides so no square
                 // end shows.
                 let band = depth * CGFloat(shape.travel) * size.height
-                LinearGradient(colors: [.black.opacity(0.42 * depth), .black.opacity(0.5 * depth)],
+                let wall = WallShade.current
+                LinearGradient(colors: [wall.colour.opacity(wall.top * depth), wall.colour.opacity(wall.bottom * depth)],
                                startPoint: .top, endPoint: .bottom)
                     .frame(width: size.width, height: band + feather)
                     .mask {
                         LinearGradient(stops: [.init(color: .clear, location: 0.0),
-                                               .init(color: .black, location: 0.09),
-                                               .init(color: .black, location: 0.91),
+                                               .init(color: .black, location: wall.fade),
+                                               .init(color: .black, location: 1 - wall.fade),
                                                .init(color: .clear, location: 1.0)],
                                        startPoint: .leading, endPoint: .trailing)
                     }
