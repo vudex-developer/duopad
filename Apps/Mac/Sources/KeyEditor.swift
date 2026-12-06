@@ -35,7 +35,7 @@ struct DeckEditor: View {
                 Divider()
                 VStack(spacing: 0) {
                     PadPreview(keys: bindings.map(\.key), layout: layout, selection: $selection,
-                               swap: swapKeys)
+                               swap: swapKeys, moveTo: moveKey)
                         .padding([.horizontal, .top], 16)
                     if let index = selectedIndex {
                         KeyInspector(binding: $model.deck.pages[pageIndex].bindings[index])
@@ -98,6 +98,8 @@ struct DeckEditor: View {
                 ForEach(Array(bindings.enumerated()), id: \.element.id) { offset, binding in
                     KeyListRow(binding: binding, place: layout.place(of: offset, count: bindings.count))
                         .tag(binding.key.id)
+                        // Also lets a row be dragged onto the preview above.
+                        .itemProvider { NSItemProvider(object: binding.key.id as NSString) }
                         .contextMenu {
                             Button("Delete Key", role: .destructive) { delete(binding.key.id) }
                         }
@@ -141,6 +143,17 @@ struct DeckEditor: View {
               let j = bindings.firstIndex(where: { $0.key.id == b }) else { return }
         model.deck.pages[pageIndex].bindings.swapAt(i, j)
         selection = a
+    }
+
+    /// Dropping a key on an empty place in the preview moves it there (or
+    /// to the end of the page when the place is past the last key).
+    private func moveKey(_ id: String, to target: Int) {
+        guard let from = bindings.firstIndex(where: { $0.key.id == id }) else { return }
+        let to = min(target, bindings.count - 1)
+        guard from != to else { return }
+        let item = model.deck.pages[pageIndex].bindings.remove(at: from)
+        model.deck.pages[pageIndex].bindings.insert(item, at: to)
+        selection = id
     }
 
     private func delete(_ id: String) {

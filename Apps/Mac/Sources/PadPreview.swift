@@ -39,6 +39,7 @@ struct PadPreview: View {
     let layout: PreviewLayout
     @Binding var selection: String?
     let swap: (String, String) -> Void
+    let moveTo: (String, Int) -> Void
     @State private var screen = 0
 
     private var screens: [[PadKey]] { Paginator.screens(of: keys, capacity: layout.capacity) }
@@ -49,7 +50,7 @@ struct PadPreview: View {
 
     var body: some View {
         VStack(spacing: 8) {
-            Label("Drag a key onto another to swap  ·  Click a key to edit", systemImage: "hand.draw")
+            Label("Drag a key from the list or the pad onto a key to swap them  ·  Click a key to edit", systemImage: "hand.draw")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -86,6 +87,11 @@ struct PadPreview: View {
                             RoundedRectangle(cornerRadius: Self.radius)
                                 .fill(Self.tile.opacity(0.35))
                                 .frame(height: 64)
+                                .dropDestination(for: String.self) { items, _ in
+                                    guard let id = items.first else { return false }
+                                    moveTo(id, screen * layout.capacity + slot)
+                                    return true
+                                }
                         }
                     }
                 }
