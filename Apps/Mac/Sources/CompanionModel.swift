@@ -83,8 +83,8 @@ final class CompanionModel: ObservableObject {
         server.onMessage = { [weak self] message in self?.handle(message) }
         status.onChange = { [weak self] tiles in self?.server.broadcast(.tiles(tiles)) }
 
-        status.readMuted = { [weak self] in self?.runner.isMuted() }
-        status.readVolume = { [weak self] in self?.runner.currentVolume() }
+        status.readMuted = { ActionRunner.readMuted() }
+        status.readVolume = { ActionRunner.readVolume() }
         server.start()
         status.start()
 

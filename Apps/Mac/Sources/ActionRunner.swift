@@ -2,6 +2,13 @@ import AppKit
 import Carbon.HIToolbox
 import DuoPadKit
 
+/// One serial queue for the scripts that read or set state in the
+/// background (status poll, volume), so they never run on the main thread,
+/// where key presses are handled, and never two at once.
+enum AppleScriptQueue {
+    static let shared = DispatchQueue(label: "app.duopad.mac.applescript", qos: .userInitiated)
+}
+
 /// Turns an OS-neutral `KeyAction` into something macOS does.
 /// Sending keystrokes to other apps needs the Accessibility permission.
 @MainActor
@@ -127,7 +134,11 @@ final class ActionRunner {
 
     /// Whether sound output is muted. nil when the output device has no
     /// mute, as with many displays.
-    func isMuted() -> Bool? {
+    func isMuted() -> Bool? { Self.readMuted() }
+
+    /// Same as isMuted, callable from any thread (the status poll runs on
+    /// a queue of its own).
+    nonisolated static func readMuted() -> Bool? {
         var error: NSDictionary?
         guard let result = NSAppleScript(source: "output muted of (get volume settings)")?
             .executeAndReturnError(&error), error == nil,
@@ -145,12 +156,18 @@ final class ActionRunner {
         return true
     }
 
+    /// Off the main thread: a dial turn sends many changes, and running
+    /// each script here held up key presses behind them.
     func setVolume(_ value: Double) {
         let percent = Int((min(1, max(0, value)) * 100).rounded())
-        NSAppleScript(source: "set volume output volume \(percent)")?.executeAndReturnError(nil)
+        AppleScriptQueue.shared.async {
+            NSAppleScript(source: "set volume output volume \(percent)")?.executeAndReturnError(nil)
+        }
     }
 
-    func currentVolume() -> Double? {
+    func currentVolume() -> Double? { Self.readVolume() }
+
+    nonisolated static func readVolume() -> Double? {
         guard let result = NSAppleScript(source: "output volume of (get volume settings)")?
             .executeAndReturnError(nil) else { return nil }
         return Double(result.int32Value) / 100
