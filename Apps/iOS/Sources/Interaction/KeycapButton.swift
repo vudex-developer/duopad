@@ -50,7 +50,7 @@ struct KeycapSprite<Legend: View>: View {
                 // wall in shadow, faded out towards the sides so no square
                 // end shows.
                 let band = depth * CGFloat(shape.travel) * size.height
-                LinearGradient(colors: [.black.opacity(0.05 * depth), .black.opacity(0.32 * depth)],
+                LinearGradient(colors: [.black.opacity(0.08 * depth), .black.opacity(0.4 * depth)],
                                startPoint: .top, endPoint: .bottom)
                     .frame(width: size.width, height: band + feather)
                     .mask {
