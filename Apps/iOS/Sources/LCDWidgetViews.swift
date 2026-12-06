@@ -181,6 +181,7 @@ struct LCDLayer: View {
             // theme measured, where that starts right of the layout rect.
             .place(fit.rect(window("lcd") ?? rect))
         }
+        volumeLCD(look: look)
     }
 
     // MARK: Desk
@@ -251,12 +252,19 @@ struct LCDLayer: View {
             .accessibilityHint("Swipe to change the widget. Touch and hold for widget settings.")
             .place(fit.rect(window("lcd_side") ?? rect))
         }
+        volumeLCD(look: look)
+    }
+
+    /// The small VOL display under the volume control (Desk, and Full Deck
+    /// with Dark Soft Touch's upright fader).
+    @ViewBuilder
+    private func volumeLCD(look: LCDLook) -> some View {
         if let rect = screen.lcds["lcd_volume"] {
             glass("lcd_volume", rect)
             Text(model.volumeText)
                 .font(look.font(62 * u))
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.5)
                 .allowsHitTesting(false)
                 .place(fit.rect(rect))
         }

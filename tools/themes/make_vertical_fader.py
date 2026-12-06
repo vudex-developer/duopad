@@ -42,7 +42,7 @@ DESK = dict(
     scale=(893, 766, 997, 1160),         # ticks and numbers
     lcd=(775, 1174, 1002, 1254),         # VOL LCD glass
     ticks=(786, 1144),                   # y of 100 and of 0
-    main=(901, 940), minor=(901, 920), label_x=976, label_h=22,
+    main=(910, 944), minor=(910, 928), label_x=976, label_h=22,
     level_w=26,
 )
 FULL = dict(
@@ -163,10 +163,16 @@ def surface(plate, box, ring=12):
 
 def layout_entry(g, W, H, mapx, mapy, scale, knob_px):
     sx0, sy0, sx1, sy1 = g["slot"]
+    # The handle stays inside the panel at both ends, so the scale (drawn
+    # on the travel) is a little shorter than the render's.
+    half = knob_px[1] * scale / 2 + 6
+    px0, py0, px1, py1 = g["panel"]
+    hi = max(mapy(g["ticks"][0]), mapy(py0) + half)
+    lo = min(mapy(g["ticks"][1]), mapy(py1) - half)
     return {
         "slot": norm_rect((mapx(sx0), mapy(sy0), mapx(sx1), mapy(sy1)), W, H),
         "x": round(mapx((sx0 + sx1) / 2) / W, 5),
-        "travel": [round(mapy(g["ticks"][1]) / H, 5), round(mapy(g["ticks"][0]) / H, 5)],
+        "travel": [round(lo / H, 5), round(hi / H, 5)],
         "knob": [round(knob_px[0] * scale / W, 5), round(knob_px[1] * scale / H, 5)],
         "level_width": round(g["level_w"] * scale / W, 5),
         "main_ticks": [round(mapx(g["main"][0]) / W, 5), round(mapx(g["main"][1]) / W, 5)],
