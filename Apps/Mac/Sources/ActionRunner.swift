@@ -114,20 +114,24 @@ final class ActionRunner {
 
     /// Next or previous track in Music or Spotify, preferring the one that
     /// is playing. Never launches a player. nil when neither is running.
+    /// The scripts run in the background so the next key press does not
+    /// wait for a slow player; the result is taken as done once a player
+    /// is running.
     private func skipTrack(forward: Bool) -> Bool? {
         let players = [("com.apple.Music", "Music"), ("com.spotify.client", "Spotify")]
-        let running = players.filter { !NSRunningApplication.runningApplications(withBundleIdentifier: $0.0).isEmpty }
+        let running = players.filter { !NSRunningApplication.runningApplications(withBundleIdentifier: $0.0).isEmpty }.map(\.1)
         guard !running.isEmpty else { return nil }
-        func playing(_ name: String) -> Bool {
-            let source = "with timeout of 2 seconds\ntell application \"\(name)\" to return (player state is playing) as text\nend timeout"
-            return NSAppleScript(source: source)?.executeAndReturnError(nil).stringValue == "true"
-        }
-        let name = running.first(where: { playing($0.1) })?.1 ?? running[0].1
-        var error: NSDictionary?
         let verb = forward ? "next track" : "previous track"
-        NSAppleScript(source: "with timeout of 2 seconds\ntell application \"\(name)\" to \(verb)\nend timeout")?
-            .executeAndReturnError(&error)
-        return error == nil
+        AppleScriptQueue.shared.async {
+            func playing(_ name: String) -> Bool {
+                let source = "with timeout of 2 seconds\ntell application \"\(name)\" to return (player state is playing) as text\nend timeout"
+                return NSAppleScript(source: source)?.executeAndReturnError(nil).stringValue == "true"
+            }
+            let name = running.count == 1 ? running[0] : (running.first(where: playing) ?? running[0])
+            NSAppleScript(source: "with timeout of 2 seconds\ntell application \"\(name)\" to \(verb)\nend timeout")?
+                .executeAndReturnError(nil)
+        }
+        return true
     }
 
     // MARK: Volume
