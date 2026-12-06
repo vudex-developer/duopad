@@ -355,21 +355,39 @@ struct RetroCapLegend: View {
     @ObservedObject private var pictures = KeyImageStore.shared
 
     var body: some View {
+        let side = min(size.width, size.height)
+        if let picture = pictures.image(image) {
+            // An app or website icon fills most of the top face, the way
+            // icon keys do on stream decks, with the name small under it.
+            VStack(spacing: side * 0.025) {
+                Image(uiImage: picture)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: side * 0.5, height: side * 0.5)
+                    .clipShape(RoundedRectangle(cornerRadius: side * 0.5 * 0.22, style: .continuous))
+                    .shadow(color: .black.opacity(0.35), radius: side * 0.012, y: side * 0.008)
+                if !title.isEmpty {
+                    Text(title.uppercased())
+                        .font(.system(size: side * 0.08, weight: .bold))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                }
+            }
+            .foregroundStyle(colour)
+            .frame(width: size.width * 0.8)
+            .frame(width: size.width, height: size.height)
+            .offset(x: (centre.x - 0.5) * size.width, y: (centre.y - 0.5) * size.height)
+        } else {
+            symbolLegend
+        }
+    }
+
+    private var symbolLegend: some View {
         // Sizes measured on the design render: the symbol is about a
         // quarter of the cap, drawn in outline, and the name sits under it
         // in bold capitals a little over a tenth of the cap.
         VStack(spacing: size.height * 0.065) {
-            if let picture = pictures.image(image) {
-                // An app or website icon: a little larger than a symbol,
-                // with the rounded corners the icons have on the Mac.
-                let side = min(size.width, size.height) * 0.3
-                Image(uiImage: picture)
-                    .resizable()
-                    .interpolation(.high)
-                    .frame(width: side, height: side)
-                    .clipShape(RoundedRectangle(cornerRadius: side * 0.22, style: .continuous))
-                    .frame(height: size.height * 0.26)
-            } else if !symbol.isEmpty {
+            if !symbol.isEmpty {
                 Image(systemName: Self.outline(symbol))
                     .font(.system(size: min(size.width, size.height) * 0.25, weight: .regular))
                     .frame(height: size.height * 0.26)

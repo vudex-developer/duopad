@@ -15,7 +15,7 @@ final class KeyIconProvider {
     var stillWanted: ((String) -> Bool)?
 
     /// Side of the PNG sent to the phone, in pixels.
-    private static let side: CGFloat = 96
+    private static let side: CGFloat = 160
 
     private var pngByID: [String: Data] = [:]
     private var idByApp: [String: String] = [:]
@@ -138,7 +138,7 @@ final class KeyIconProvider {
 
     private static var folder: URL {
         let base = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask)[0]
-        return base.appendingPathComponent("app.duopad.mac/site-icons", isDirectory: true)
+        return base.appendingPathComponent("app.duopad.mac/site-icons-160", isDirectory: true)
     }
 
     private static func cached(host: String) -> Data? {
