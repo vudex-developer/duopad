@@ -109,6 +109,16 @@ final class AppModel: ObservableObject {
            let info = PairingInfo(string: string) {
             pair(with: info)
         }
+        // Store screenshots need no taps: -StoreScreenshots opens demo mode,
+        // and -StoreScreenshotsPro also opens the Pro sheet.
+        if Self.storeScreenshots {
+            startDemo()
+            if ProcessInfo.processInfo.arguments.contains("-StoreScreenshotsPro") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1) { [weak self] in
+                    self?.entitlements.requestUpgrade(.browse)
+                }
+            }
+        }
         #endif
     }
 
