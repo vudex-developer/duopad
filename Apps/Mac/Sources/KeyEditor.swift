@@ -13,6 +13,9 @@ struct DeckEditor: View {
     @State private var pageIndex = 0
     @State private var selection: String?
     @State private var confirmRestore = false
+    /// Which phone screen the preview shows. An editor setting only: it is
+    /// not sent to the phone.
+    @AppStorage("editorPreviewLayout") private var layout = PreviewLayout.desk
 
     private var bindings: [KeyBinding] {
         model.deck.pages.indices.contains(pageIndex) ? model.deck.pages[pageIndex].bindings : []
@@ -30,7 +33,10 @@ struct DeckEditor: View {
             HStack(spacing: 0) {
                 keyList.frame(width: 280)
                 Divider()
-                Group {
+                VStack(spacing: 0) {
+                    PadPreview(keys: bindings.map(\.key), layout: layout, selection: $selection,
+                               swap: swapKeys)
+                        .padding([.horizontal, .top], 16)
                     if let index = selectedIndex {
                         KeyInspector(binding: $model.deck.pages[pageIndex].bindings[index])
                             .id(bindings[index].key.id)
@@ -43,7 +49,7 @@ struct DeckEditor: View {
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
-        .frame(minWidth: 820, minHeight: 540)
+        .frame(minWidth: 960, minHeight: 760)
         .onAppear { if selection == nil { selection = bindings.first?.key.id } }
         .onChange(of: pageIndex) { _, _ in selection = bindings.first?.key.id }
         .confirmationDialog("Restore the default keys?", isPresented: $confirmRestore) {
@@ -67,7 +73,6 @@ struct DeckEditor: View {
             .pickerStyle(.segmented)
             .labelsHidden()
             .fixedSize()
-            Spacer()
             if let limit = model.customKeyLimit {
                 // The built-in keys are free and do not count.
                 Label("Your own keys: \(model.customKeyCount) of \(limit)", systemImage: "info.circle")
@@ -75,6 +80,13 @@ struct DeckEditor: View {
                     .foregroundStyle(model.keyLimitReached ? Color.orange : Color.secondary)
                     .help("The free plan includes \(limit) keys of your own. Built-in keys are not counted. Pro, in the iPhone app, removes the limit.")
             }
+            Spacer()
+            Picker("Preview", selection: $layout) {
+                ForEach(PreviewLayout.allCases) { Text($0.title).tag($0) }
+            }
+            .pickerStyle(.segmented)
+            .fixedSize()
+            .help("Which iPhone screen the preview shows")
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 10)
@@ -83,8 +95,9 @@ struct DeckEditor: View {
     private var keyList: some View {
         VStack(spacing: 0) {
             List(selection: $selection) {
-                ForEach(bindings) { binding in
-                    KeyListRow(binding: binding).tag(binding.key.id)
+                ForEach(Array(bindings.enumerated()), id: \.element.id) { offset, binding in
+                    KeyListRow(binding: binding, place: layout.place(of: offset, count: bindings.count))
+                        .tag(binding.key.id)
                         .contextMenu {
                             Button("Delete Key", role: .destructive) { delete(binding.key.id) }
                         }
@@ -122,6 +135,14 @@ struct DeckEditor: View {
         if bindings.contains(where: { $0.key.id == key.id }) { selection = key.id }
     }
 
+    /// Dropping one key on another in the preview swaps the two.
+    private func swapKeys(_ a: String, _ b: String) {
+        guard a != b, let i = bindings.firstIndex(where: { $0.key.id == a }),
+              let j = bindings.firstIndex(where: { $0.key.id == b }) else { return }
+        model.deck.pages[pageIndex].bindings.swapAt(i, j)
+        selection = a
+    }
+
     private func delete(_ id: String) {
         guard let index = bindings.firstIndex(where: { $0.key.id == id }) else { return }
         model.deck.pages[pageIndex].bindings.remove(at: index)
@@ -133,6 +154,8 @@ struct DeckEditor: View {
 
 private struct KeyListRow: View {
     let binding: KeyBinding
+    /// Where the key sits on the previewed screen, such as "R1 C3".
+    var place: String = ""
 
     var body: some View {
         HStack(spacing: 10) {
@@ -148,6 +171,10 @@ private struct KeyListRow: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             }
+            Spacer(minLength: 4)
+            Text(place)
+                .font(.caption2.monospacedDigit())
+                .foregroundStyle(.tertiary)
         }
         .padding(.vertical, 2)
     }
@@ -194,14 +221,6 @@ private struct KeyInspector: View {
 
     var body: some View {
         Form {
-            Section {
-                HStack {
-                    Spacer()
-                    KeyPreview(key: binding.key)
-                    Spacer()
-                }
-                .listRowBackground(Color.clear)
-            }
             Section("Key") {
                 TextField("Name", text: $binding.key.title, prompt: Text("Shown on the key"))
                 LabeledContent("Icon") { SymbolPicker(symbol: $binding.key.symbol) }
@@ -312,29 +331,6 @@ private struct PresetMenu: View {
         }
         .fixedSize()
         .help("Popular apps on this Mac")
-    }
-}
-
-/// Roughly how the key reads on the phone.
-private struct KeyPreview: View {
-    let key: PadKey
-
-    var body: some View {
-        VStack(spacing: 6) {
-            Image(systemName: key.symbol).font(.system(size: 22, weight: .regular))
-            Text(key.title.uppercased())
-                .font(.system(size: 11, weight: .bold))
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-        }
-        .foregroundStyle(Color(white: 0.92))
-        .frame(width: 96, height: 84)
-        .background(
-            RoundedRectangle(cornerRadius: 12)
-                .fill(LinearGradient(colors: [Color(white: 0.27), Color(white: 0.17)], startPoint: .top, endPoint: .bottom))
-                .shadow(color: .black.opacity(0.35), radius: 3, y: 2)
-        )
-        .padding(.vertical, 4)
     }
 }
 
