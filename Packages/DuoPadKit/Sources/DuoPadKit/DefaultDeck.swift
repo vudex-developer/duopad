@@ -22,9 +22,12 @@ public enum DefaultDeck {
                 bind("k.spotlight", "Spotlight", "magnifyingglass", "#0A84FF", .shortcut(KeyChord("space", [.command]))),
                 bind("k.screenshot", "Capture", "camera.viewfinder", "#30B0C7", .shortcut(KeyChord("4", [.command, .shift]))),
                 bind("k.timer", "Timer", "timer", "#30D158", .timer(.toggle)),
-                bind("k.prev", "Prev", "backward.fill", "#3A3A3C", .media(.previous)),
+                // Back and Ahead are the arrow keys, which step a video
+                // 5 seconds in YouTube and most web players (the player
+                // must be the front window). Prev and Next track come last.
+                bind("k.back5", "Back", "gobackward.5", "#3A3A3C", .shortcut(KeyChord("left"))),
                 bind("k.playpause", "Play", "playpause.fill", "#FF375F", .media(.playPause), .go),
-                bind("k.next", "Next", "forward.fill", "#3A3A3C", .media(.next)),
+                bind("k.ahead5", "Ahead", "goforward.5", "#3A3A3C", .shortcut(KeyChord("right"))),
                 bind("k.music", "Music", "music.note", "#FF375F", .launchApp(bundleID: "com.apple.Music")),
                 bind("k.copy", "Copy", "doc.on.doc", "#3A3A3C", .shortcut(KeyChord("c", [.command]))),
                 bind("k.paste", "Paste", "doc.on.clipboard", "#3A3A3C", .shortcut(KeyChord("v", [.command]))),
@@ -45,6 +48,8 @@ public enum DefaultDeck {
                 bind("k.selectall", "Select All", "checklist", "#3A3A3C", .shortcut(KeyChord("a", [.command]))),
                 bind("k.newtab", "New Tab", "plus.square.on.square", "#3A3A3C", .shortcut(KeyChord("t", [.command]))),
                 bind("k.closewin", "Close", "xmark.square", "#3A3A3C", .shortcut(KeyChord("w", [.command]))),
+                bind("k.prev", "Prev", "backward.fill", "#3A3A3C", .media(.previous)),
+                bind("k.next", "Next", "forward.fill", "#3A3A3C", .media(.next)),
             ]),
             BoundPage(id: "page.meeting", title: "Meeting", bindings: [
                 bind("m.zoommute", "Zoom Mute", "mic.slash.fill", "#FF453A", .shortcut(KeyChord("a", [.command, .shift])), .accent),
