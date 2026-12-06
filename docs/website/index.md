@@ -35,8 +35,9 @@ On iPhone Duo the layout follows the fold: folded, standing half open, or fully 
 
 - Keyboard shortcuts for any app
 - Open apps, with ready-made keys for popular music, chat, design, coding and AI apps
-- Play, pause, skip, mute and volume
-- Set up every key, its name and icon in VU:DECK Companion on your Mac
+- Play, pause and skip in the app in front, mute and volume
+- Set up every key in VU:DECK Companion on your Mac, with a live preview of your pad
+- Keys that open an app or a website show its icon
 
 ## Private by design
 

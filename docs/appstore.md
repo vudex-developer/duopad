@@ -29,9 +29,9 @@ Names, subtitle and screenshots must not mention prices (App Review Guideline 2.
 
 ### Third-party app names (app presets)
 
-VU:DECK 1.0 ships keys preset for popular apps, shown with the app's name and a generic symbol, never the app's own icon or logo. In store material:
+VU:DECK 1.0 offers ready-made keys for popular apps (Mac key editor > Popular apps on this Mac, listing only apps installed on that Mac). A key that opens an app shows that app's icon as installed on the user's Mac; a key that opens a website shows the icon VU:DECK Companion fetches from that website. VU:DECK bundles no third-party icons or logos. In store material:
 
-- **Name, subtitle, keywords, promotional text, screenshots and app preview:** no third-party app or company names and no third-party logos (Guidelines 2.3.7, 4.1(c), 5.2.1). Screenshots use the built-in deck or keys with generic names.
+- **Name, subtitle, keywords, promotional text, screenshots and app preview:** no third-party app or company names and no third-party logos (Guidelines 2.3.7, 4.1(c), 5.2.1). Screenshots use the built-in deck or keys with generic names and symbols: no app or website keys showing another company's icon.
 - **Never write "GPT"** in any form, or "official", "integration", "partner" or "works with" next to another company's product.
 - **Description:** describe the presets generically (see below). If a list of names is wanted later, keep it to one sentence and add: "App names are trademarks of their owners. VU:DECK is not affiliated with or endorsed by them."
 
@@ -74,8 +74,9 @@ CONTROL YOUR MAC
 • Send keyboard shortcuts to any app
 • Open apps, with ready-made keys for popular music, chat, design, coding and AI apps
 • Play, pause, skip and mute
-• Set your Mac's volume with the dial
-• Edit key names, icons and actions in VU:DECK Companion on your Mac
+• Set your Mac's volume with the dial, or the upright fader on Dark Soft Touch
+• Set up keys on your Mac in VU:DECK Companion: pick an app, a website or a shortcut, with a live preview of your pad
+• Keys that open an app or a website show its icon
 
 LIVE ON THE LCD
 • Desk clock and the app in front on your Mac
@@ -90,7 +91,7 @@ All three layouts, the Retro Original design, the built-in keys and up to six ke
 VU:DECK Pro is a one-time purchase, not a subscription. It adds the premium designs, the LCD widgets and their display styles, and unlimited keys of your own.
 
 PRIVATE BY DESIGN
-Your iPhone and your Mac talk directly over your own Wi-Fi, encrypted. No account, no servers, no tracking. The phone only sends which key you pressed; your shortcuts stay on your Mac.
+Your iPhone and your Mac talk directly over your own Wi-Fi, encrypted. No account, no VU:DECK servers, no tracking. The phone only sends which key you pressed; your shortcuts stay on your Mac.
 
 REQUIREMENTS
 VU:DECK Companion, free for Mac (macOS 15 or later), on the same Wi-Fi network: [pending: download URL]
@@ -116,15 +117,17 @@ First release.
 >
 > **With a Mac:** download VU:DECK Companion from [pending: download URL] (signed with Developer ID and notarized). Open it, choose Pair… from its menu bar icon, then scan the QR code with VU:DECK on the iPhone. Allow Accessibility for VU:DECK Companion when asked so that shortcuts reach other apps. A video of the full setup and of keys controlling a Mac: [pending: video URL].
 >
-> **App presets:** the key editor on the Mac offers ready-made keys that open apps already installed on that Mac. Keys show the app's name with a generic symbol; VU:DECK does not include other companies' icons or logos and is not affiliated with those apps.
+> **App and website keys:** the key editor on the Mac offers ready-made keys for apps already installed on that Mac. A key that opens an app shows that app's icon, taken from the copy installed on the user's Mac; a key that opens a website shows the icon VU:DECK Companion requests from that website. VU:DECK bundles no other companies' icons or logos and is not affiliated with those apps or websites.
+>
+> **Music keys:** Play, Prev and Next act on the app in front (Music or Spotify directly, YouTube in a browser with its own shortcuts), so the user picks the player by bringing it forward.
 >
 > **In-app purchase:** "VU:DECK Pro" (non-consumable) unlocks the premium designs, the LCD widgets and their display styles, and removes the six-key limit on keys the user adds. Open it from Settings > See What Pro Adds, from a premium theme, or from a Pro widget. Restore Purchases is in Settings and on the Pro sheet.
 >
 > **Permissions on iPhone:** Local Network, to find and connect to the user's own Mac (Bonjour `_duopad._tcp`). Camera, only to scan the pairing QR code.
 >
-> **Permissions on Mac (companion, outside the App Store):** Accessibility, to send shortcuts. System Audio Recording, to measure the output level for the VU meter; audio is not recorded, stored or sent, only a level. Automation for the Music app, to show the current song.
+> **Permissions on Mac (companion, outside the App Store):** Accessibility, to send shortcuts. System Audio Recording, to measure the output level for the VU meter; audio is not recorded, stored or sent, only a level. Automation for Music and Spotify, to show the current song and to play, pause or skip. The companion connects to the internet only to fetch the icon of a website the user put on a key, from that website.
 >
-> The app has no account, collects no data and contacts no server of ours.
+> The iPhone app has no account, collects no data and contacts no server of ours.
 
 ## Screenshots
 
@@ -154,6 +157,8 @@ Up to 30 seconds, captured from the app only. Show the fold switching layouts an
 ## App Privacy (App Store Connect questionnaire)
 
 Data Not Collected. The app has no analytics, advertising, accounts or developer servers. See `docs/privacy.md`.
+
+The label covers the iPhone app only. Key icons reach the iPhone as images from the user's own Mac over the local link and are not collected by VUDEX, so the answer stays the same. (VU:DECK Companion, distributed outside the App Store, fetches website icons directly from the websites the user adds; this is described in the privacy policy.)
 
 ## Export compliance
 

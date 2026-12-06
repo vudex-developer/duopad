@@ -19,7 +19,7 @@ The Minimal, Dark Soft Touch and Color Pop Pearl Pink designs, the focus timer, 
 The App Store sets the price in your local currency.
 
 **Does VU:DECK send my data anywhere?**
-No. Your iPhone and Mac talk directly over your own network, encrypted. There is no account and no cloud. See the [privacy policy](/vudeck/privacy).
+No. Your iPhone and Mac talk directly over your own network, encrypted. There is no account and no cloud. The only internet request is VU:DECK Companion asking a website you put on a key for its icon. See the [privacy policy](/vudeck/privacy).
 
 **Why does the Mac app need Accessibility?**
 macOS requires it for any app that sends keyboard shortcuts to other apps.
@@ -28,7 +28,7 @@ macOS requires it for any app that sends keyboard shortcuts to other apps.
 Only for the VU meter: it measures how loud your Mac is. Audio is never recorded, stored or sent. Skip it and everything else still works.
 
 **Can I set up my own keys?**
-Yes, in VU:DECK Companion on your Mac (menu bar icon > Edit Keys…). Up to six of your own keys are free; Pro removes the limit.
+Yes, in VU:DECK Companion on your Mac (menu bar icon > Edit Keys…): apps, websites, shortcuts and music keys, with the app's or website's icon on the key. Up to six of your own keys are free; Pro removes the limit.
 
 **Can more than one iPhone control the same Mac?**
 **[pending: confirm the behaviour with two phones paired to one Mac before publishing this answer]**

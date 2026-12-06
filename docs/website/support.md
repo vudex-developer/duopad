@@ -36,6 +36,14 @@ VU:DECK sends shortcuts by key position on a US keyboard. With another keyboard 
 
 Shortcuts go to the app in front. Bring Zoom, Google Meet or the app you want to control to the front first.
 
+**Play, Next or Prev controls the wrong player**
+
+They act on the app in front. Bring Music, Spotify or the browser tab with YouTube to the front, then press the key. Allow VU:DECK Companion to control Music and Spotify in System Settings > Privacy & Security > Automation, and allow Accessibility for YouTube in a browser.
+
+**A website key shows no icon**
+
+VU:DECK Companion asks the website itself for its icon a few seconds after you finish typing the address. The Mac needs to be online, and the address must start with https://. Some sites offer no icon; the key then keeps its symbol.
+
 **A key shows a lock**
 
 The free plan includes up to six keys of your own. Keys beyond six are locked until you remove some or get VU:DECK Pro.
@@ -48,7 +56,7 @@ Allow System Audio Recording for VU:DECK Companion in System Settings > Privacy 
 
 **The song title is missing**
 
-Allow VU:DECK Companion to control Music in System Settings > Privacy & Security > Automation.
+Allow VU:DECK Companion to control Music (or Spotify) in System Settings > Privacy & Security > Automation.
 
 ## Purchases
 

@@ -40,8 +40,8 @@ Only the Apple Developer account holder can do these.
 
 - [ ] iPhone Duo: Pocket, Desk and Full Deck follow the fold; Desk split direction; rotation.
 - [ ] A regular iPhone: layout picker, memory with 4K plates.
-- [ ] All four designs: keycap press and return, dial, faders, sound with the silent switch on and off, haptics.
-- [ ] Mac: pairing by QR, reconnect after sleep and Wi-Fi change, shortcuts, opening apps, media keys, volume dial, LCD data, unpair and re-pair, quick repeated presses (no double actions). macOS 15 and macOS 26.
+- [ ] All four designs: keycap press and return, dial (upright volume fader on Dark Soft Touch Desk and Full Deck), faders, sound with the silent switch on and off, haptics.
+- [ ] Mac: pairing by QR, reconnect after sleep and Wi-Fi change, shortcuts, opening apps and websites, app and website icons on keys (and offline: key keeps its symbol), Play/Next/Prev with Music, Spotify and YouTube in front, key editor (presets list only installed apps, six-key limit), volume dial, LCD data, unpair and re-pair, quick repeated presses (no double actions). macOS 15 and macOS 26.
 - [ ] LCD widgets with real data: Clock, Daily Status, VU Meter, Focus Timer, World Clock, Volume, Phone Battery. No sample widget appears.
 - [ ] Purchase: price in local currency, launch-price line only where the policy matches, Sandbox purchase, Restore Purchases after delete and reinstall, refund turns Pro off, free plan locks keys past six.
 - [ ] Demo mode ("Try It Without a Mac") in the Release build.
