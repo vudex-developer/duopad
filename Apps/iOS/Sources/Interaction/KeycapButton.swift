@@ -37,12 +37,33 @@ struct KeycapSprite<Legend: View>: View {
                 // A sprite cut from a lower row carries the skirt of the
                 // cap above in this strip. At rest the plate shows there
                 // instead; pressed, the strip is the housing's rim.
+                // That strip stays hidden when pressed too: cut on a square
+                // cell, it showed as a dark bar with square ends.
                 .mask {
                     VStack(spacing: 0) {
-                        Color.black.opacity(min(1, depth * 4)).frame(height: size.height * topStrip)
+                        Color.clear.frame(height: size.height * topStrip)
                         Rectangle()
                     }
                 }
+            if topStrip > 0 {
+                // What the sunk face uncovers at its top edge: the housing
+                // wall in shadow, faded out towards the sides so no square
+                // end shows.
+                let band = depth * CGFloat(shape.travel) * size.height
+                LinearGradient(colors: [.black.opacity(0.05 * depth), .black.opacity(0.32 * depth)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(width: size.width, height: band + feather)
+                    .mask {
+                        LinearGradient(stops: [.init(color: .clear, location: 0.02),
+                                               .init(color: .black, location: 0.16),
+                                               .init(color: .black, location: 0.84),
+                                               .init(color: .clear, location: 0.98)],
+                                       startPoint: .leading, endPoint: .trailing)
+                    }
+                    .blur(radius: 1.2)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .offset(y: size.height * topStrip)
+            }
             // The top face.
             ZStack {
                 Image(uiImage: art).resizable().interpolation(.high)
