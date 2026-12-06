@@ -67,6 +67,7 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - A press is never a scale. `KeycapSprite` slides the cap's top face down over its own front side, so the side gets shorter and the housing shades the face. No theme adds light on a press.
 - Click sounds are synthesized from each theme's `InteractionProfile` (found by the theme's sound pack name), so there are no audio files. `FeedbackEngine` plays them (ambient audio session) with Core Haptics. Route new feedback through `FeedbackEngine.shared.play(_:)` rather than a UIKit feedback generator.
 - Only the dial's pointer turns. The knob and its lighting are part of the plate.
+- Dark Soft Touch has no dial on Desk and Full Deck: an upright volume fader (`vfader` in its layout.json, `RetroVerticalFaderLayer`) on the same volume binding. The plate holds the panel and the empty groove; the app draws the 0 to 100 scale, the cyan level and the handle. `tools/themes/make_vertical_fader.py` builds those plates, the handle sprite and the layout entries from the final 4K render (project files `duopad/design/vudeck-dark-soft-touch-4k/`). Pocket and the other themes keep their dial.
 - None of the iOS side has been compiled yet. On the phone, check: tap, slide off and back, hold, two keys at once, the dial at both ends, both faders, sound with the silent switch on and off.
 
 ## Entitlements, Pro and the Design Store
