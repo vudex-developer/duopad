@@ -112,9 +112,9 @@ final class ActionRunner {
     /// Play, Prev and Next go to the app in front first, so the user picks
     /// the player by bringing it forward (an app key, then Play):
     /// - Music or Spotify in front: that app is told directly.
-    /// - A browser in front: YouTube's own shortcuts for the playlist
-    ///   (Shift-N, Shift-P); play/pause stays the media key, which reaches
-    ///   the page.
+    /// - YouTube in front (its web app, or a browser showing it): YouTube's
+    ///   own playlist shortcuts, Shift-N and Shift-P; play/pause stays the
+    ///   media key, which reaches the page.
     /// - Anything else: a running Music or Spotify for Prev/Next, then the
     ///   media key. Synthetic next/previous media keys do nothing on
     ///   current macOS (tested with Music and YouTube).
@@ -134,10 +134,35 @@ final class ActionRunner {
             return true
         }
         if command == .playPause { return media(command) }
-        if Self.browsers.contains(front) {
+        if isYouTubeInFront() {
             return press(KeyChord(command == .next ? "n" : "p", [.shift]))
         }
         return skipTrack(forward: command == .next) ?? media(command)
+    }
+
+    /// YouTube as its own app (a web app made by Chrome or Safari) or a
+    /// browser whose front window is a YouTube page. Anything else does not
+    /// get Shift-N/Shift-P, which would type into a text field.
+    private func isYouTubeInFront() -> Bool {
+        guard let app = NSWorkspace.shared.frontmostApplication else { return false }
+        let id = app.bundleIdentifier ?? ""
+        let webApp = id.hasPrefix("com.google.Chrome.app.") || id.hasPrefix("com.apple.Safari.WebApp")
+            || id.hasPrefix("com.microsoft.edgemac.app.")
+        if webApp, app.localizedName?.localizedCaseInsensitiveContains("YouTube") == true { return true }
+        guard webApp || Self.browsers.contains(id) else { return false }
+        return Self.frontWindowTitle(pid: app.processIdentifier)?.localizedCaseInsensitiveContains("YouTube") == true
+    }
+
+    /// Needs the Accessibility permission, which shortcut keys need anyway.
+    private static func frontWindowTitle(pid: pid_t) -> String? {
+        let element = AXUIElementCreateApplication(pid)
+        var window: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(element, kAXFocusedWindowAttribute as CFString, &window) == .success,
+              let window, CFGetTypeID(window) == AXUIElementGetTypeID() else { return nil }
+        var title: CFTypeRef?
+        guard AXUIElementCopyAttributeValue(window as! AXUIElement, kAXTitleAttribute as CFString, &title) == .success
+        else { return nil }
+        return title as? String
     }
 
     private static let playerNames = ["com.apple.Music": "Music", "com.spotify.client": "Spotify"]
