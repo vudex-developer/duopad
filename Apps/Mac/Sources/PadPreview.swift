@@ -32,9 +32,8 @@ enum PreviewLayout: String, CaseIterable, Identifiable {
     }
 }
 
-/// A plain drawing of the pad, not a theme: a dark panel with rounded grey
-/// tiles, keys in the order the phone lays them out (Paginator), and tiles
-/// of the same kind where the LCD, gauge and dial go. Click a key to select it; drop a key on another to swap them.
+/// A plain drawing of the keypad, not a theme: a dark panel with rounded
+/// grey tiles, keys in the order the phone lays them out (Paginator). Click a key to select it; drop a key on another to swap them.
 struct PadPreview: View {
     let keys: [PadKey]
     let layout: PreviewLayout
@@ -46,19 +45,12 @@ struct PadPreview: View {
 
     private static let panel = Color(white: 0.09)
     private static let tile = Color(white: 0.19)
-    private static let dim = Color(white: 0.55)
     private static let radius: CGFloat = 16
 
     var body: some View {
         VStack(spacing: 8) {
-            HStack(alignment: .top, spacing: 12) {
-                VStack(spacing: 10) {
-                    displays
-                    grid
-                }
-                if layout == .full { controls }
-            }
-            .padding(14)
+            grid
+                .padding(14)
             .background(RoundedRectangle(cornerRadius: 24).fill(Self.panel))
             pager
         }
@@ -76,51 +68,6 @@ struct PadPreview: View {
     }
 
     // MARK: Parts
-
-    @ViewBuilder
-    private var displays: some View {
-        HStack(spacing: 8) {
-            lcd("MAIN LCD", flex: 3)
-            if layout == .desk {
-                gauge
-                lcd("SUB LCD", flex: 2)
-            }
-        }
-        .frame(height: layout == .pocket ? 34 : 44)
-    }
-
-    private func lcd(_ label: String, flex: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: Self.radius * 0.75)
-            .fill(Self.tile)
-            .overlay(Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(Self.dim))
-            .frame(maxWidth: .infinity)
-            .layoutPriority(flex)
-            .help("The LCDs are set on the iPhone: touch and hold one there.")
-    }
-
-    private var gauge: some View {
-        RoundedRectangle(cornerRadius: Self.radius * 0.75)
-            .fill(Self.tile)
-            .overlay(Image(systemName: "gauge.with.needle").foregroundStyle(Self.dim))
-            .frame(width: 70)
-    }
-
-    private var controls: some View {
-        VStack(spacing: 14) {
-            Circle()
-                .fill(Self.tile)
-                .overlay(Capsule().fill(Self.dim).frame(width: 3, height: 12).offset(y: -18))
-                .frame(width: 64, height: 64)
-            HStack(spacing: 14) {
-                ForEach(0..<2, id: \.self) { _ in
-                    Capsule().fill(Self.tile).frame(width: 18)
-                }
-            }
-            .frame(height: 110)
-        }
-        .frame(width: 80)
-        .padding(.top, 4)
-    }
 
     private var grid: some View {
         let page = screens.indices.contains(screen) ? screens[screen] : []
