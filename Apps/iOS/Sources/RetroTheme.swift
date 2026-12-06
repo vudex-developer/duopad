@@ -116,6 +116,9 @@ struct RetroScreen: Decodable {
         let travel: [Double]
         /// Handle size, [width, height] as fractions of the image.
         let knob: [Double]
+        /// Where the value sits on the handle, from its top (0) to its
+        /// bottom (1): the middle of its bright cap.
+        let knobAnchor: Double?
         let levelWidth: Double
         /// x from and to of the ten-percent ticks and of the others.
         let mainTicks: [Double]

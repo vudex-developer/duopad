@@ -631,7 +631,9 @@ struct RetroVerticalFaderLayer: View {
         let knobY = y0 + (y1 - y0) * v
         let knob = CGSize(width: CGFloat(fader.knob[0]) * W, height: CGFloat(fader.knob[1]) * H)
         let levelW = CGFloat(fader.levelWidth) * W
-        let levelBottom = slot.maxY - levelW * 0.15
+        // The level starts at the 0 mark, not at the groove's far end.
+        let levelBottom = min(slot.maxY - levelW * 0.15, y0 + levelW * 0.5)
+        let knobMid = knobY + (0.5 - CGFloat(fader.knobAnchor ?? 0.5)) * knob.height
         let held = tracker.isDragging
         ZStack {
             scale(W: W, H: H, y0: y0, y1: y1)
@@ -649,7 +651,7 @@ struct RetroVerticalFaderLayer: View {
                 .fill(.black.opacity(held ? 0.3 : 0.4))
                 .frame(width: knob.width * 0.92, height: knob.height * 0.8)
                 .blur(radius: knob.height * (held ? 0.05 : 0.1))
-                .position(x: x, y: knobY + knob.height * (held ? 0.08 : 0.16))
+                .position(x: x, y: knobMid + knob.height * (held ? 0.08 : 0.16))
                 .allowsHitTesting(false)
             Image(uiImage: Retro.image("\(kind.rawValue)_vfader_knob"))
                 .resizable()
@@ -657,7 +659,7 @@ struct RetroVerticalFaderLayer: View {
                 .allowsHitTesting(false)
                 .frame(width: knob.width, height: knob.height)
                 .brightness(held ? -0.03 : 0)
-                .position(x: x, y: knobY)
+                .position(x: x, y: knobMid)
             Color.clear
                 .contentShape(Rectangle())
                 .gesture(

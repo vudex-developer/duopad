@@ -61,6 +61,9 @@ FULL = dict(
 )
 SLOT_PAD = 8      # cyan glow round the groove
 KNOB = (790, 886, 902, 965)   # the handle sprite, from the Desk render
+# The bright cap of the handle (rows 898 to 918) is what the eye reads
+# against the scale, so the value sits there, not at the sprite's middle.
+KNOB_ANCHOR = (908 - KNOB[1]) / (KNOB[3] - KNOB[1])
 
 
 def gain(plate, crop):
@@ -165,15 +168,16 @@ def layout_entry(g, W, H, mapx, mapy, scale, knob_px):
     sx0, sy0, sx1, sy1 = g["slot"]
     # The handle stays inside the panel at both ends, so the scale (drawn
     # on the travel) is a little shorter than the render's.
-    half = knob_px[1] * scale / 2 + 6
+    kh = knob_px[1] * scale
     px0, py0, px1, py1 = g["panel"]
-    hi = max(mapy(g["ticks"][0]), mapy(py0) + half)
-    lo = min(mapy(g["ticks"][1]), mapy(py1) - half)
+    hi = max(mapy(g["ticks"][0]), mapy(py0) + KNOB_ANCHOR * kh + 6)
+    lo = min(mapy(g["ticks"][1]), mapy(py1) - (1 - KNOB_ANCHOR) * kh - 6)
     return {
         "slot": norm_rect((mapx(sx0), mapy(sy0), mapx(sx1), mapy(sy1)), W, H),
         "x": round(mapx((sx0 + sx1) / 2) / W, 5),
         "travel": [round(lo / H, 5), round(hi / H, 5)],
         "knob": [round(knob_px[0] * scale / W, 5), round(knob_px[1] * scale / H, 5)],
+        "knob_anchor": round(KNOB_ANCHOR, 4),
         "level_width": round(g["level_w"] * scale / W, 5),
         "main_ticks": [round(mapx(g["main"][0]) / W, 5), round(mapx(g["main"][1]) / W, 5)],
         "minor_ticks": [round(mapx(g["minor"][0]) / W, 5), round(mapx(g["minor"][1]) / W, 5)],
