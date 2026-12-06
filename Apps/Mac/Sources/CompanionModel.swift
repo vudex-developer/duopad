@@ -21,7 +21,7 @@ final class CompanionModel: ObservableObject {
                 return
             }
             DeckStore.save(deck)
-            server.broadcast(.deck(deck.face(locking: lockedKeyIDs)))
+            broadcastDeck()
         }
     }
     /// What the phone last reported. The licence is bought and checked on
@@ -36,6 +36,9 @@ final class CompanionModel: ObservableObject {
     var canAddCustomKey: Bool { CustomKeys.canAdd(to: deck, limit: customKeyLimit) }
     private var lockedKeyIDs: Set<String> { CustomKeys.lockedIDs(in: deck, limit: customKeyLimit) }
 
+    private let keyIcons = KeyIconProvider()
+    /// Key pictures already sent to the connected phones.
+    private var sentPictureIDs: Set<String> = []
     private let server: PadServer
     private let runner = ActionRunner()
     private let status = StatusMonitor()
@@ -72,12 +75,28 @@ final class CompanionModel: ObservableObject {
         }
         meter.onLevels = { [weak self] levels in self?.relay(levels) }
         server.onReady = { [weak self] port in self?.updatePairing(port: port) }
+        // A website icon arrived: send the deck again so the key shows it.
+        keyIcons.onChange = { [weak self] in self?.broadcastDeck() }
+        keyIcons.stillWanted = { [weak self] host in
+            guard let self else { return false }
+            return self.deck.pages.contains { page in
+                page.bindings.contains { binding in
+                    if case .openURL(let string) = binding.action {
+                        return URL(string: string)?.host()?.lowercased() == host
+                    }
+                    return false
+                }
+            }
+        }
         server.onAuthenticated = { [weak self] session in
             guard let self else { return }
             #if DEBUG
             debugLog("[DuoPad] authenticated: \(session.deviceName), sending deck and tiles")
             #endif
-            session.send(.deck(self.currentDeckFace()))
+            let face = self.currentDeckFace()
+            let pictures = self.pictures(in: face)
+            if !pictures.isEmpty { session.send(.icons(.init(icons: pictures))) }
+            session.send(.deck(face))
             session.send(.tiles(self.status.snapshot()))
         }
         server.onMessage = { [weak self] message in self?.handle(message) }
@@ -126,8 +145,38 @@ final class CompanionModel: ObservableObject {
         }
     }
 
+    /// Sends the deck to every phone, with any key pictures they have not
+    /// had yet first.
+    private func broadcastDeck() {
+        let face = currentDeckFace()
+        let fresh = pictures(in: face).filter { !sentPictureIDs.contains($0.key) }
+        if !fresh.isEmpty {
+            server.broadcast(.icons(.init(icons: fresh)))
+            sentPictureIDs.formUnion(fresh.keys)
+        }
+        server.broadcast(.deck(face))
+    }
+
+    private func pictures(in face: PadDeck) -> [String: Data] {
+        var found: [String: Data] = [:]
+        for page in face.pages {
+            for key in page.keys {
+                if let id = key.image, let png = keyIcons.png(for: id) { found[id] = png }
+            }
+        }
+        return found
+    }
+
     private func currentDeckFace() -> PadDeck {
         var face = deck.face(locking: lockedKeyIDs)
+        // The app's or the website's own icon on keys that open one.
+        for p in face.pages.indices {
+            for k in face.pages[p].keys.indices where face.pages[p].keys[k].locked != true {
+                if let action = deck.action(forKey: face.pages[p].keys[k].id) {
+                    face.pages[p].keys[k].image = keyIcons.imageID(for: action)
+                }
+            }
+        }
         if let index = face.dials.firstIndex(where: { $0.id == DefaultDeck.volumeDialID }),
            let volume = runner.currentVolume() {
             face.dials[index].value = volume
@@ -173,7 +222,7 @@ final class CompanionModel: ObservableObject {
             UserDefaults.standard.set(report.isPro, forKey: "phoneIsPro")
             if report.isPro { keyLimitReached = false }
             // Locked keys change with the plan.
-            server.broadcast(.deck(currentDeckFace()))
+            broadcastDeck()
         default:
             break
         }

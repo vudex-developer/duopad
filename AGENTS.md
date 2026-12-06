@@ -27,6 +27,7 @@ Then run it: start `DuoPadMac`, open 페어링… from the menu bar icon, copy t
 ## Rules
 
 - The phone sends key ids only. Never put shortcuts, bundle ids, URLs or scripts into anything sent to the phone.
+- Key pictures: for keys the user sets to open an app or a website, the Mac sends the installed app's icon or the site's own icon (fetched from that site only, `KeyIcons.swift`) as PNG in an `icons` message, named by a content hash in `PadKey.image`. No third-party logo is bundled in either app, and store screenshots use the default deck without third-party icons.
 - The Mac companion is not sandboxed on purpose (it posts keystrokes). Do not enable the App Sandbox.
 - VU:DECK 1.0 is English only (Global Release Plan v1.0). Source strings in code are English; the String Catalog keeps the structure for later languages (see "Prices, launch period and localization").
 - Deployment targets stay at iOS 18 and macOS 15. Guard newer APIs with `#available`.

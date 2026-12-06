@@ -246,6 +246,7 @@ struct RetroKeys: View {
                     RetroCapLegend(title: key.title, symbol: key.locked == true ? "lock" : key.symbol,
                                    colour: Retro.capLegend(art).opacity(key.locked == true ? 0.4 : 1),
                                    size: rect.size,
+                                   image: key.locked == true ? nil : key.image,
                                    centre: CapFaces.centre(themeID: themeID, artName: art))
                 }
                 .accessibilityLabel(key.locked == true ? "\(key.title), needs Pro" : key.title)
@@ -347,15 +348,28 @@ struct RetroCapLegend: View {
     let symbol: String
     let colour: Color
     let size: CGSize
+    /// A picture from the Mac (PadKey.image) drawn in place of the symbol.
+    var image: String? = nil
     /// The middle of the cap's top face, as fractions of the sprite.
     var centre = CapFaces.standard
+    @ObservedObject private var pictures = KeyImageStore.shared
 
     var body: some View {
         // Sizes measured on the design render: the symbol is about a
         // quarter of the cap, drawn in outline, and the name sits under it
         // in bold capitals a little over a tenth of the cap.
         VStack(spacing: size.height * 0.065) {
-            if !symbol.isEmpty {
+            if let picture = pictures.image(image) {
+                // An app or website icon: a little larger than a symbol,
+                // with the rounded corners the icons have on the Mac.
+                let side = min(size.width, size.height) * 0.3
+                Image(uiImage: picture)
+                    .resizable()
+                    .interpolation(.high)
+                    .frame(width: side, height: side)
+                    .clipShape(RoundedRectangle(cornerRadius: side * 0.22, style: .continuous))
+                    .frame(height: size.height * 0.26)
+            } else if !symbol.isEmpty {
                 Image(systemName: Self.outline(symbol))
                     .font(.system(size: min(size.width, size.height) * 0.25, weight: .regular))
                     .frame(height: size.height * 0.26)

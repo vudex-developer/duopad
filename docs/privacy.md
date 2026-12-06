@@ -34,10 +34,11 @@ Effective 5 December 2026
 
 DuoPad (the iPhone app and the Mac companion) does not collect personal data.
 
-- There are no accounts, analytics, ads or trackers, and the developer runs no servers. The apps send nothing over the internet.
+- There are no accounts, analytics, ads or trackers, and the developer runs no servers.
+- The only internet request is this: when you set a key to open a website, the Mac app downloads that website's icon from the website itself, so the key can show it. No other site or service is contacted, and nothing about you is sent beyond what any browser sends when it asks a site for a file.
 - The iPhone and the Mac talk directly over your local network. Key ids, the front app's name, the current song title and timer values travel only between your two devices, encrypted.
 - The camera is used only to read the pairing QR code. Nothing is recorded or sent.
-- The pairing secret stays in each device's keychain. Shortcuts and app lists stay on your Mac.
+- The pairing secret stays in each device's keychain. Shortcuts, app lists and web addresses stay on your Mac; the iPhone receives only the icon pictures.
 - On the Mac, DuoPad asks for Accessibility permission to send shortcuts and Automation permission to read the current song. You can turn both off in System Settings.
 - Purchases are handled by Apple's App Store. The developer receives no payment or identity details.
 

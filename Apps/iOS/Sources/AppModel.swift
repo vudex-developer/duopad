@@ -189,6 +189,8 @@ final class AppModel: ObservableObject {
             }
         case .levels(let levels):
             levelFeed.push(levels)
+        case .icons(let icons):
+            KeyImageStore.shared.store(icons.icons)
         case .keyResult(let result):
             noteKeyResult(keyID: result.keyID, ok: result.ok)
         case .tiles(let tiles):

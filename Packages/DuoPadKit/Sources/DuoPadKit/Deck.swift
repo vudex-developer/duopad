@@ -14,10 +14,16 @@ public struct PadKey: Codable, Hashable, Identifiable, Sendable {
     /// true for a user-defined key beyond what the plan includes. The phone
     /// draws it dimmed and the desktop does not run it. Absent otherwise.
     public var locked: Bool?
+    /// The id of a picture the desktop sent in an `icons` message (the
+    /// icon of the app the key opens, or the website's own icon). The phone
+    /// draws it in place of `symbol` when it has it. Only a content hash:
+    /// the app or address stays on the desktop.
+    public var image: String?
 
     public init(id: String = UUID().uuidString, title: String, symbol: String, tint: String = "#3A3A3C",
-                emphasis: KeyEmphasis? = nil, locked: Bool? = nil) {
+                emphasis: KeyEmphasis? = nil, locked: Bool? = nil, image: String? = nil) {
         self.locked = locked
+        self.image = image
         self.id = id
         self.title = title
         self.symbol = symbol
