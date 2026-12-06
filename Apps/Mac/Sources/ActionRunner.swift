@@ -32,11 +32,8 @@ final class ActionRunner {
             // Set directly, so it does not depend on the Accessibility
             // permission and the result is known. The key is the fallback.
             return toggleMute() ?? media(.mute)
-        case .media(let command) where command == .next || command == .previous:
-            // Synthetic next/previous media keys do nothing on current
-            // macOS (tested with Music and YouTube), so a running Music or
-            // Spotify is told directly. Otherwise the key is still sent.
-            return skipTrack(forward: command == .next) ?? media(command)
+        case .media(let command) where command == .next || command == .previous || command == .playPause:
+            return mediaForFrontApp(command)
         case .media(let command):
             return media(command)
         case .timer, .none:
@@ -111,6 +108,43 @@ final class ActionRunner {
         }
         return true
     }
+
+    /// Play, Prev and Next go to the app in front first, so the user picks
+    /// the player by bringing it forward (an app key, then Play):
+    /// - Music or Spotify in front: that app is told directly.
+    /// - A browser in front: YouTube's own shortcuts for the playlist
+    ///   (Shift-N, Shift-P); play/pause stays the media key, which reaches
+    ///   the page.
+    /// - Anything else: a running Music or Spotify for Prev/Next, then the
+    ///   media key. Synthetic next/previous media keys do nothing on
+    ///   current macOS (tested with Music and YouTube).
+    private func mediaForFrontApp(_ command: MediaCommand) -> Bool {
+        let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? ""
+        if let player = Self.playerNames[front] {
+            let verb: String
+            switch command {
+            case .next: verb = "next track"
+            case .previous: verb = "previous track"
+            default: verb = "playpause"
+            }
+            AppleScriptQueue.shared.async {
+                NSAppleScript(source: "with timeout of 2 seconds\ntell application \"\(player)\" to \(verb)\nend timeout")?
+                    .executeAndReturnError(nil)
+            }
+            return true
+        }
+        if command == .playPause { return media(command) }
+        if Self.browsers.contains(front) {
+            return press(KeyChord(command == .next ? "n" : "p", [.shift]))
+        }
+        return skipTrack(forward: command == .next) ?? media(command)
+    }
+
+    private static let playerNames = ["com.apple.Music": "Music", "com.spotify.client": "Spotify"]
+    private static let browsers: Set<String> = [
+        "com.google.Chrome", "com.apple.Safari", "company.thebrowser.Browser", "com.microsoft.edgemac",
+        "org.mozilla.firefox", "com.brave.Browser", "com.operasoftware.Opera", "com.vivaldi.Vivaldi",
+    ]
 
     /// Next or previous track in Music or Spotify, preferring the one that
     /// is playing. Never launches a player. nil when neither is running.
