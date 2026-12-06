@@ -1,101 +1,165 @@
-# App Store 제출 자료
+# VU:DECK 1.0: App Store submission materials
 
-## 기본 정보
+English (US) only for 1.0. Everything here describes what the 1.0 Release build actually does. If a feature is not in the Release build, it is not in this listing.
 
-| 항목 | 값 |
+Items marked **[pending]** are waiting on a decision or an account step. Do not submit while any of them is still a placeholder.
+
+## App information
+
+| Field | Value |
 | --- | --- |
-| 이름 (30자) | DuoPad: Mac 버튼패드 |
-| 부제 (30자) | 접으면 단축키, 세우면 상태 화면 |
-| 번들 ID | app.duopad.ios |
-| 기본 언어 | 한국어 (영어 추가) |
-| 카테고리 | 유틸리티 (보조: 생산성) |
-| 연령 등급 | 4+ |
-| 가격 | 무료 (앱 내 구입) |
-| 앱 내 구입 | 비소모성, 제품 ID `app.duopad.ios.pro`, 표시 이름 "DuoPad Pro", 정가 29.99달러, 출시 프로모션 19.99달러(전 세계 공통 기준가, 국가별 현지 통화는 App Store 자동 환산). 일회성 영구 라이선스, 구독 없음. 출시 기간과 국가별 정가는 `Apps/iOS/Resources/Store/pricing_policy.json`에서 관리 |
-| 개인정보 | "데이터를 수집하지 않음" |
-| 암호화 | OS 표준 암호화만 사용 (면제 대상, Info.plist에 반영됨) |
+| Name (30 characters max) | VU:DECK – Desktop Controller |
+| Subtitle (30 characters max) | Realistic control deck for Mac |
+| Seller / company | VUDEX Co., Ltd. (the account's conversion from individual to organization was requested on 2026-12-05 and is waiting for Apple; create the app record only after it is approved so the seller name is the company's) |
+| Primary language | English (U.S.) |
+| Primary category | Utilities |
+| Secondary category | Productivity |
+| Version | 1.0.0 |
+| iOS bundle ID | `com.vudex.vudeck` **[pending: proposed; the code still uses `app.duopad.ios` until the ID is registered]** |
+| SKU | `VUDECK-IOS-001` |
+| Devices | iPhone only (iOS 18 or later) **[pending: the project still targets iPhone and iPad; switch to iPhone only before archiving, or add iPad 13-inch screenshots]** |
+| Price | Free, with one in-app purchase |
+| Age rating | 4+ expected (answer the questionnaire: no objectionable content, no web access, no user content) |
+| Copyright | 2026 VUDEX Co., Ltd. |
+| Privacy Policy URL | **[pending: VUDEX website]** |
+| Support URL | **[pending: VUDEX website]** |
+| Marketing URL (optional) | **[pending: VU:DECK product page]** |
 
-이름에 들어간 "Duo"는 Apple 제품명과 겹칩니다. 심사에서 문제 삼으면 "FoldPad" 계열로 바꿀 수 있게 대안을 정해 두는 편이 좋습니다. 이름이 이미 등록돼 있는지는 App Store Connect에서 앱을 만들 때 확인됩니다.
+Names, subtitle and screenshots must not mention prices (App Review Guideline 2.3.7). "iPhone Duo" is Apple's product name: use it only to say which devices the layouts are made for, never as part of the app name.
 
-## 홍보 문구 (170자)
+### Third-party app names (app presets)
 
-접으면 자주 쓰는 단축키, 반쯤 세우면 Mac 상태와 버튼, 펼치면 전체가 컨트롤 패드. 구독 없이 한 번 구매로 씁니다.
+VU:DECK 1.0 offers ready-made keys for popular apps (Mac key editor > Popular apps on this Mac, listing only apps installed on that Mac). A key that opens an app shows that app's icon as installed on the user's Mac; a key that opens a website shows the icon VU:DECK Companion fetches from that website. VU:DECK bundles no third-party icons or logos. In store material:
 
-## 설명 (한국어)
+- **Name, subtitle, keywords, promotional text, screenshots and app preview:** no third-party app or company names and no third-party logos (Guidelines 2.3.7, 4.1(c), 5.2.1). Screenshots use the built-in deck or keys with generic names and symbols: no app or website keys showing another company's icon.
+- **Never write "GPT"** in any form, or "official", "integration", "partner" or "works with" next to another company's product.
+- **Description:** describe the presets generically (see below). If a list of names is wanted later, keep it to one sentence and add: "App names are trademarks of their owners. VU:DECK is not affiliated with or endorsed by them."
 
-DuoPad는 아이폰을 Mac용 버튼패드로 바꿉니다. 접는 아이폰의 자세에 맞춰 화면이 알아서 바뀝니다.
+## In-app purchase
 
-접었을 때
-커버 화면에 자주 쓰는 키가 크게 놓입니다. 음소거, 재생과 정지, 화면 캡처를 한 번에 누릅니다.
+| Field | Value |
+| --- | --- |
+| Type | Non-Consumable |
+| Reference name | VU:DECK Pro Lifetime |
+| Product ID | `com.vudex.vudeck.pro.lifetime` **[pending: proposed; the code still uses `app.duopad.ios.pro`]** |
+| Display name | VU:DECK Pro |
+| Description (55 characters max) | Premium themes, LCD widgets and unlimited custom keys |
+| Price | Base country United States. Launch price USD 19.99, then USD 29.99. Other countries use App Store equivalents in local currency |
+| Price schedule | USD 19.99 from launch; scheduled change to USD 29.99 at the end of the launch period (default 30 days after release) **[pending: end date]** |
+| Family Sharing | **[pending: decide]** |
+| Review screenshot | The Pro sheet (Settings > See What Pro Adds) on a device signed in to a Sandbox account |
+| Review notes | See "Notes for App Review" below |
 
-반쯤 접어 세웠을 때
-위쪽 절반은 Mac의 지금 상태를 보여 줍니다. 현재 앱, 재생 중인 곡, 타이머. 아래쪽 절반은 키입니다. 화면 달린 컨트롤러처럼 책상에 세워 두세요.
+The first in-app purchase has to be submitted together with the app version. Attach it to version 1.0.0 before submitting.
 
-펼쳤을 때
-내부 화면 전체가 키 20개와 조그 다이얼, 페이더가 됩니다.
+After the price schedule is saved, copy the launch price and the scheduled regular price for each storefront, and the launch start or end date, into `Apps/iOS/Resources/Store/pricing_policy.json` (`launchPrices`, `regularPrices`, `launchStartsAt` / `launchEndsAt`). A storefront without both prices in its own currency shows only the current App Store price and no launch-price line.
 
-할 수 있는 일
-• 단축키 보내기, 앱 실행, URL 열기
-• 재생, 다음 곡, 음량, 음소거
-• 회의용 음소거와 카메라 키 페이지
-• Mac에서 키 이름, 아이콘, 동작 편집
+## Promotional text (170 characters max)
 
-안심하고 쓰세요
-• 같은 Wi-Fi 안에서 Mac과 직접, 암호화해 연결합니다. 서버를 거치지 않습니다.
-• 계정이 없고 데이터를 수집하지 않습니다.
-• 폰은 "몇 번 키"만 보냅니다. 실제 단축키는 Mac에만 저장됩니다.
+A realistic desk controller for your Mac. Press real-looking keycaps, turn the dial, watch the LCD and VU meter move with your Mac. One purchase, no subscription.
 
-가격
-세 가지 화면과 기본 키는 모두 무료입니다. 직접 만든 키는 6개까지 무료입니다. Pro는 한 번 구매로 직접 만든 키 제한 해제, LCD 위젯, 프로필과 페이지, 매크로, 자동 전환을 엽니다. 구독이 아닙니다.
+## Description
 
-필요한 것
-무료 Mac 컴패니언 앱(macOS 15 이상)이 필요합니다. [내려받기 주소]
-일반 아이폰과 아이패드에서도 쓸 수 있습니다.
+VU:DECK turns your iPhone into a physical-feeling control deck for your Mac.
 
-## Description (English)
+Every control is drawn from studio renders of real hardware: keycaps that sink and spring back when you press them, a rotary dial, faders, a backlit LCD and an analog VU meter. Each press has its own click and haptic tap.
 
-DuoPad turns your iPhone into a button pad for your Mac, and the layout follows how you hold a foldable iPhone.
+THREE LAYOUTS
+• Pocket: the essential keys, large and easy to hit.
+• Desk: a status LCD, gauges and keys, made to stand on your desk.
+• Full Deck: a full keyboard of controls with a jog dial and faders.
+On iPhone Duo the layout follows the fold: folded, standing half open, or fully open. On other iPhones, pick the layout in Settings.
 
-Folded: your favourite keys on the cover screen. Mute, play and pause, screenshot, one tap each.
+CONTROL YOUR MAC
+• Send keyboard shortcuts to any app
+• Open apps, with ready-made keys for popular music, chat, design, coding and AI apps
+• Play, pause, skip and mute
+• Set your Mac's volume with the dial, or the upright fader on Dark Soft Touch
+• Set up keys on your Mac in VU:DECK Companion: pick an app, a website or a shortcut, with a live preview of your pad
+• Keys that open an app or a website show its icon
 
-Half open, standing on your desk: the upper half shows what your Mac is doing (front app, current song, timer) and the lower half is keys.
+LIVE ON THE LCD
+• Desk clock and the app in front on your Mac
+• VU meter that moves with your Mac's sound
+• Focus timer, world clock, Mac volume and phone battery gauges (Pro)
 
-Fully open: the whole inner screen becomes 20 keys, a jog dial and faders.
+DESIGNS
+Retro Original is included. Minimal, Dark Soft Touch and Color Pop Pearl Pink come with Pro.
 
-• Send shortcuts, launch apps, open URLs
-• Media and volume control
-• A meeting page with mute and camera keys
-• Edit key names, icons and actions on your Mac
+FREE AND PRO
+All three layouts, the Retro Original design, the built-in keys and up to six keys of your own are free.
+VU:DECK Pro is a one-time purchase, not a subscription. It adds the premium designs, the LCD widgets and their display styles, LCD widgets that switch with the app in front on your Mac, and unlimited keys of your own.
 
-Private by design: your iPhone and Mac connect directly over your Wi-Fi, encrypted. No account, no servers, no data collection. The phone only sends key numbers. The shortcuts themselves stay on your Mac.
+PRIVATE BY DESIGN
+Your iPhone and your Mac talk directly over your own Wi-Fi, encrypted. No account, no VU:DECK servers, no tracking. The phone only sends which key you pressed; your shortcuts stay on your Mac.
 
-All three layouts and the built-in keys are free, with up to six keys of your own. Pro is a one-time purchase, not a subscription, and unlocks the premium themes, LCD widgets, display styles and switching with your Mac app, and unlimited keys of your own.
+REQUIREMENTS
+VU:DECK Companion, free for Mac (macOS 15 or later), on the same Wi-Fi network: [pending: download URL]
+You can try every layout without a Mac: tap "Try It Without a Mac" on the first screen.
 
-Requires the free DuoPad companion for Mac (macOS 15 or later): [download URL]
-Also works on regular iPhones and iPads.
+## Keywords (100 characters max, comma separated, no spaces)
 
-## 키워드 (100자)
+macro,keypad,shortcut,controller,deck,stream,mac,remote,launcher,dial,fader,productivity,foldable
 
-버튼패드,매크로,단축키,스트림덱,폴더블,컨트롤러,리모컨,Mac,키패드,런처,생산성
+No third-party app or company names in keywords.
 
-Keywords (EN): macro,pad,shortcut,stream,deck,foldable,controller,remote,mac,keypad,launcher
+## What's New (1.0)
 
-## 심사 메모 (App Review Information > Notes)
+First release.
 
-DuoPad is a remote button pad for a Mac. It needs our free Mac companion app on the same Wi-Fi network: [download URL].
+## Notes for App Review
 
-You can review every feature without a Mac: on the first screen tap "Mac 없이 둘러보기" (Explore without a Mac). This demo mode shows all three layouts with sample data, including the Pro features. Use the gear icon > 레이아웃 to switch between the folded, tabletop and unfolded layouts on any device.
+> VU:DECK is a remote control deck for a Mac. Key presses are carried out by our free companion app, VU:DECK Companion, which runs on a Mac on the same Wi-Fi network.
+>
+> **Without a Mac:** on the first screen tap "Try It Without a Mac". Demo mode shows all three layouts with the built-in keys, the dial, the faders, sounds and haptics. LCD values that would come from a Mac (front app, VU meter, volume) move with made-up values and the LCD says DEMO. Demo mode ends when the app is closed.
+>
+> **Settings:** tap the VU:DECK wordmark on the controller. Settings > Layout switches between Pocket, Desk and Full Deck on any iPhone. Settings > Theme lists the four designs; the three premium designs open the Pro sheet.
+>
+> **With a Mac:** download VU:DECK Companion from [pending: download URL] (signed with Developer ID and notarized). Open it, choose Pair… from its menu bar icon, then scan the QR code with VU:DECK on the iPhone. Allow Accessibility for VU:DECK Companion when asked so that shortcuts reach other apps. A video of the full setup and of keys controlling a Mac: [pending: video URL].
+>
+> **App and website keys:** the key editor on the Mac offers ready-made keys for apps already installed on that Mac. A key that opens an app shows that app's icon, taken from the copy installed on the user's Mac; a key that opens a website shows the icon VU:DECK Companion requests from that website. VU:DECK bundles no other companies' icons or logos and is not affiliated with those apps or websites.
+>
+> **Music keys:** Play, Prev and Next act on the app in front (Music or Spotify directly, YouTube in a browser with its own shortcuts), so the user picks the player by bringing it forward.
+>
+> **In-app purchase:** "VU:DECK Pro" (non-consumable) unlocks the premium designs, the LCD widgets and their display styles, switching LCD widgets with the app in front on the Mac, and removes the six-key limit on keys the user adds. Open it from Settings > See What Pro Adds, from a premium theme, or from a Pro widget. Restore Purchases is in Settings and on the Pro sheet.
+>
+> **Permissions on iPhone:** Local Network, to find and connect to the user's own Mac (Bonjour `_duopad._tcp`). Camera, only to scan the pairing QR code.
+>
+> **Permissions on Mac (companion, outside the App Store):** Accessibility, to send shortcuts. System Audio Recording, to measure the output level for the VU meter; audio is not recorded, stored or sent, only a level. Automation for Music and Spotify, to show the current song and to play, pause or skip. The companion connects to the internet only to fetch the icon of a website the user put on a key, from that website.
+>
+> The iPhone app has no account, collects no data and contacts no server of ours.
 
-Local network permission is used only to find and connect to the user's own Mac via Bonjour (_duopad._tcp). Camera permission is used only to scan the pairing QR code shown by the Mac app. The app collects no data and has no account system.
+## Screenshots
 
-The in-app purchase "DuoPad Pro" (non-consumable) unlocks the premium themes, LCD widgets, display styles and switching with your Mac app, and unlimited user-defined keys. All three layouts are free. "구매 복원" (Restore Purchases) is in the gear menu and on the purchase sheet.
+Take them from the Release build on a device, in English. Real screens only: a caption line above the device frame is fine, invented UI is not.
 
-## 스크린샷 계획
+| Size | Status |
+| --- | --- |
+| iPhone 6.9-inch or 6.3-inch (for example 1206 × 2622, 1179 × 2556) | Required |
+| iPhone Duo outer display 1398 × 2034 / inner display 2007 × 2853 | Optional now, required from April 2027 for builds with the iOS 27.1 SDK. Recommended: the fold is the product |
+| iPad 13-inch | Required only if the app still runs on iPad |
 
-필수 크기는 App Store Connect가 요구하는 아이폰 최대 크기 한 벌입니다. 듀오 전용 크기를 요구하는지는 업로드 화면에서 확인합니다. 모두 데모 모드에서 찍을 수 있습니다.
+No third-party app names or logos may be visible in any screenshot, including on keycaps, the LCD (front app name) and the Mac key editor. Use the built-in deck with Apple or generic keys, and set the LCD to the clock or a VU:DECK screen.
 
-1. 탁상 자세: 위쪽 상태 타일과 아래쪽 키. 문구 "세우면, 화면 달린 컨트롤러"
-2. 접힘: 커버 화면 키 8개. 문구 "접으면, 자주 쓰는 키만"
-3. 펼침: 키 20개와 조그 다이얼. 문구 "펼치면, 전체가 패드"
-4. Mac 키 편집 창. 문구 "키는 Mac에서 마음대로"
-5. Pro 안내 화면. 문구 "구독 없이 한 번만"
+Suggested set:
+
+1. Desk layout on iPhone Duo, standing half open, Retro Original: "A real control deck for your Mac"
+2. Pocket layout on the cover display: "Folded: the keys you use most"
+3. Full Deck layout, fully open: "Open: the whole deck"
+4. The four designs side by side (one screenshot each is also fine): "Four studio-grade designs"
+5. LCD widgets: VU meter and focus timer: "An LCD that is alive"
+6. VU:DECK Companion key editor on a Mac: "Your shortcuts, set up on your Mac"
+
+## App Preview (optional)
+
+Up to 30 seconds, captured from the app only. Show the fold switching layouts and key presses with sound. The Mac side belongs in the review video, not in the preview.
+
+## App Privacy (App Store Connect questionnaire)
+
+Data Not Collected. The app has no analytics, advertising, accounts or developer servers. See `docs/privacy.md`.
+
+The label covers the iPhone app only. Key icons reach the iPhone as images from the user's own Mac over the local link and are not collected by VUDEX, so the answer stays the same. (VU:DECK Companion, distributed outside the App Store, fetches website icons directly from the websites the user adds; this is described in the privacy policy.)
+
+## Export compliance
+
+Uses only encryption provided by Apple's operating system (TLS through Network.framework). `ITSAppUsesNonExemptEncryption` is `false` in Info.plist.
