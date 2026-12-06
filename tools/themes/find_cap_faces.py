@@ -16,6 +16,13 @@ middle of the cap along its middle rows and columns. Where the bottom edge
 runs into the shadow under the cap (more than 0.95 down), the theme's usual
 face height is used from the top edge instead.
 
+Left and right edges are found reliably on every cap. Top and bottom are
+not: on a coloured cap the edge found is sometimes the inner bevel, which
+moved the legends of accent and go keys a little up or down against the
+plain keys beside them. The caps of one screen sit at the same height in
+their sprites (checked by eye on Retro and by aligning the sprites on the
+other themes), so every cap of a screen gets the median of their middles.
+
     python3 tools/themes/find_cap_faces.py Apps/iOS/Resources/Themes/*/
 """
 import glob, json, os, sys
@@ -55,10 +62,18 @@ def main(folders):
             continue
         heights = [f[3] - f[1] for f in found.values() if f[3] <= 0.95]
         usual = float(np.median(heights)) if heights else 0.8
+        middles = {}
+        for name, (x0, y0, x1, y1) in found.items():
+            if y1 <= 0.95:
+                middles.setdefault(name.split("_")[0], []).append((y0 + y1) / 2)
         out = {}
         for name, (x0, y0, x1, y1) in found.items():
             if y1 > 0.95:
                 y1 = y0 + usual
+            screen = name.split("_")[0]
+            if middles.get(screen):
+                mid, half = float(np.median(middles[screen])), (y1 - y0) / 2
+                y0, y1 = mid - half, mid + half
             out[name] = [round(x0, 4), round(y0, 4), round(x1, 4), round(y1, 4)]
             print(os.path.basename(os.path.normpath(folder)), name, out[name])
         with open(os.path.join(folder, "cap_faces.json"), "w") as f:
