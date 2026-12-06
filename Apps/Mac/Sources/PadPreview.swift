@@ -32,9 +32,9 @@ enum PreviewLayout: String, CaseIterable, Identifiable {
     }
 }
 
-/// A neutral drawing of the pad: a cream plate with the keys in the order
-/// the phone lays them out (Paginator), and placeholders for the LCD, gauge
-/// and dial. Click a key to select it; drop a key on another to swap them.
+/// A plain drawing of the pad, not a theme: a dark panel with rounded grey
+/// tiles, keys in the order the phone lays them out (Paginator), and tiles
+/// of the same kind where the LCD, gauge and dial go. Click a key to select it; drop a key on another to swap them.
 struct PadPreview: View {
     let keys: [PadKey]
     let layout: PreviewLayout
@@ -44,10 +44,10 @@ struct PadPreview: View {
 
     private var screens: [[PadKey]] { Paginator.screens(of: keys, capacity: layout.capacity) }
 
-    private static let plate = Color(red: 0.91, green: 0.88, blue: 0.82)
-    private static let plateEdge = Color(red: 0.78, green: 0.74, blue: 0.67)
-    private static let glass = Color(red: 0.16, green: 0.20, blue: 0.14)
-    private static let glassInk = Color(red: 0.62, green: 0.80, blue: 0.45)
+    private static let panel = Color(white: 0.09)
+    private static let tile = Color(white: 0.19)
+    private static let dim = Color(white: 0.55)
+    private static let radius: CGFloat = 16
 
     var body: some View {
         VStack(spacing: 8) {
@@ -59,12 +59,7 @@ struct PadPreview: View {
                 if layout == .full { controls }
             }
             .padding(14)
-            .background(
-                RoundedRectangle(cornerRadius: 18)
-                    .fill(LinearGradient(colors: [Self.plate, Self.plate.opacity(0.92)], startPoint: .top, endPoint: .bottom))
-                    .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(Self.plateEdge, lineWidth: 1))
-                    .shadow(color: .black.opacity(0.3), radius: 6, y: 3)
-            )
+            .background(RoundedRectangle(cornerRadius: 24).fill(Self.panel))
             pager
         }
         .frame(maxWidth: 640)
@@ -95,35 +90,30 @@ struct PadPreview: View {
     }
 
     private func lcd(_ label: String, flex: CGFloat) -> some View {
-        RoundedRectangle(cornerRadius: 5)
-            .fill(Self.glass)
-            .overlay(Text(label).font(.system(size: 10, weight: .medium, design: .monospaced)).foregroundStyle(Self.glassInk.opacity(0.7)))
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.black.opacity(0.35), lineWidth: 1))
+        RoundedRectangle(cornerRadius: Self.radius * 0.75)
+            .fill(Self.tile)
+            .overlay(Text(label).font(.system(size: 10, weight: .semibold)).foregroundStyle(Self.dim))
             .frame(maxWidth: .infinity)
             .layoutPriority(flex)
             .help("The LCDs are set on the iPhone: touch and hold one there.")
     }
 
     private var gauge: some View {
-        RoundedRectangle(cornerRadius: 5)
-            .fill(Color(red: 0.96, green: 0.92, blue: 0.80))
-            .overlay(
-                Text("VU").font(.system(size: 10, weight: .bold, design: .serif)).foregroundStyle(.black.opacity(0.55))
-            )
-            .overlay(RoundedRectangle(cornerRadius: 5).strokeBorder(.black.opacity(0.3), lineWidth: 1))
+        RoundedRectangle(cornerRadius: Self.radius * 0.75)
+            .fill(Self.tile)
+            .overlay(Image(systemName: "gauge.with.needle").foregroundStyle(Self.dim))
             .frame(width: 70)
     }
 
     private var controls: some View {
         VStack(spacing: 14) {
             Circle()
-                .fill(RadialGradient(colors: [Color(white: 0.35), Color(white: 0.15)], center: .topLeading, startRadius: 2, endRadius: 50))
-                .overlay(Capsule().fill(.orange).frame(width: 3, height: 14).offset(y: -16))
+                .fill(Self.tile)
+                .overlay(Capsule().fill(Self.dim).frame(width: 3, height: 12).offset(y: -18))
                 .frame(width: 64, height: 64)
             HStack(spacing: 14) {
                 ForEach(0..<2, id: \.self) { _ in
-                    Capsule().fill(.black.opacity(0.25)).frame(width: 6)
-                        .overlay(RoundedRectangle(cornerRadius: 3).fill(Color(white: 0.25)).frame(width: 18, height: 10))
+                    Capsule().fill(Self.tile).frame(width: 18)
                 }
             }
             .frame(height: 110)
@@ -142,9 +132,9 @@ struct PadPreview: View {
                         if page.indices.contains(slot) {
                             cap(page[slot])
                         } else {
-                            RoundedRectangle(cornerRadius: 8)
-                                .strokeBorder(.black.opacity(0.12), style: StrokeStyle(lineWidth: 1, dash: [3, 3]))
-                                .frame(height: 58)
+                            RoundedRectangle(cornerRadius: Self.radius)
+                                .fill(Self.tile.opacity(0.35))
+                                .frame(height: 64)
                         }
                     }
                 }
@@ -154,30 +144,20 @@ struct PadPreview: View {
 
     private func cap(_ key: PadKey) -> some View {
         let selected = key.id == selection
-        let fill: Color = {
-            switch key.emphasis {
-            case .accent: return Color(red: 0.93, green: 0.45, blue: 0.13)
-            case .go: return Color(red: 0.45, green: 0.62, blue: 0.33)
-            case nil: return Color(red: 0.96, green: 0.94, blue: 0.90)
-            }
-        }()
-        let ink: Color = key.emphasis == nil ? Color(white: 0.12) : .white
-        return VStack(spacing: 4) {
-            Image(systemName: key.symbol).font(.system(size: 15))
-            Text(key.title.uppercased())
-                .font(.system(size: 9, weight: .bold))
+        return VStack(spacing: 5) {
+            Image(systemName: key.symbol).font(.system(size: 17))
+            Text(key.title)
+                .font(.system(size: 10, weight: .medium))
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
+                .foregroundStyle(Color(white: 0.75))
         }
-        .foregroundStyle(ink)
+        .foregroundStyle(.white)
+        .padding(.horizontal, 4)
         .frame(maxWidth: .infinity)
-        .frame(height: 58)
-        .background(
-            RoundedRectangle(cornerRadius: 8)
-                .fill(LinearGradient(colors: [fill, fill.opacity(0.85)], startPoint: .top, endPoint: .bottom))
-                .shadow(color: .black.opacity(0.25), radius: 1.5, y: 2)
-        )
-        .overlay(RoundedRectangle(cornerRadius: 8).strokeBorder(Color.accentColor, lineWidth: selected ? 3 : 0))
+        .frame(height: 64)
+        .background(RoundedRectangle(cornerRadius: Self.radius).fill(selected ? Color(white: 0.27) : Self.tile))
+        .overlay(RoundedRectangle(cornerRadius: Self.radius).strokeBorder(Color.accentColor, lineWidth: selected ? 2 : 0))
         .opacity(key.locked == true ? 0.45 : 1)
         .contentShape(Rectangle())
         .onTapGesture { selection = key.id }
