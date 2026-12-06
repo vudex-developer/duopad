@@ -49,6 +49,10 @@ struct PadPreview: View {
 
     var body: some View {
         VStack(spacing: 8) {
+            Label("Drag a key onto another to swap  ·  Click a key to edit", systemImage: "hand.draw")
+                .font(.callout)
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
             grid
                 .padding(14)
             .background(RoundedRectangle(cornerRadius: 24).fill(Self.panel))
@@ -121,6 +125,7 @@ struct PadPreview: View {
     private var pager: some View {
         let count = max(1, screens.count)
         HStack(spacing: 10) {
+            Spacer()
             Button { screen -= 1 } label: { Image(systemName: "chevron.left") }
                 .disabled(screen == 0)
             Text("Screen \(min(screen, count - 1) + 1) of \(count)")
@@ -129,9 +134,6 @@ struct PadPreview: View {
             Button { screen += 1 } label: { Image(systemName: "chevron.right") }
                 .disabled(screen >= count - 1)
             Spacer()
-            Text("Drag a key onto another to swap them.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
         }
         .buttonStyle(.borderless)
     }
