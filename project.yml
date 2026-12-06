@@ -47,6 +47,8 @@ targets:
       path: Apps/iOS/Info.plist
       properties:
         CFBundleDisplayName: VU:DECK
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         # Dark from the first frame, so the app does not flash white.
         UILaunchScreen:
           UIColorName: LaunchBackground
@@ -109,6 +111,8 @@ targets:
       path: Apps/Mac/Info.plist
       properties:
         CFBundleDisplayName: VU:DECK Companion
+        CFBundleShortVersionString: "$(MARKETING_VERSION)"
+        CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         CFBundleName: VU:DECK Companion
         LSUIElement: true
         NSLocalNetworkUsageDescription: VU:DECK Companion connects to the VU:DECK app on an iPhone on the same Wi-Fi network.
