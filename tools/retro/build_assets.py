@@ -443,6 +443,15 @@ EXTRA = {
     },
 }
 
+# Where the page chips really are, shadow included (plate pixels). The design
+# manifest's profile rects sit up and to the left of the chips and cut off
+# their right side, which put the live chip text off the chip's face. The
+# manifest rects still decide where the printed letters are removed.
+CHIP_RECTS = {
+    "desk": {"profile_daily": [45, 1280, 122, 85], "profile_creator": [180, 1281, 159, 83]},
+    "full": {"profile_daily": [1032, 804, 146, 98], "profile_creator": [1230, 805, 180, 97]},
+}
+
 def chip_sprite(img, rect):
     x, y, w, h = rect
     pad = 5
@@ -580,9 +589,10 @@ def build(design_dir, out_dir, debug_dir=None):
         chips = []
         for pname, kind in (("profile_daily", "accent"), ("profile_creator", "plain")):
             if pname in parts:
-                crop, alpha = chip_sprite(plate, parts[pname])
+                rect = CHIP_RECTS.get(name, {}).get(pname, parts[pname])
+                crop, alpha = chip_sprite(plate, rect)
                 save_rgba(os.path.join(out_dir, f"{name}_chip_{kind}.png"), crop, alpha)
-                x, y, w, h = parts[pname]
+                x, y, w, h = rect
                 chips.append(norm([x - 5, y - 5, w + 10, h + 10], size))
         if chips:
             entry["chips"] = chips

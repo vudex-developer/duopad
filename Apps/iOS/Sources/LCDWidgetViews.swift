@@ -683,8 +683,10 @@ struct MeterFace: View {
     }
 }
 
-/// The gauge's name on the face: left of the hub, or under it on a theme
-/// whose arc reaches down beside the hub (it lists label spots).
+/// The gauge's name on the face: low on the left, under the line the needle
+/// rests on (about 20 degrees above the horizontal, so it never crosses the
+/// name), or under the hub on a theme whose arc reaches down beside the hub
+/// (it lists label spots).
 struct MeterTitle: View {
     let meter: RetroScreen.Meter
     let fit: RetroFit
@@ -696,7 +698,7 @@ struct MeterTitle: View {
         let below = meter.labels != nil
         let spot = below
             ? CGRect(x: hub.x - radius * 0.4, y: hub.y + radius * 0.12, width: radius * 0.8, height: radius * 0.24)
-            : CGRect(x: hub.x - radius * 1.1, y: hub.y - radius * 0.3, width: radius * 0.75, height: radius * 0.3)
+            : CGRect(x: hub.x - radius * 1.0, y: hub.y - radius * 0.08, width: radius * 0.6, height: radius * 0.22)
         Text(title)
             .font(Retro.legendFont(spot.height * 0.8))
             .lineLimit(1)
