@@ -244,7 +244,8 @@ struct RetroKeys: View {
                     // and name, with a quiet lock in place of its symbol.
                     RetroCapLegend(title: key.title, symbol: key.locked == true ? "lock" : key.symbol,
                                    colour: Retro.capLegend(art).opacity(key.locked == true ? 0.4 : 1),
-                                   size: rect.size)
+                                   size: rect.size,
+                                   centre: CapFaces.centre(themeID: themeID, artName: art))
                 }
                 .accessibilityLabel(key.locked == true ? "\(key.title), needs Pro" : key.title)
                 .accessibilityValue(state.accessibilityValue)
@@ -280,12 +281,42 @@ struct RetroCapFace: View {
     }
 }
 
+/// Where the top face of each keycap sprite is. Each sprite is cut from a
+/// different cell of the render, so its cap is not always in the middle:
+/// `cap_faces.json` in the theme's folder (tools/themes/find_cap_faces.py)
+/// gives the face as [x0, y0, x1, y1] fractions of the sprite.
+@MainActor
+enum CapFaces {
+    /// A cap whose face is not listed: the old fixed place.
+    nonisolated static let standard = CGPoint(x: 0.5, y: 0.45)
+    /// The legend sits this much (of the sprite's height) above the face's
+    /// middle, which reads as centred on a cap seen slightly from above.
+    static let lift = 0.015
+    private static var faces: [String: [String: [Double]]] = [:]
+
+    static func centre(themeID: String, artName: String) -> CGPoint {
+        if faces[themeID] == nil {
+            var decoded: [String: [Double]] = [:]
+            if let url = ThemeStore.folder(for: themeID)?.appendingPathComponent("cap_faces.json"),
+               let data = try? Data(contentsOf: url),
+               let list = try? JSONDecoder().decode([String: [Double]].self, from: data) {
+                decoded = list
+            }
+            faces[themeID] = decoded
+        }
+        guard let f = faces[themeID]?[artName], f.count == 4 else { return standard }
+        return CGPoint(x: (f[0] + f[2]) / 2, y: (f[1] + f[3]) / 2 - lift)
+    }
+}
+
 /// The symbol and name printed on a cap's top face.
 struct RetroCapLegend: View {
     let title: String
     let symbol: String
     let colour: Color
     let size: CGSize
+    /// The middle of the cap's top face, as fractions of the sprite.
+    var centre = CapFaces.standard
 
     var body: some View {
         // Sizes measured on the design render: the symbol is about a
@@ -305,11 +336,11 @@ struct RetroCapLegend: View {
             }
         }
         .foregroundStyle(colour)
-        .padding(.horizontal, size.width * 0.1)
-        // The photographed cap has its skirt at the bottom; the top face
-        // sits a little above the sprite's centre.
-        .padding(.bottom, size.height * 0.1)
+        .frame(width: size.width * 0.8)
         .frame(width: size.width, height: size.height)
+        // On the middle of the cap's top face, which is not always the
+        // middle of the sprite (see CapFaces).
+        .offset(x: (centre.x - 0.5) * size.width, y: (centre.y - 0.5) * size.height)
     }
 
     /// The render uses outlined symbols. A deck may name a filled one, so
