@@ -104,6 +104,31 @@ struct RetroScreen: Decodable {
         let maxAngle: Double
     }
 
+    /// An upright volume fader (Dark Soft Touch Desk and Full Deck). The
+    /// panel and the empty groove are in the plate; the app draws the
+    /// scale, the cyan level and the handle.
+    struct VerticalFader: Decodable {
+        /// The groove.
+        let slot: [Double]
+        /// x of the groove's middle.
+        let x: Double
+        /// y of the handle centre at 0 and at 1 (1 is higher up).
+        let travel: [Double]
+        /// Handle size, [width, height] as fractions of the image.
+        let knob: [Double]
+        /// Where the value sits on the handle, from its top (0) to its
+        /// bottom (1): the middle of its bright cap.
+        let knobAnchor: Double?
+        let levelWidth: Double
+        /// x from and to of the ten-percent ticks and of the others.
+        let mainTicks: [Double]
+        let minorTicks: [Double]
+        /// Middle of the numbers.
+        let labelX: Double
+        /// Height of the numbers, as a fraction of the image height.
+        let labelHeight: Double
+    }
+
     struct Meter: Decodable {
         let hub: [Double]
         let length: Double
@@ -116,6 +141,12 @@ struct RetroScreen: Decodable {
         let labels: [[Double]]?
         /// The colour of the meter face, for those patches.
         let face: String?
+        /// The face inside the bezel, where the app draws the scale itself
+        /// over `desk_meter_face.png` (tools/themes/make_meter_face.py).
+        let faceRect: [Double]?
+        /// The red zone's colour.
+        let zone: String?
+        let hubRadius: Double?
     }
 
     let size: [Double]
@@ -127,6 +158,7 @@ struct RetroScreen: Decodable {
     let pageText: [Double]?
     let brand: [Double]?
     let dial: Dial?
+    let vfader: VerticalFader?
     let vu: Meter?
     let led: [Double]
     let gapColor: String

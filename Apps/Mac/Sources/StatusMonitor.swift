@@ -9,8 +9,11 @@ final class StatusMonitor {
     private var frontApp: FrontAppTile?
     private var nowPlaying: NowPlayingTile?
     private var muted: Bool?
-    /// Reads whether sound output is muted.
-    var readMuted: (() -> Bool?)?
+    private var volume: Double?
+    /// Reads whether sound output is muted. Called off the main thread.
+    var readMuted: (@Sendable () -> Bool?)?
+    /// Reads the output volume, 0 to 1. Called off the main thread.
+    var readVolume: (@Sendable () -> Double?)?
     private var watch = Stopwatch()
     private var pollTimer: Timer?
     private var observer: NSObjectProtocol?
@@ -18,7 +21,7 @@ final class StatusMonitor {
     private var now: Double { Date().timeIntervalSinceReferenceDate }
 
     func snapshot() -> TileState {
-        TileState(frontApp: frontApp, nowPlaying: nowPlaying, timer: watch.tile(at: now), muted: muted)
+        TileState(frontApp: frontApp, nowPlaying: nowPlaying, timer: watch.tile(at: now), muted: muted, volume: volume)
     }
 
     func start() {
@@ -68,11 +71,40 @@ final class StatusMonitor {
     /// Asks Music and Spotify directly, and only when they are already
     /// running, so this never launches a player. The first query makes macOS
     /// ask the user for Automation permission.
+    ///
+    /// The scripts run on a queue of their own. On the main thread they
+    /// held up key presses behind them (each query can take a while, up to
+    /// its 2 second timeout), so keys from the phone arrived late.
     private func pollNowPlaying() {
-        let players = [("com.apple.Music", "Music"), ("com.spotify.client", "Spotify")]
+        guard !polling else { pollAgain = true; return }
+        polling = true
+        let running = Self.players.filter {
+            !NSRunningApplication.runningApplications(withBundleIdentifier: $0.0).isEmpty
+        }.map(\.1)
+        let readMuted = self.readMuted, readVolume = self.readVolume
+        AppleScriptQueue.shared.async {
+            let found = Self.queryPlayers(running)
+            let nowMuted = readMuted?()
+            let nowVolume = readVolume?().map { ($0 * 100).rounded() / 100 }
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.polling = false
+                self.apply(found: found, muted: nowMuted, volume: nowVolume)
+                if self.pollAgain {
+                    self.pollAgain = false
+                    self.pollNowPlaying()
+                }
+            }
+        }
+    }
+
+    private var polling = false
+    private var pollAgain = false
+    private static let players = [("com.apple.Music", "Music"), ("com.spotify.client", "Spotify")]
+
+    nonisolated private static func queryPlayers(_ names: [String]) -> NowPlayingTile? {
         var found: NowPlayingTile?
-        for (bundleID, name) in players {
-            guard !NSRunningApplication.runningApplications(withBundleIdentifier: bundleID).isEmpty else { continue }
+        for name in names {
             let source = """
             with timeout of 2 seconds
                 tell application "\(name)"
@@ -89,10 +121,14 @@ final class StatusMonitor {
             if tile.isPlaying || found == nil { found = tile }
             if tile.isPlaying { break }
         }
-        let nowMuted = readMuted?()
-        if found != nowPlaying || nowMuted != muted {
+        return found
+    }
+
+    private func apply(found: NowPlayingTile?, muted nowMuted: Bool?, volume nowVolume: Double?) {
+        if found != nowPlaying || nowMuted != muted || nowVolume != volume {
             nowPlaying = found
             muted = nowMuted
+            volume = nowVolume
             publish()
         }
     }

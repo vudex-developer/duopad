@@ -41,6 +41,22 @@ struct LCDLayer: View {
         .environment(\.lcdLook, look)
     }
 
+    /// The painted glass of an LCD. Where the theme has measured its glass
+    /// window (`lcd_glass.json`), the glass covers exactly that; otherwise
+    /// it starts from the layout rect and reaches over the lit edges.
+    @ViewBuilder
+    private func glass(_ key: String, _ rect: [Double]) -> some View {
+        if let window = window(key) {
+            LCDGlass(unit: u, exact: true).place(fit.rect(window))
+        } else {
+            LCDGlass(unit: u, exact: false).place(fit.rect(rect))
+        }
+    }
+
+    private func window(_ key: String) -> [Double]? {
+        LCDGlassWindows.rect(theme: WidgetTheme.activeID, screen: kind.rawValue, lcd: key)
+    }
+
     private var playingLabel: String { showTip ? "TAP VU:DECK LOGO = SETUP" : "NOW PLAYING" }
 
     private func timerText(_ now: Date) -> String {
@@ -78,7 +94,7 @@ struct LCDLayer: View {
         if let rect = screen.lcds["lcd"] {
             let shown = engine.shown(.sub, mode: mode, model: model)
             let data = engine.data(for: shown, model: model, now: now)
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd", rect)
             HStack(spacing: (leadingCut > 0 ? 16 : 26) * u) {
                 LCDBig(text: LCDTime.clock(now), size: 104 * u)
                 VStack(alignment: .leading, spacing: 0) {
@@ -97,7 +113,8 @@ struct LCDLayer: View {
                             Text(data.title).font(look.font(30 * u)).lineLimit(1).minimumScaleFactor(0.5)
                             if let tag = engine.tag(for: shown, data: data) { LCDTag(text: tag, size: 24 * u) }
                         }
-                        Text(brief(shown, data)).font(look.font(44 * u)).lineLimit(1).minimumScaleFactor(0.6)
+                        // The line above already names the widget.
+                        Text(data.primaryValue + data.unit).font(look.font(44 * u)).lineLimit(1).minimumScaleFactor(0.6)
                             .opacity(data.status == .stale ? 0.45 : 1)
                     }
                 }
@@ -129,7 +146,7 @@ struct LCDLayer: View {
         if let rect = screen.lcds["lcd"] {
             let shown = engine.shown(.sub, mode: mode, model: model)
             let data = engine.data(for: shown, model: model, now: now)
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd", rect)
             HStack(spacing: 0) {
                 LCDBig(text: LCDTime.clock(now), size: 66 * u)
                 Spacer(minLength: 8 * u)
@@ -160,8 +177,11 @@ struct LCDLayer: View {
             .minimumScaleFactor(0.7)
             .padding(.horizontal, 26 * u)
             .lcdGestures(swipe: swipe(.sub), hold: openWidgets, tap: nil)
-            .place(fit.rect(rect))
+            // The line is long, so it keeps its margin from the glass the
+            // theme measured, where that starts right of the layout rect.
+            .place(fit.rect(window("lcd") ?? rect))
         }
+        volumeLCD(look: look)
     }
 
     // MARK: Desk
@@ -171,7 +191,7 @@ struct LCDLayer: View {
         if let rect = screen.lcds["lcd_main"] {
             let shown = engine.shown(.main, mode: mode, model: model)
             let data = engine.data(for: shown, model: model, now: now)
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd_main", rect)
             VStack(alignment: .leading, spacing: 0) {
                 HStack(spacing: 12 * u) {
                     Text(shown.widget.rendererId == "clock" ? look.headline : shown.widget.widgetName.uppercased())
@@ -210,7 +230,7 @@ struct LCDLayer: View {
             let shown = engine.shown(.sub, mode: mode, model: model)
             let data = engine.data(for: shown, model: model, now: now)
             let widgets = engine.settings.widgets(for: .sub)
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd_side", rect)
             VStack(alignment: .leading, spacing: 0) {
                 SubFace(shown: shown, data: data, tag: engine.tag(for: shown, data: data),
                         timer: timerText(now), unit: u, engine: engine)
@@ -230,14 +250,21 @@ struct LCDLayer: View {
             .lcdGestures(swipe: swipe(.sub), hold: openWidgets) { tap(shown, timerAlways: true) }
             .accessibilityLabel(shown.widget.widgetName)
             .accessibilityHint("Swipe to change the widget. Touch and hold for widget settings.")
-            .place(fit.rect(rect))
+            .place(fit.rect(window("lcd_side") ?? rect))
         }
+        volumeLCD(look: look)
+    }
+
+    /// The small VOL display under the volume control (Desk, and Full Deck
+    /// with Dark Soft Touch's upright fader).
+    @ViewBuilder
+    private func volumeLCD(look: LCDLook) -> some View {
         if let rect = screen.lcds["lcd_volume"] {
-            LCDGlass(unit: u).place(fit.rect(rect))
+            glass("lcd_volume", rect)
             Text(model.volumeText)
                 .font(look.font(62 * u))
                 .lineLimit(1)
-                .minimumScaleFactor(0.6)
+                .minimumScaleFactor(0.5)
                 .allowsHitTesting(false)
                 .place(fit.rect(rect))
         }
@@ -259,10 +286,26 @@ private struct MainFace: View {
         let u = unit
         switch shown.widget.rendererId {
         case "clock":
-            if look.style.treatment == .analog {
-                AnalogClock(now: now).frame(width: 300 * u, height: 300 * u).frame(maxWidth: .infinity)
-            } else {
-                LCDBig(text: LCDTime.clock(now), size: 236 * u).padding(.leading, 22 * u)
+            // The time on the left, what the app knows on the right.
+            HStack(alignment: .center, spacing: 20 * u) {
+                if look.style.treatment == .analog {
+                    AnalogClock(now: now).frame(width: 300 * u, height: 300 * u)
+                } else {
+                    LCDBig(text: LCDTime.clock(now), size: 200 * u).padding(.leading, 22 * u)
+                }
+                // The column takes the rest of the width, so it reaches
+                // the right edge of the glass.
+                VStack(alignment: .leading, spacing: 8 * u) {
+                    ForEach(data.metadata, id: \.self) { field in
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(field.label).font(look.font(30 * u)).opacity(0.7)
+                            Text(field.value).font(look.font(46 * u))
+                        }
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.4)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
         case "focus":
             VStack(alignment: .leading, spacing: 6 * u) {
@@ -530,9 +573,15 @@ struct GaugeLayer: View {
         let length = fit.length(meter.length)
         // The meter window, measured on the render against the needle.
         let window = CGRect(x: hub.x - length * 1.06, y: hub.y - length * 1.34, width: length * 2.12, height: length * 1.45)
+        let drawn = meter.faceRect != nil
+        let isVU = shown.widget.widgetId == WidgetID.gaugeVU && !shown.isPreview
         ZStack {
-            if shown.widget.widgetId == WidgetID.gaugeVU, !shown.isPreview {
+            if drawn {
+                MeterFace(meter: meter, fit: fit, title: isVU ? "VU" : nil)
+            }
+            if isVU {
                 RetroNeedle(meter: meter, fit: fit, feed: model.levelFeed)
+                if drawn { MeterHub(meter: meter, fit: fit) }
                 if model.mode == .demo { note("DEMO", hub: hub, length: length) }
             } else {
                 TimelineView(.periodic(from: .now, by: 1)) { timeline in
@@ -541,9 +590,12 @@ struct GaugeLayer: View {
                         // The plate has "VU" printed on it. Cover it with
                         // this gauge's own name. Most themes print it left
                         // of the hub; a theme that differs lists the places.
-                        let spots = meter.labels.map { $0.map { fit.rect($0) } }
+                        let spots = drawn ? [] : meter.labels.map { $0.map { fit.rect($0) } }
                             ?? [CGRect(x: hub.x - length * 0.89, y: hub.y - length * 0.21,
                                        width: length * 0.62, height: length * 0.3)]
+                        if drawn {
+                            MeterTitle(meter: meter, fit: fit, title: data.title)
+                        }
                         ForEach(Array(spots.enumerated()), id: \.offset) { index, spot in
                             Text(index == 0 ? data.title : "")
                                 .font(Retro.legendFont(min(length * 0.2, spot.height * 0.7)))
@@ -560,6 +612,7 @@ struct GaugeLayer: View {
                             note(tag, hub: hub, length: length)
                         }
                         GaugeNeedle(meter: meter, fit: fit, value: data.status == .stale ? 0 : (data.progress ?? 0))
+                        if drawn { MeterHub(meter: meter, fit: fit) }
                     }
                     .accessibilityElement()
                     .accessibilityLabel("\(shown.widget.widgetName) gauge")
@@ -588,13 +641,124 @@ struct GaugeLayer: View {
     }
 }
 
+/// The meter's scale, drawn sharp over a blank face: an arc through the
+/// needle's sweep, a tick every 5% (longer every 25%), and the red zone
+/// over the top quarter. The renders printed it soft and uneven.
+struct MeterFace: View {
+    let meter: RetroScreen.Meter
+    let fit: RetroFit
+    /// The name printed on the face; nil when another view prints it.
+    let title: String?
+
+    var body: some View {
+        let hub = fit.point(meter.hub)
+        let radius = meter.scaleRadius(fit)
+        let ink = Retro.legend
+        let zone = meter.zone.map { Color(hex: $0) } ?? Retro.accent
+        // Angles in the layout are from straight up, clockwise.
+        let at = { (t: Double) in Angle.degrees(meter.minAngle + t * (meter.maxAngle - meter.minAngle) - 90) }
+        ZStack {
+            if let rect = meter.faceRect {
+                Image(uiImage: Retro.image("desk_meter_face"))
+                    .resizable()
+                    .interpolation(.high)
+                    .place(fit.rect(rect))
+            }
+            // Red zone: a band just outside the arc, over the top 25%.
+            Path { p in
+                p.addArc(center: hub, radius: radius * 1.085, startAngle: at(0.75), endAngle: at(1), clockwise: false)
+            }
+            .stroke(zone, style: StrokeStyle(lineWidth: radius * 0.12, lineCap: .butt))
+            Path { p in
+                p.addArc(center: hub, radius: radius, startAngle: at(0), endAngle: at(1), clockwise: false)
+            }
+            .stroke(ink, style: StrokeStyle(lineWidth: max(1, radius * 0.03), lineCap: .round))
+            Path { p in
+                for i in 0...20 {
+                    let angle = at(Double(i) / 20).radians
+                    let r1 = radius * (i % 5 == 0 ? 1.19 : 1.1)
+                    p.move(to: CGPoint(x: hub.x + cos(angle) * radius, y: hub.y + sin(angle) * radius))
+                    p.addLine(to: CGPoint(x: hub.x + cos(angle) * r1, y: hub.y + sin(angle) * r1))
+                }
+            }
+            .stroke(ink, style: StrokeStyle(lineWidth: max(0.75, radius * 0.022), lineCap: .round))
+            if let title {
+                MeterTitle(meter: meter, fit: fit, title: title)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+    }
+}
+
+/// The gauge's name on the face: low on the left, under the line the needle
+/// rests on (about 20 degrees above the horizontal, so it never crosses the
+/// name), or under the hub on a theme whose arc reaches down beside the hub
+/// (it lists label spots).
+struct MeterTitle: View {
+    let meter: RetroScreen.Meter
+    let fit: RetroFit
+    let title: String
+
+    var body: some View {
+        let hub = fit.point(meter.hub)
+        let radius = meter.scaleRadius(fit)
+        let below = meter.labels != nil
+        let spot = below
+            ? CGRect(x: hub.x - radius * 0.4, y: hub.y + radius * 0.12, width: radius * 0.8, height: radius * 0.24)
+            : CGRect(x: hub.x - radius * 1.0, y: hub.y - radius * 0.08, width: radius * 0.6, height: radius * 0.22)
+        Text(title)
+            .font(Retro.legendFont(spot.height * 0.8))
+            .lineLimit(1)
+            .minimumScaleFactor(0.5)
+            .foregroundStyle(Retro.legend)
+            .frame(width: spot.width, height: spot.height)
+            .position(x: spot.midX, y: spot.midY)
+            .allowsHitTesting(false)
+    }
+}
+
+/// The needle's pivot cap, over the needle.
+struct MeterHub: View {
+    let meter: RetroScreen.Meter
+    let fit: RetroFit
+
+    var body: some View {
+        let r = meter.scaleRadius(fit) * 0.1
+        Circle()
+            .fill(RadialGradient(colors: [Color(white: 0.42), Color(white: 0.08)],
+                                 center: UnitPoint(x: 0.35, y: 0.3), startRadius: 0, endRadius: r * 1.2))
+            .frame(width: r * 2, height: r * 2)
+            .shadow(color: .black.opacity(0.3), radius: r * 0.3, y: r * 0.15)
+            .position(fit.point(meter.hub))
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+extension RetroScreen.Meter {
+    /// The drawn scale's radius: as large as the face allows round the hub.
+    /// Without a face rect, the render's own needle length.
+    func scaleRadius(_ fit: RetroFit) -> CGFloat {
+        guard let rect = faceRect else { return fit.length(length) }
+        let face = fit.rect(rect)
+        let hub = fit.point(self.hub)
+        return min(face.width * 0.42, (hub.y - face.minY) * 0.78)
+    }
+
+    /// How long a needle is: just past the arc when the scale is drawn.
+    func needleLength(_ fit: RetroFit) -> CGFloat {
+        faceRect == nil ? fit.length(length) : scaleRadius(fit) * 1.04
+    }
+}
+
 private struct GaugeNeedle: View {
     let meter: RetroScreen.Meter
     let fit: RetroFit
     let value: Double
 
     var body: some View {
-        let length = fit.length(meter.length)
+        let length = meter.needleLength(fit)
         let shown = min(1, max(0, value))
         Capsule()
             .fill(Retro.legend)
@@ -631,6 +795,8 @@ enum LCDTime {
 struct LCDGlass: View {
     @Environment(\.lcdLook) private var look
     let unit: CGFloat
+    /// The rect is the measured glass window, so the glass fills it as is.
+    var exact = false
 
     var body: some View {
         if look.paintsGlass {
@@ -659,10 +825,49 @@ struct LCDGlass: View {
                         .clipShape(RoundedRectangle(cornerRadius: 12 * unit))
                     }
                 }
-                .padding(2 * unit)
+                // The layout rect stops where the flat glass does. The
+                // rendered glass goes on past it on the lit right and bottom
+                // edges, so the painted glass reaches over that edge too.
+                // A measured window needs none of this.
+                .padding(.top, exact ? 0 : 2 * unit)
+                .padding(.leading, exact ? 0 : 2 * unit)
+                .padding(.trailing, exact ? 0 : -Self.litEdge * unit)
+                .padding(.bottom, exact ? 0 : -Self.litEdge * unit)
                 .allowsHitTesting(false)
                 .accessibilityHidden(true)
         }
+    }
+
+    /// How far the rendered glass reaches past the rect on the lit edges,
+    /// in source pixels, measured on the Retro and Minimal plates.
+    static let litEdge: CGFloat = 11
+}
+
+/// Glass windows measured on a theme's plates, kept by hand in
+/// `Themes/<id>/lcd_glass.json` as `{ "desk": { "lcd_main": [x, y, w, h] } }`
+/// in the same 0...1 units as `layout.json`. Kept apart from `layout.json`
+/// because that file is generated. A theme without the file, or an LCD
+/// missing from it, uses its layout rect and `LCDGlass.litEdge`.
+@MainActor
+enum LCDGlassWindows {
+    private static var cache: [String: [String: [String: [Double]]]] = [:]
+
+    static func rect(theme: String, screen: String, lcd: String) -> [Double]? {
+        let windows: [String: [String: [Double]]]
+        if let cached = cache[theme] {
+            windows = cached
+        } else {
+            if let folder = ThemeStore.folder(for: theme),
+               let data = try? Data(contentsOf: folder.appendingPathComponent("lcd_glass.json")),
+               let decoded = try? JSONDecoder().decode([String: [String: [Double]]].self, from: data) {
+                windows = decoded
+            } else {
+                windows = [:]
+            }
+            cache[theme] = windows
+        }
+        guard let rect = windows[screen]?[lcd], rect.count == 4 else { return nil }
+        return rect
     }
 }
 

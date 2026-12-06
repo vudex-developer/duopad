@@ -83,6 +83,28 @@ def dark_text_mask(img, rect, inset=5, ratio=0.62, grow=13, top=None):
     full[y0:y1, x0:x1] = m
     return full
 
+def restore_outside_ink(plate, src, rect, pad=14):
+    """Keeps the repaint only where a chip's printed letters were.
+
+    The letters are the dark ink in the middle of the face; around them
+    (the rest of the face, the bevels, the panel) the render is restored,
+    with a soft edge.
+    """
+    x, y, w, h = rect
+    # The left bevel is wider and darker than the right one.
+    x0, x1 = x + int(w * 0.12), x + w - int(w * 0.05)
+    y0, y1 = y + int(h * 0.22), y + h - int(h * 0.22)
+    L = lab_l(src[y0:y1, x0:x1])
+    ink = np.zeros(src.shape[:2], np.uint8)
+    ink[y0:y1, x0:x1] = (L < np.median(L) * 0.8).astype(np.uint8) * 255
+    ink = cv2.dilate(ink, np.ones((17, 17), np.uint8))
+    a = cv2.GaussianBlur(ink.astype(np.float32) / 255, (0, 0), 2.5)
+    bx0, by0, bx1, by1 = x - pad, y - pad, x + w + pad, y + h + pad
+    a = a[by0:by1, bx0:bx1, None]
+    out = plate.copy()
+    out[by0:by1, bx0:bx1] = np.clip(plate[by0:by1, bx0:bx1] * a + src[by0:by1, bx0:bx1] * (1 - a), 0, 255).astype(np.uint8)
+    return out
+
 def grid_period(gray):
     """Pixel-grid pitch of an LCD patch, from its autocorrelation."""
     g = gray.astype(np.float32) - cv2.GaussianBlur(gray.astype(np.float32), (0, 0), 6)
@@ -150,6 +172,85 @@ def clean_lcd(img, rect, mask):
             a = cv2.GaussianBlur((labels[by:by + bh, bx:bx + bw] == i).astype(np.float32), (0, 0), 2)[:, :, None]
             region[by:by + bh, bx:bx + bw] = region[by:by + bh, bx:bx + bw] * (1 - a) + \
                 src_lcd[ty:ty + bh, tx:tx + bw] * a
+    out[y:y + h, x:x + w] = np.clip(region, 0, 255).astype(np.uint8)
+    return out
+
+def rebuild_lcd(img, rect, mask, edge=(16, 8), donor=None):
+    """Repaints the whole LCD glass instead of patching it.
+
+    Patching around each removed word left lighter, smoother rectangles
+    where the text had been. Here the glass inside the bezel shadow is made
+    again from two parts: its broad shading, fitted as a smooth surface to
+    the clean (text-free) glass, and the pixel-grid texture, tiled across
+    the whole glass in step with the grid. The bezel's own shadow along the
+    edges (``edge`` = top, other sides, in pixels) is kept from the render.
+    """
+    x, y, w, h = rect
+    top, side = edge
+    region = img[y:y + h, x:x + w].astype(np.float32)
+    sub_mask = mask[y:y + h, x:x + w]
+    free = sub_mask == 0
+    # Texture: the largest clean square, as in clean_lcd.
+    f8 = free.astype(np.uint8)
+    f8[:top + 4, :] = 0; f8[-side - 4:, :] = 0; f8[:, :side + 4] = 0; f8[:, -side - 4:] = 0
+    dist = cv2.distanceTransform(f8, cv2.DIST_C, 3)
+    _, r, _, (cx, cy) = cv2.minMaxLoc(dist)
+    r = int(r) - 2
+    if r >= 12:
+        patch = region[cy - r:cy + r, cx - r:cx + r]
+    elif donor is not None:
+        # Too much ink for a clean square of its own (the small volume
+        # window): borrow the grid texture from a clean part of a larger
+        # LCD on the same screen. Same glass, same pitch.
+        patch = donor.astype(np.float32)
+        cy = cx = r = 0
+    else:
+        return clean_lcd(img, rect, mask)
+    hf = patch - cv2.GaussianBlur(patch, (0, 0), 4)
+    py, px = grid_period(cv2.cvtColor(np.clip(patch, 0, 255).astype(np.uint8), cv2.COLOR_BGR2GRAY))
+    th, tw = (hf.shape[0] // py) * py, (hf.shape[1] // px) * px
+    tile = hf[:th, :tw]
+    oy, ox = (cy - r) % py, (cx - r) % px
+    reps = np.tile(tile, (h // th + 3, w // tw + 3, 1))
+    reps = reps[(th - oy) % th:, (tw - ox) % tw:][:h, :w]
+    if donor is not None and r == 0:
+        # The donor's texture is brighter or darker than this window's
+        # glass; scale it to the contrast measured here.
+        here = region - cv2.GaussianBlur(region, (0, 0), 4)
+        ok = free[top:h - side, side:w - side]
+        if ok.any():
+            reps = reps * float(np.std(here[top:h - side, side:w - side][ok]) / max(1e-3, np.std(hf)))
+    # Shading: a cubic surface per colour channel through the clean glass,
+    # sampled on a coarse lattice so the grid texture does not count.
+    low = cv2.GaussianBlur(region, (0, 0), 6)
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    u, v = xx / w - 0.5, yy / h - 0.5
+    terms = [np.ones_like(u), u, v, u * u, u * v, v * v, u ** 3, u * u * v, u * v * v, v ** 3]
+    A = np.stack([t.ravel() for t in terms], 1)
+    inner = np.zeros((h, w), bool)
+    inner[top + 6:h - side - 6, side + 6:w - side - 6] = True
+    clean = cv2.erode(free.astype(np.uint8), np.ones((9, 9), np.uint8)).astype(bool) & inner
+    pick = np.zeros((h, w), bool)
+    pick[::6, ::6] = True
+    sel = (clean & pick).ravel()
+    # A small window has few clean samples; a cubic or even a slope would
+    # wander between them, so it gets one even level, with a gentle fall-off
+    # to the top edge like the larger windows.
+    if sel.sum() < 600:
+        A = np.stack([np.ones_like(v).ravel(), (v * v).ravel()], 1)
+    shade = np.empty_like(region)
+    for c in range(3):
+        coef, *_ = np.linalg.lstsq(A[sel], low[:, :, c].ravel()[sel], rcond=None)
+        shade[:, :, c] = (A @ coef).reshape(h, w)
+    glass = shade + reps
+    # Keep the render near the bezel, fading into the new glass.
+    keep = np.zeros((h, w), np.float32)
+    keep[top + 4:h - side - 2, side + 2:w - side - 2] = 1
+    # Ink that reaches into that edge strip is replaced too.
+    keep = np.maximum(keep, (sub_mask > 0).astype(np.float32))
+    keep = cv2.GaussianBlur(keep, (0, 0), 3)[:, :, None]
+    region = region * (1 - keep) + glass * keep
+    out = img.copy()
     out[y:y + h, x:x + w] = np.clip(region, 0, 255).astype(np.uint8)
     return out
 
@@ -342,6 +443,15 @@ EXTRA = {
     },
 }
 
+# Where the page chips really are, shadow included (plate pixels). The design
+# manifest's profile rects sit up and to the left of the chips and cut off
+# their right side, which put the live chip text off the chip's face. The
+# manifest rects still decide where the printed letters are removed.
+CHIP_RECTS = {
+    "desk": {"profile_daily": [45, 1280, 122, 85], "profile_creator": [180, 1281, 159, 83]},
+    "full": {"profile_daily": [1032, 804, 146, 98], "profile_creator": [1230, 805, 180, 97]},
+}
+
 def chip_sprite(img, rect):
     x, y, w, h = rect
     pad = 5
@@ -379,6 +489,12 @@ def build(design_dir, out_dir, debug_dir=None):
             if pname in parts:
                 mask |= legend_mask(src, parts[pname], side=0.04)
         plate = inpaint(plate, mask)
+        # The inpainting also smeared the chips' bevels (most visibly on the
+        # left side). Only the letters needed it: everywhere else around the
+        # chips the render is put back.
+        for pname in ("profile_daily", "profile_creator"):
+            if pname in parts:
+                plate = restore_outside_ink(plate, src, parts[pname])
         for cname in ("link_text", "page_text"):
             if cname in extra:
                 plate = inpaint(plate, dark_text_mask(plate, extra[cname], inset=0, ratio=0.75, grow=9), 5)
@@ -390,7 +506,12 @@ def build(design_dir, out_dir, debug_dir=None):
         for pname, rect in parts.items():
             if pname.startswith("lcd"):
                 # The inset keeps the bezel's own shadow out of the ink mask.
-                plate = clean_lcd(plate, rect, dark_text_mask(src, rect, top=16))
+                donor = None
+                if "lcd_main" in parts and pname != "lcd_main":
+                    mx, my, mw, mh = parts["lcd_main"]
+                    # A text-free stretch of the main LCD, under its title row.
+                    donor = src[my + 120:my + 220, mx + 40:mx + 140]
+                plate = rebuild_lcd(plate, rect, dark_text_mask(src, rect, top=16), donor=donor)
                 entry["lcds"][pname] = norm(rect, size)
 
         # Dial.
@@ -468,9 +589,10 @@ def build(design_dir, out_dir, debug_dir=None):
         chips = []
         for pname, kind in (("profile_daily", "accent"), ("profile_creator", "plain")):
             if pname in parts:
-                crop, alpha = chip_sprite(plate, parts[pname])
+                rect = CHIP_RECTS.get(name, {}).get(pname, parts[pname])
+                crop, alpha = chip_sprite(plate, rect)
                 save_rgba(os.path.join(out_dir, f"{name}_chip_{kind}.png"), crop, alpha)
-                x, y, w, h = parts[pname]
+                x, y, w, h = rect
                 chips.append(norm([x - 5, y - 5, w + 10, h + 10], size))
         if chips:
             entry["chips"] = chips

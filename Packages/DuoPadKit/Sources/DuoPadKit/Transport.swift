@@ -23,7 +23,12 @@ public enum PadTransport {
         sec_protocol_options_set_min_tls_protocol_version(security, .TLSv12)
         sec_protocol_options_set_max_tls_protocol_version(security, .TLSv12)
 
-        let parameters = NWParameters(tls: tls)
+        // Key presses are tiny messages. Without noDelay, Nagle's algorithm
+        // can hold one back until the previous segment is acknowledged,
+        // which on Wi-Fi with delayed ACKs is a noticeable lag.
+        let tcp = NWProtocolTCP.Options()
+        tcp.noDelay = true
+        let parameters = NWParameters(tls: tls, tcp: tcp)
         let ws = NWProtocolWebSocket.Options()
         ws.autoReplyPing = true
         parameters.defaultProtocolStack.applicationProtocols.insert(ws, at: 0)

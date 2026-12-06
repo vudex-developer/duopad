@@ -55,6 +55,7 @@ Your iPhone and your Mac connect directly over your own Wi-Fi, encrypted. No acc
 | Minimal, Dark Soft Touch, Color Pop Pearl Pink | | Yes |
 | Focus timer, world clock, volume and battery widgets | | Yes |
 | LCD display styles | Theme default | All |
+| LCD switches widget with the app in front on your Mac | | Yes |
 
 VU:DECK Pro is a one-time purchase in the app. No subscription. The price is shown in your local currency in the App Store.
 

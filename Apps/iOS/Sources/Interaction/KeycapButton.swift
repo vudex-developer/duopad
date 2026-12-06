@@ -10,12 +10,34 @@ import DuoPadKit
 /// legend, slides down over it, so the visible side gets shorter and the
 /// housing's shadow falls on the face. Nothing is scaled and nothing lights
 /// up. A sprite may fill its whole cell or have a clear margin around the cap.
+/// The shadow over the band a pressed cap uncovers. Retro's cap rim is lit
+/// cream on a warm housing, so it needs a strong warm shade; on Minimal a
+/// light grey one is enough (a dark one reads as a bar).
+struct WallShade {
+    var colour: Color
+    var top: Double
+    var bottom: Double
+    var fade: CGFloat
+
+    @MainActor static var current: WallShade {
+        switch ThemeStore.shared.active.id {
+        case "retro-original":
+            return WallShade(colour: Color(red: 0.33, green: 0.24, blue: 0.15), top: 0.55, bottom: 0.6, fade: 0.14)
+        default:
+            return WallShade(colour: .black, top: 0.05, bottom: 0.32, fade: 0.12)
+        }
+    }
+}
+
 struct KeycapSprite<Legend: View>: View {
     let art: UIImage
     let size: CGSize
     let shape: InteractionProfile.Keycap
     /// 0 is up, 1 is fully pressed.
     let depth: CGFloat
+    /// Height of the strip above the cap, as a fraction of the sprite (see
+    /// CapTops). Hidden while the key is up, so the plate shows there.
+    var topStrip: CGFloat = 0
     @ViewBuilder var legend: () -> Legend
 
     var body: some View {
@@ -31,6 +53,37 @@ struct KeycapSprite<Legend: View>: View {
             // cap's own rounded outline. A flat fill here showed as a
             // square-cornered strip on themes with a light plate.
             Image(uiImage: art).resizable().interpolation(.high)
+                // A sprite cut from a lower row carries the skirt of the
+                // cap above in this strip. At rest the plate shows there
+                // instead; pressed, the strip is the housing's rim.
+                // That strip stays hidden when pressed too: cut on a square
+                // cell, it showed as a dark bar with square ends.
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: size.height * topStrip)
+                        Rectangle()
+                    }
+                }
+            if topStrip > 0 {
+                // What the sunk face uncovers at its top edge: the housing
+                // wall in shadow, faded out towards the sides so no square
+                // end shows.
+                let band = depth * CGFloat(shape.travel) * size.height
+                let wall = WallShade.current
+                LinearGradient(colors: [wall.colour.opacity(wall.top * depth), wall.colour.opacity(wall.bottom * depth)],
+                               startPoint: .top, endPoint: .bottom)
+                    .frame(width: size.width, height: band + feather)
+                    .mask {
+                        LinearGradient(stops: [.init(color: .clear, location: 0.0),
+                                               .init(color: .black, location: wall.fade),
+                                               .init(color: .black, location: 1 - wall.fade),
+                                               .init(color: .clear, location: 1.0)],
+                                       startPoint: .leading, endPoint: .trailing)
+                    }
+                    .blur(radius: 1.2)
+                    .frame(maxHeight: .infinity, alignment: .top)
+                    .offset(y: size.height * topStrip)
+            }
             // The top face.
             ZStack {
                 Image(uiImage: art).resizable().interpolation(.high)
@@ -50,6 +103,7 @@ struct KeycapSprite<Legend: View>: View {
             }
             .mask {
                 VStack(spacing: 0) {
+                    Color.clear.frame(height: size.height * topStrip)
                     Rectangle()
                     LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
                         .frame(height: feather)
@@ -75,6 +129,8 @@ struct KeycapButton<Legend: View>: View {
     var activeColour: Color = .orange
     /// Where the status point goes on this cap.
     var spot = KeycapSpot.standard
+    /// The strip above the cap in the sprite (CapTops).
+    var topStrip: CGFloat = 0
     let onFire: () -> Void
     var onLongPress: (() -> Void)?
     @ViewBuilder var legend: () -> Legend
@@ -88,7 +144,7 @@ struct KeycapButton<Legend: View>: View {
     private var feedback: FeedbackEngine { .shared }
 
     var body: some View {
-        KeycapSprite(art: art, size: size, shape: feedback.profile.keycap, depth: depth) {
+        KeycapSprite(art: art, size: size, shape: feedback.profile.keycap, depth: depth, topStrip: topStrip) {
             ZStack {
                 legend().opacity(state == .disabled ? 0.35 : 1)
                 KeyStatusPoint(state: state, activeColour: activeColour, spot: spot, size: size)

@@ -33,7 +33,8 @@ struct PadView: View {
                     openPro: { model.entitlements.requestUpgrade(.browse) })
 
                 RetroDeckView(kind: kind, deck: deck, leadingInset: safe.safeAreaInsets.leading,
-                              topInset: Self.cameraBand(posture: posture, size: size, insets: safe.safeAreaInsets))
+                              topInset: Self.cameraBand(posture: posture, size: size, insets: safe.safeAreaInsets),
+                              cameraOnTrailing: safe.safeAreaInsets.trailing >= safe.safeAreaInsets.leading)
                     // A new theme or screen is a different picture; values
                     // live in the model, so nothing is reset by the swap.
                     .id("\(themes.activeThemeID)/\(kind.rawValue)")

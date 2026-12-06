@@ -34,7 +34,7 @@ struct PairingView: View {
                 VStack(alignment: .leading, spacing: 8) {
                     Text("Or paste a pairing link").font(.footnote).foregroundStyle(.white.opacity(0.6))
                     HStack {
-                        TextField("duopad://pair?…", text: $pasted)
+                        TextField("Pairing link", text: $pasted)
                             .textInputAutocapitalization(.never)
                             .autocorrectionDisabled()
                             .textFieldStyle(.roundedBorder)

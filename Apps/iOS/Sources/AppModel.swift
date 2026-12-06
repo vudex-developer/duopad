@@ -68,6 +68,9 @@ final class AppModel: ObservableObject {
         entitlements = EntitlementManager(store: proStore)
         if let info = PairingStore.load() {
             mode = .paired(info)
+            // Until the Mac answers (or while it cannot), the keys keep
+            // their names: the last deck it sent, else the built-in one.
+            deck = Self.savedDeck() ?? DefaultDeck.mac.face
             connect(info)
         } else {
             mode = .unpaired
@@ -115,6 +118,7 @@ final class AppModel: ObservableObject {
         levelFeed.stopDemo()
         PairingStore.save(info)
         mode = .paired(info)
+        deck = Self.savedDeck() ?? DefaultDeck.mac.face
         connect(info)
     }
 
@@ -122,6 +126,7 @@ final class AppModel: ObservableObject {
         client?.stop()
         client = nil
         PairingStore.clear()
+        UserDefaults.standard.removeObject(forKey: Self.savedDeckKey)
         deck = .empty
         tiles = TileState()
         connection = .idle
@@ -163,6 +168,15 @@ final class AppModel: ObservableObject {
         client.start()
     }
 
+    private static let savedDeckKey = "lastDeck.v1"
+
+    /// The deck the Mac sent last time, kept so that the keys have names
+    /// before the link is up, or when the Mac cannot be reached.
+    private static func savedDeck() -> PadDeck? {
+        guard let data = UserDefaults.standard.data(forKey: savedDeckKey) else { return nil }
+        return try? JSONDecoder().decode(PadDeck.self, from: data)
+    }
+
     private func handle(_ message: PadMessage) {
         switch message {
         case .deck(let deck):
@@ -170,12 +184,24 @@ final class AppModel: ObservableObject {
             NSLog("[DuoPad] deck received: %d pages, %d dials", deck.pages.count, deck.dials.count)
             #endif
             self.deck = deck
+            if let data = try? JSONEncoder().encode(deck) {
+                UserDefaults.standard.set(data, forKey: Self.savedDeckKey)
+            }
         case .levels(let levels):
             levelFeed.push(levels)
+        case .icons(let icons):
+            KeyImageStore.shared.store(icons.icons)
         case .keyResult(let result):
             noteKeyResult(keyID: result.keyID, ok: result.ok)
         case .tiles(let tiles):
             self.tiles = tiles
+            // The dial follows a volume change made on the desktop, unless
+            // the user is turning it right now.
+            if let volume = tiles.volume, pendingDial == nil, dialFlush == nil,
+               let index = deck.dials.firstIndex(where: { $0.id == DefaultDeck.volumeDialID }),
+               abs(deck.dials[index].value - volume) > 0.005 {
+                deck.dials[index].value = volume
+            }
             self.tilesReceivedAt = Date()
         default:
             break

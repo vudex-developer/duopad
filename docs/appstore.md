@@ -88,7 +88,7 @@ Retro Original is included. Minimal, Dark Soft Touch and Color Pop Pearl Pink co
 
 FREE AND PRO
 All three layouts, the Retro Original design, the built-in keys and up to six keys of your own are free.
-VU:DECK Pro is a one-time purchase, not a subscription. It adds the premium designs, the LCD widgets and their display styles, and unlimited keys of your own.
+VU:DECK Pro is a one-time purchase, not a subscription. It adds the premium designs, the LCD widgets and their display styles, LCD widgets that switch with the app in front on your Mac, and unlimited keys of your own.
 
 PRIVATE BY DESIGN
 Your iPhone and your Mac talk directly over your own Wi-Fi, encrypted. No account, no VU:DECK servers, no tracking. The phone only sends which key you pressed; your shortcuts stay on your Mac.
@@ -121,7 +121,7 @@ First release.
 >
 > **Music keys:** Play, Prev and Next act on the app in front (Music or Spotify directly, YouTube in a browser with its own shortcuts), so the user picks the player by bringing it forward.
 >
-> **In-app purchase:** "VU:DECK Pro" (non-consumable) unlocks the premium designs, the LCD widgets and their display styles, and removes the six-key limit on keys the user adds. Open it from Settings > See What Pro Adds, from a premium theme, or from a Pro widget. Restore Purchases is in Settings and on the Pro sheet.
+> **In-app purchase:** "VU:DECK Pro" (non-consumable) unlocks the premium designs, the LCD widgets and their display styles, switching LCD widgets with the app in front on the Mac, and removes the six-key limit on keys the user adds. Open it from Settings > See What Pro Adds, from a premium theme, or from a Pro widget. Restore Purchases is in Settings and on the Pro sheet.
 >
 > **Permissions on iPhone:** Local Network, to find and connect to the user's own Mac (Bonjour `_duopad._tcp`). Camera, only to scan the pairing QR code.
 >

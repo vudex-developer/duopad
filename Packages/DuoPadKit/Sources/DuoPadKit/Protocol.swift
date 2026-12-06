@@ -26,6 +26,7 @@ public enum PadMessage: Equatable, Sendable {
     case tiles(TileState)             // desktop -> phone
     case levels(AudioLevels)          // desktop -> phone, many times a second
     case keyResult(KeyResult)         // desktop -> phone, after a key press was handled
+    case icons(KeyIcons)              // desktop -> phone, pictures named by PadKey.image
 
     public struct Hello: Codable, Equatable, Sendable {
         public var deviceID: String
@@ -90,6 +91,13 @@ public enum PadMessage: Equatable, Sendable {
 
     /// How a key press went on the desktop. `ok` is false when the key is
     /// unknown or the desktop could not carry the action out.
+    /// Key pictures by id (PadKey.image), as PNG. Sent before a deck that
+    /// names them; the phone keeps them, so each is sent once a connection.
+    public struct KeyIcons: Codable, Equatable, Sendable {
+        public var icons: [String: Data]
+        public init(icons: [String: Data]) { self.icons = icons }
+    }
+
     public struct KeyResult: Codable, Equatable, Sendable {
         public var keyID: String
         public var ok: Bool
@@ -116,7 +124,7 @@ extension PadMessage: Codable {
     private enum Keys: String, CodingKey { case v, type, payload }
 
     private enum Kind: String, Codable {
-        case hello, challenge, auth, welcome, reject, deck, keyPress, dialChange, tileAction, tiles, levels, keyResult, plan
+        case hello, challenge, auth, welcome, reject, deck, keyPress, dialChange, tileAction, tiles, levels, keyResult, plan, icons
     }
 
     public init(from decoder: Decoder) throws {
@@ -139,6 +147,7 @@ extension PadMessage: Codable {
         case .levels: self = .levels(try c.decode(AudioLevels.self, forKey: .payload))
         case .keyResult: self = .keyResult(try c.decode(KeyResult.self, forKey: .payload))
         case .plan: self = .plan(try c.decode(PlanReport.self, forKey: .payload))
+        case .icons: self = .icons(try c.decode(KeyIcons.self, forKey: .payload))
         }
     }
 
@@ -159,6 +168,7 @@ extension PadMessage: Codable {
         case .levels(let p): try c.encode(Kind.levels, forKey: .type); try c.encode(p, forKey: .payload)
         case .keyResult(let p): try c.encode(Kind.keyResult, forKey: .type); try c.encode(p, forKey: .payload)
         case .plan(let p): try c.encode(Kind.plan, forKey: .type); try c.encode(p, forKey: .payload)
+        case .icons(let p): try c.encode(Kind.icons, forKey: .type); try c.encode(p, forKey: .payload)
         }
     }
 }

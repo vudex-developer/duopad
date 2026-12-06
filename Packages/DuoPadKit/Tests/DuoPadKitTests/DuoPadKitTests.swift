@@ -535,6 +535,21 @@ final class ActionTests: XCTestCase {
         XCTAssertEqual(try PadCodec.decode(try PadCodec.encode(message)), message)
     }
 
+    func testIconsRoundTrip() throws {
+        let message = PadMessage.icons(.init(icons: ["abc123": Data([0x89, 0x50, 0x4E, 0x47])]))
+        XCTAssertEqual(try PadCodec.decode(try PadCodec.encode(message)), message)
+    }
+
+    func testKeyImageIsOptional() throws {
+        let key = PadKey(id: "k1", title: "Notes", symbol: "note", image: "abc123")
+        let deck = PadDeck(name: "d", pages: [PadPage(id: "p", title: "P", keys: [key])])
+        let back = try PadCodec.decode(try PadCodec.encode(.deck(deck)))
+        XCTAssertEqual(back, .deck(deck))
+        // A deck from an older desktop has no image field.
+        let old = try JSONDecoder().decode(PadKey.self, from: Data("{\"id\":\"k\",\"title\":\"T\",\"symbol\":\"s\",\"tint\":\"#000000\"}".utf8))
+        XCTAssertNil(old.image)
+    }
+
     func testActionLog() {
         var log = ActionLog(capacity: 3)
         for index in 0..<5 { log.record(keyID: "k\(index)", actionID: nil, outcome: .sent) }
@@ -870,6 +885,15 @@ final class PricingPolicyTests: XCTestCase {
         let json = #"{"timer":{"elapsed":0,"isRunning":false}}"#
         let tiles = try JSONDecoder().decode(TileState.self, from: Data(json.utf8))
         XCTAssertNil(tiles.muted)
+        XCTAssertNil(tiles.volume)
+    }
+
+    func testVolumeTravelsWithTheTiles() throws {
+        let data = try JSONEncoder().encode(PadMessage.tiles(TileState(volume: 0.28)))
+        guard case .tiles(let got) = try JSONDecoder().decode(PadMessage.self, from: data) else {
+            return XCTFail("not tiles")
+        }
+        XCTAssertEqual(got.volume, 0.28)
     }
 
     func testMuteStateTravelsWithTheTilesAndLightsTheKey() throws {

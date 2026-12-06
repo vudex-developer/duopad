@@ -13,7 +13,7 @@ Not yet. VU:DECK 1.0 works with macOS 15 or later.
 No. It is a one-time purchase, yours on every iPhone signed in with the same Apple Account.
 
 **What does Pro add?**
-The Minimal, Dark Soft Touch and Color Pop Pearl Pink designs, the focus timer, world clock, volume and battery widgets, all LCD display styles, and unlimited keys of your own. Everything else is free.
+The Minimal, Dark Soft Touch and Color Pop Pearl Pink designs, the focus timer, world clock, volume and battery widgets, all LCD display styles, LCD widgets that switch with the app in front on your Mac, and unlimited keys of your own. Everything else is free.
 
 **Why is the price different in my country?**
 The App Store sets the price in your local currency.
