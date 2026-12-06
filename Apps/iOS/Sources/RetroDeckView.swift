@@ -66,6 +66,9 @@ struct RetroDeckView: View {
                     if let dial = screen.dial {
                         RetroDialLayer(dial: dial, fit: fit, value: model.volumeBinding)
                     }
+                    if let fader = screen.vfader {
+                        RetroVerticalFaderLayer(kind: kind, fader: fader, fit: fit, value: model.volumeBinding)
+                    }
                     ForEach(screen.faders, id: \.id) { fader in
                         RetroFaderLayer(kind: kind, fader: fader, fit: fit,
                                         value: fader.id == "brightness" ? brightness : model.volumeBinding,
@@ -592,6 +595,140 @@ struct RetroFaderLayer: View {
             @unknown default: break
             }
         }
+    }
+
+    private func detent(_ value: Double) -> Int {
+        Int((value * 100).rounded()) / max(1, FeedbackEngine.shared.profile.sliderTickEvery)
+    }
+}
+
+// MARK: - Vertical fader
+
+/// The upright volume fader of Dark Soft Touch. The panel and the empty
+/// groove are in the plate. On top: the 0 to 100 scale, the cyan level
+/// up to the handle, the handle's shadow and the handle itself.
+///
+/// Dragging up turns the volume up. A touch on the handle drags it from
+/// where it was grabbed; a touch elsewhere on the groove moves it there.
+struct RetroVerticalFaderLayer: View {
+    let kind: RetroScreenKind
+    let fader: RetroScreen.VerticalFader
+    let fit: RetroFit
+    @Binding var value: Double
+
+    @State private var tracker = SliderTracker()
+    @State private var lastDetent = -1
+
+    static let cyan = Color(red: 0.13, green: 0.82, blue: 0.97)
+    static let cyanDeep = Color(red: 0.02, green: 0.62, blue: 0.86)
+
+    var body: some View {
+        let W = fit.size.width, H = fit.size.height
+        let slot = fit.rect(fader.slot)
+        let x = CGFloat(fader.x) * W
+        let y0 = CGFloat(fader.travel[0]) * H, y1 = CGFloat(fader.travel[1]) * H
+        let v = CGFloat(min(1, max(0, value)))
+        let knobY = y0 + (y1 - y0) * v
+        let knob = CGSize(width: CGFloat(fader.knob[0]) * W, height: CGFloat(fader.knob[1]) * H)
+        let levelW = CGFloat(fader.levelWidth) * W
+        let levelBottom = slot.maxY - levelW * 0.15
+        let held = tracker.isDragging
+        ZStack {
+            scale(W: W, H: H, y0: y0, y1: y1)
+            if value > 0.004 {
+                Capsule()
+                    .fill(LinearGradient(colors: [Self.cyanDeep, Self.cyan, Self.cyan, Self.cyanDeep],
+                                         startPoint: .leading, endPoint: .trailing))
+                    .frame(width: levelW, height: max(levelW, levelBottom - knobY))
+                    .shadow(color: Self.cyan.opacity(0.45), radius: levelW * 0.35)
+                    .position(x: x, y: (levelBottom + min(knobY, levelBottom - levelW)) / 2)
+                    .allowsHitTesting(false)
+            }
+            // The handle's shadow on the panel, tighter while held down.
+            RoundedRectangle(cornerRadius: knob.height * 0.15)
+                .fill(.black.opacity(held ? 0.3 : 0.4))
+                .frame(width: knob.width * 0.92, height: knob.height * 0.8)
+                .blur(radius: knob.height * (held ? 0.05 : 0.1))
+                .position(x: x, y: knobY + knob.height * (held ? 0.08 : 0.16))
+                .allowsHitTesting(false)
+            Image(uiImage: Retro.image("\(kind.rawValue)_vfader_knob"))
+                .resizable()
+                .interpolation(.high)
+                .allowsHitTesting(false)
+                .frame(width: knob.width, height: knob.height)
+                .brightness(held ? -0.03 : 0)
+                .position(x: x, y: knobY)
+            Color.clear
+                .contentShape(Rectangle())
+                .gesture(
+                    DragGesture(minimumDistance: 0, coordinateSpace: .named(RetroSpace.name))
+                        .onChanged { drag in
+                            if !tracker.isDragging {
+                                withAnimation(.easeOut(duration: InteractionTiming.pressDown)) {
+                                    tracker.begin(touch: drag.location.y, handle: knobY, handleHalfWidth: knob.height / 2)
+                                }
+                                lastDetent = detent(value)
+                            }
+                            let next = tracker.value(touch: drag.location.y, start: y0, end: y1)
+                            guard next != value else { return }
+                            value = next
+                            if detent(next) != lastDetent {
+                                lastDetent = detent(next)
+                                FeedbackEngine.shared.play(.sliderTick)
+                            }
+                        }
+                        .onEnded { _ in
+                            withAnimation(.easeOut(duration: InteractionTiming.release)) { tracker.end() }
+                        }
+                )
+                .place(CGRect(x: x - max(knob.width, 44) / 2, y: min(y0, y1) - knob.height / 2,
+                              width: max(knob.width, 44), height: abs(y0 - y1) + knob.height))
+        }
+        .accessibilityElement()
+        .accessibilityLabel("Volume")
+        .accessibilityValue("\(Int((value * 100).rounded()))%")
+        .accessibilityAdjustableAction { direction in
+            switch direction {
+            case .increment: value = min(1, value + 0.05)
+            case .decrement: value = max(0, value - 0.05)
+            @unknown default: break
+            }
+        }
+    }
+
+    /// Ticks every 5%, longer and brighter every 10%, numbered 0 to 100.
+    private func scale(W: CGFloat, H: CGFloat, y0: CGFloat, y1: CGFloat) -> some View {
+        let mainX = (CGFloat(fader.mainTicks[0]) * W, CGFloat(fader.mainTicks[1]) * W)
+        let minorX = (CGFloat(fader.minorTicks[0]) * W, CGFloat(fader.minorTicks[1]) * W)
+        let labelSize = CGFloat(fader.labelHeight) * H
+        let line = max(1, labelSize * 0.16)
+        return ZStack {
+            Canvas { context, _ in
+                for step in 0...20 {
+                    let y = y0 + (y1 - y0) * CGFloat(step) / 20
+                    let main = step % 2 == 0
+                    let (a, b) = main ? mainX : minorX
+                    let rect = CGRect(x: a, y: y - line / 2, width: b - a, height: line)
+                    context.fill(Path(roundedRect: rect.offsetBy(dx: 0, dy: line * 0.6), cornerRadius: line / 2),
+                                 with: .color(.black.opacity(0.6)))
+                    context.fill(Path(roundedRect: rect, cornerRadius: line / 2),
+                                 with: .linearGradient(Gradient(colors: [.white.opacity(main ? 0.55 : 0.22),
+                                                                         .white.opacity(main ? 0.85 : 0.32),
+                                                                         .white.opacity(main ? 0.55 : 0.22)]),
+                                                       startPoint: CGPoint(x: a, y: y), endPoint: CGPoint(x: b, y: y)))
+                }
+            }
+            ForEach(0...10, id: \.self) { step in
+                Text("\(step * 10)")
+                    .font(.system(size: labelSize, weight: .bold))
+                    .foregroundStyle(.white.opacity(0.92))
+                    .shadow(color: .black.opacity(0.8), radius: 0.5, y: labelSize * 0.06)
+                    .fixedSize()
+                    .position(x: CGFloat(fader.labelX) * W, y: y0 + (y1 - y0) * CGFloat(step) / 10)
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
     }
 
     private func detent(_ value: Double) -> Int {
