@@ -16,6 +16,9 @@ struct KeycapSprite<Legend: View>: View {
     let shape: InteractionProfile.Keycap
     /// 0 is up, 1 is fully pressed.
     let depth: CGFloat
+    /// Height of the strip above the cap, as a fraction of the sprite (see
+    /// CapTops). Hidden while the key is up, so the plate shows there.
+    var topStrip: CGFloat = 0
     @ViewBuilder var legend: () -> Legend
 
     var body: some View {
@@ -31,6 +34,15 @@ struct KeycapSprite<Legend: View>: View {
             // cap's own rounded outline. A flat fill here showed as a
             // square-cornered strip on themes with a light plate.
             Image(uiImage: art).resizable().interpolation(.high)
+                // A sprite cut from a lower row carries the skirt of the
+                // cap above in this strip. At rest the plate shows there
+                // instead; pressed, the strip is the housing's rim.
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.black.opacity(min(1, depth * 4)).frame(height: size.height * topStrip)
+                        Rectangle()
+                    }
+                }
             // The top face.
             ZStack {
                 Image(uiImage: art).resizable().interpolation(.high)
@@ -50,6 +62,7 @@ struct KeycapSprite<Legend: View>: View {
             }
             .mask {
                 VStack(spacing: 0) {
+                    Color.clear.frame(height: size.height * topStrip)
                     Rectangle()
                     LinearGradient(colors: [.black, .clear], startPoint: .top, endPoint: .bottom)
                         .frame(height: feather)
@@ -75,6 +88,8 @@ struct KeycapButton<Legend: View>: View {
     var activeColour: Color = .orange
     /// Where the status point goes on this cap.
     var spot = KeycapSpot.standard
+    /// The strip above the cap in the sprite (CapTops).
+    var topStrip: CGFloat = 0
     let onFire: () -> Void
     var onLongPress: (() -> Void)?
     @ViewBuilder var legend: () -> Legend
@@ -88,7 +103,7 @@ struct KeycapButton<Legend: View>: View {
     private var feedback: FeedbackEngine { .shared }
 
     var body: some View {
-        KeycapSprite(art: art, size: size, shape: feedback.profile.keycap, depth: depth) {
+        KeycapSprite(art: art, size: size, shape: feedback.profile.keycap, depth: depth, topStrip: topStrip) {
             ZStack {
                 legend().opacity(state == .disabled ? 0.35 : 1)
                 KeyStatusPoint(state: state, activeColour: activeColour, spot: spot, size: size)

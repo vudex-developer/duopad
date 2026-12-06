@@ -236,6 +236,7 @@ struct RetroKeys: View {
                                 artName: "\(themeID)/\(art)", art: Retro.image(art), spot: spot,
                                 candidates: [Retro.accent, Retro.legend, Retro.cream]),
                              spot: spot,
+                             topStrip: CapTops.strip(themeID: themeID, screen: kind.rawValue),
                              onFire: { model.press(key) },
                              // A hold resets a timer key today. The plan gives the
                              // hold to key editing, which does not exist yet.
@@ -256,7 +257,8 @@ struct RetroKeys: View {
                 // An unused position keeps a blank cap, as on the device.
                 // No housing fill behind it: a cap-shaped sprite (Color Pop)
                 // would show it as a dark outline around the cap.
-                RetroCapFace(art: Retro.capArt(kind, slotTone: slot.tone, emphasis: nil), title: "", symbol: "", colour: .clear, size: rect.size)
+                RetroCapFace(art: Retro.capArt(kind, slotTone: slot.tone, emphasis: nil), title: "", symbol: "", colour: .clear, size: rect.size,
+                             topStrip: CapTops.strip(themeID: ThemeStore.shared.active.id, screen: kind.rawValue))
                     .accessibilityHidden(true)
                     .place(rect)
             }
@@ -271,13 +273,43 @@ struct RetroCapFace: View {
     let symbol: String
     let colour: Color
     let size: CGSize
+    var topStrip: CGFloat = 0
 
     var body: some View {
         ZStack {
             Image(uiImage: Retro.image(art)).resizable().interpolation(.high)
+                .mask {
+                    VStack(spacing: 0) {
+                        Color.clear.frame(height: size.height * topStrip)
+                        Rectangle()
+                    }
+                }
             RetroCapLegend(title: title, symbol: symbol, colour: colour, size: size)
         }
         .frame(width: size.width, height: size.height)
+    }
+}
+
+/// The strip above the cap in a screen's keycap sprites, as a fraction of
+/// the sprite's height: `cap_tops.json` in the theme's folder
+/// (tools/themes/trim_cap_tops.py). A sprite cut from a lower row carries
+/// the skirt of the cap above there, which on the top row of keys showed as
+/// a dark bar. KeycapSprite hides it while the key is up.
+@MainActor
+enum CapTops {
+    private static var tops: [String: [String: Double]] = [:]
+
+    static func strip(themeID: String, screen: String) -> CGFloat {
+        if tops[themeID] == nil {
+            var decoded: [String: Double] = [:]
+            if let url = ThemeStore.folder(for: themeID)?.appendingPathComponent("cap_tops.json"),
+               let data = try? Data(contentsOf: url),
+               let list = try? JSONDecoder().decode([String: Double].self, from: data) {
+                decoded = list
+            }
+            tops[themeID] = decoded
+        }
+        return CGFloat(tops[themeID]?[screen] ?? 0)
     }
 }
 
