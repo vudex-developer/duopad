@@ -25,6 +25,11 @@ final class ActionRunner {
             // Set directly, so it does not depend on the Accessibility
             // permission and the result is known. The key is the fallback.
             return toggleMute() ?? media(.mute)
+        case .media(let command) where command == .next || command == .previous:
+            // Synthetic next/previous media keys do nothing on current
+            // macOS (tested with Music and YouTube), so a running Music or
+            // Spotify is told directly. Otherwise the key is still sent.
+            return skipTrack(forward: command == .next) ?? media(command)
         case .media(let command):
             return media(command)
         case .timer, .none:
@@ -98,6 +103,24 @@ final class ActionRunner {
             cgEvent.post(tap: .cghidEventTap)
         }
         return true
+    }
+
+    /// Next or previous track in Music or Spotify, preferring the one that
+    /// is playing. Never launches a player. nil when neither is running.
+    private func skipTrack(forward: Bool) -> Bool? {
+        let players = [("com.apple.Music", "Music"), ("com.spotify.client", "Spotify")]
+        let running = players.filter { !NSRunningApplication.runningApplications(withBundleIdentifier: $0.0).isEmpty }
+        guard !running.isEmpty else { return nil }
+        func playing(_ name: String) -> Bool {
+            let source = "with timeout of 2 seconds\ntell application \"\(name)\" to return (player state is playing) as text\nend timeout"
+            return NSAppleScript(source: source)?.executeAndReturnError(nil).stringValue == "true"
+        }
+        let name = running.first(where: { playing($0.1) })?.1 ?? running[0].1
+        var error: NSDictionary?
+        let verb = forward ? "next track" : "previous track"
+        NSAppleScript(source: "with timeout of 2 seconds\ntell application \"\(name)\" to \(verb)\nend timeout")?
+            .executeAndReturnError(&error)
+        return error == nil
     }
 
     // MARK: Volume
