@@ -85,11 +85,13 @@ final class KeyIconProvider {
     private nonisolated static func download(host: String) async -> Data? {
         let base = URL(string: "https://\(host)")!
         let session = URLSession(configuration: .ephemeral)
+        var finalURL = base
         func get(_ url: URL, limit: Int = 1_000_000) async -> Data? {
             var request = URLRequest(url: url, timeoutInterval: 8)
             request.setValue("VU:DECK Companion", forHTTPHeaderField: "User-Agent")
             guard let (data, response) = try? await session.data(for: request),
                   (response as? HTTPURLResponse)?.statusCode == 200, data.count < limit else { return nil }
+            if let url = response.url { finalURL = url }
             return data
         }
         if let data = await get(base.appendingPathComponent("apple-touch-icon.png")), NSImage(data: data) != nil {
@@ -97,7 +99,8 @@ final class KeyIconProvider {
         }
         if let page = await get(base, limit: 3_000_000), let html = String(data: page, encoding: .utf8)
             ?? String(data: page, encoding: .isoLatin1),
-           let href = linkedIcon(in: html), let url = URL(string: href, relativeTo: base),
+           // Relative to where the page ended up after any redirect.
+           let href = linkedIcon(in: html), let url = URL(string: href, relativeTo: finalURL),
            let data = await get(url.absoluteURL), NSImage(data: data) != nil {
             return data
         }
