@@ -52,6 +52,7 @@ Adds things that could not be compiled or run where they were written. Verify ea
 - `RetroDeckView.swift` lays the live parts over the plate: keycaps with the key's own symbol and name, LCD text (bundled VT323), dial pointer, fader fill and knob, meter needle, link lamp, page chips. `PadView.swift` picks the screen: cover on its side is pocket, tabletop is desk, open landscape is full, and any upright screen (cover or open) is desk.
 - The meter needle and LCD bars show the Mac's real audio output. The Mac companion measures it (`SpectrumAnalyzer` in DuoPadKit) and sends `levels` messages about 20 times a second while a phone is connected. Demo mode uses made-up movement and says DEMO. The BRT fader changes this phone's own brightness only.
 - The wordmark is the way into settings.
+- App Store screenshots: a DEBUG build launched with `-StoreScreenshots` runs demo mode without DEMO labels or the setup tip and with a neutral track name (`AppModel.storeScreenshots`). Use the default deck; the demo front app is the made-up "Editor". The camera ring is drawn only on the iPhone Duo cover held upright.
 
 ## State, settings and actions
 

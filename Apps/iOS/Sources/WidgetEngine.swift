@@ -73,7 +73,7 @@ final class WidgetEngine: ObservableObject {
     func context(_ model: AppModel, now: Date) -> WidgetContext {
         var c = WidgetContext()
         c.linked = model.isLinked
-        c.demoMode = model.mode == .demo
+        c.demoMode = model.showsDemoLabels
         c.frontAppName = model.tiles.frontApp?.name
         c.frontAppBundleID = model.tiles.frontApp?.bundleID
         c.tilesUpdatedAt = model.tilesReceivedAt

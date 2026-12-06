@@ -18,7 +18,7 @@ struct RetroDeckView: View {
     /// Which side the cover's camera is on when the folded phone is upright.
     var cameraOnTrailing = true
     /// The wordmark opens settings. Say so on the LCD for the first seconds.
-    @State private var showTip = true
+    @State private var showTip = !AppModel.storeScreenshots
     @State private var showWidgets = false
 
     /// The plate's top rows, in `desk_top.png`, cover the top
@@ -51,6 +51,11 @@ struct RetroDeckView: View {
                 let natural = geo.size.width * CGFloat(screen.size[1]) / CGFloat(max(screen.size[0], 1))
                 let band = min(topInset, max(0, geo.size.height - natural))
                 let fit = RetroFit(screen: screen, in: CGSize(width: geo.size.width, height: geo.size.height - band))
+                // The ring round the camera only where that camera is: the
+                // iPhone Duo cover held upright (466 pt wide). Other phones
+                // keep the small lamp and its words.
+                let cameraLamp = band > 0.5 && abs(geo.size.width - Self.duoCoverWidth) < 4
+                    && !AppModel.storeScreenshots
                 ZStack {
                     Image(uiImage: Retro.image("\(kind.rawValue)_plate"))
                         .resizable()
@@ -78,8 +83,8 @@ struct RetroDeckView: View {
                         GaugeLayer(engine: model.widgets, meter: meter, fit: fit, deck: deck,
                                    openWidgets: { showWidgets = true })
                     }
-                    link(screen, fit, cameraLamp: band > 0.5)
-                    if band > 0.5 {
+                    link(screen, fit, cameraLamp: cameraLamp)
+                    if cameraLamp {
                         let inset = (geo.size.width - fit.size.width) / 2
                         let hole = Self.cameraHole(width: geo.size.width, onTrailing: cameraOnTrailing)
                         CameraLamp(lit: model.isLinked, radius: hole.radius)
@@ -123,6 +128,8 @@ struct RetroDeckView: View {
 
     /// The cover camera's hole on the folded phone held upright, in screen
     /// points: measured on iPhone Duo (466 x 678 pt cover).
+    static let duoCoverWidth: CGFloat = 466
+
     static func cameraHole(width: CGFloat, onTrailing: Bool) -> (center: CGPoint, radius: CGFloat) {
         let fromEdge: CGFloat = 48
         return (CGPoint(x: onTrailing ? width - fromEdge : fromEdge, y: 48), 18.5)
@@ -142,7 +149,7 @@ struct RetroDeckView: View {
         // the link light, and the words would sit just under it.
         if !cameraLamp {
             let rect = fit.rect(screen.linkText)
-            Text(model.mode == .demo ? "DEMO" : (model.isLinked ? "MAC LINKED" : "NO LINK"))
+            Text(model.showsDemoLabels ? "DEMO" : (model.isLinked ? "MAC LINKED" : "NO LINK"))
                 .font(Retro.legendFont(rect.height * 0.62))
                 .kerning(rect.height * 0.03)
                 .lineLimit(1)

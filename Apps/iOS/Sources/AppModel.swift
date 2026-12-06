@@ -133,12 +133,30 @@ final class AppModel: ObservableObject {
         mode = .unpaired
     }
 
+    /// DEBUG only: launched with `-StoreScreenshots`, demo mode looks like
+    /// a linked Mac (no DEMO labels, no tip, a neutral track name) so that
+    /// App Store screenshots can be taken from it. Release builds never
+    /// do this.
+    static let storeScreenshots: Bool = {
+        #if DEBUG
+        return ProcessInfo.processInfo.arguments.contains("-StoreScreenshots")
+        #else
+        return false
+        #endif
+    }()
+
+    /// Demo mode that should say so on screen.
+    var showsDemoLabels: Bool { mode == .demo && !Self.storeScreenshots }
+
     func startDemo() {
         client?.stop()
         client = nil
         demoWatch = Stopwatch()
         deck = DefaultDeck.mac.face
         tiles = DefaultDeck.demoTiles
+        if Self.storeScreenshots {
+            tiles.nowPlaying = NowPlayingTile(title: "Night Drive", artist: "Studio Session", isPlaying: true)
+        }
         tilesReceivedAt = Date()
         mode = .demo
         levelFeed.startDemo()
@@ -339,7 +357,8 @@ final class AppModel: ObservableObject {
 
     var desktopName: String {
         if case .connected(let name) = connection { return name }
-        return mode == .demo ? "DEMO" : ""
+        if mode == .demo { return Self.storeScreenshots ? "MY MAC" : "DEMO" }
+        return ""
     }
 
     func timer(_ command: TimerCommand) {

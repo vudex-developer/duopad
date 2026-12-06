@@ -582,7 +582,7 @@ struct GaugeLayer: View {
             if isVU {
                 RetroNeedle(meter: meter, fit: fit, feed: model.levelFeed)
                 if drawn { MeterHub(meter: meter, fit: fit) }
-                if model.mode == .demo { note("DEMO", hub: hub, length: length) }
+                if model.showsDemoLabels { note("DEMO", hub: hub, length: length) }
             } else {
                 TimelineView(.periodic(from: .now, by: 1)) { timeline in
                     let data = engine.data(for: shown, model: model, now: timeline.date)
